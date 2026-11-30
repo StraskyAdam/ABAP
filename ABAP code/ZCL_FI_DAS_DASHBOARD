@@ -4443,8 +4443,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
     DATA lr_ponumber TYPE tt_string_range.
 
-    LOOP AT lt_unique_keys ASSIGNING FIELD-SYMBOL(<fs_key>)
-      GROUP BY <fs_key>-ponumber WITHOUT MEMBERS INTO DATA(l_ponumber).
+    LOOP AT lt_unique_keys ASSIGNING FIELD-SYMBOL(<fs_key>) GROUP BY <fs_key>-ponumber WITHOUT MEMBERS INTO DATA(l_ponumber).
 
       APPEND VALUE #( sign   = rsmds_c_sign-including
                       option = rsmds_c_option-equal
@@ -4543,8 +4542,8 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
     SELECT SINGLE text_translations
       FROM zfi_das_text_tr
-      WHERE language = @i_language AND
-            text_id  = @i_text_id
+    WHERE language = @i_language AND
+          text_id  = @i_text_id
       INTO @r_text.
 
     IF sy-subrc <> 0.
@@ -4560,17 +4559,12 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     DATA(l_notified_text) = get_translation( i_language = i_language
                                              i_text_id  = mc_notified_24 ).
 
-    LOOP AT it_rows ASSIGNING FIELD-SYMBOL(<fs_row>)
-      WHERE poowner_email IS INITIAL AND po_preparer IS INITIAL.
-      r_message = r_message &&
-        |{ <fs_row>-ponumber } - { <fs_row>-itemno } - { l_no_email_text }| &&
-        cl_abap_char_utilities=>newline.
+    LOOP AT it_rows ASSIGNING FIELD-SYMBOL(<fs_row>) WHERE poowner_email IS INITIAL AND po_preparer IS INITIAL.
+      r_message = r_message && |{ <fs_row>-ponumber } - { <fs_row>-itemno } - { l_no_email_text }| && cl_abap_char_utilities=>newline.
     ENDLOOP.
 
     LOOP AT it_blocked ASSIGNING <fs_row>.
-      r_message = r_message &&
-        |{ <fs_row>-ponumber } - { <fs_row>-itemno } - { l_notified_text }| &&
-        cl_abap_char_utilities=>newline.
+      r_message = r_message && |{ <fs_row>-ponumber } - { <fs_row>-itemno } - { l_notified_text }| && cl_abap_char_utilities=>newline.
     ENDLOOP.
 
   ENDMETHOD.
@@ -4585,16 +4579,16 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       APPEND CONV string( <fs_row>-po_preparer ) TO lt_candidates.
     ENDLOOP.
 
-    LOOP AT lt_candidates INTO DATA(l_candidate).
+    LOOP AT lt_candidates ASSIGNING FIELD-SYMBOL(<f_candidate>).
 
-      FIND REGEX mc_notify_email_pattern IN l_candidate.
+      FIND REGEX mc_notify_email_pattern IN <f_candidate>.
       IF sy-subrc <> 0.
         CONTINUE.
       ENDIF.
 
-      INSERT l_candidate INTO TABLE lt_seen.
+      INSERT <f_candidate> INTO TABLE lt_seen.
       IF sy-subrc = 0.
-        APPEND l_candidate TO rt_recipients.
+        APPEND <f_candidate> TO rt_recipients.
       ENDIF.
 
     ENDLOOP.
@@ -4605,12 +4599,11 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
     SELECT SINGLE config_value
       FROM zfi_das_conf_val
-      WHERE config_name = @mc_config_edge_link
+    WHERE config_name = @mc_config_edge_link
       INTO @r_link.
 
     IF sy-subrc <> 0 OR r_link IS INITIAL.
-      RAISE EXCEPTION TYPE zcx_fi_das_error
-        MESSAGE e036(zfi_das) WITH mc_config_edge_link.
+      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e036(zfi_das) WITH mc_config_edge_link.
     ENDIF.
 
   ENDMETHOD.
@@ -4625,19 +4618,17 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
     DATA(l_sent_text) = get_translation( i_language = i_language
                                          i_text_id  = mc_notify_sent ).
-
-    DATA(l_link) = get_edge_link( ).
-
+    DATA(l_link)      = get_edge_link( ).
     DATA(lo_email)    = NEW zcl_fi_das_email( ).
     DATA(l_user_name) = get_user_name( CONV #( i_email ) ).
     DATA(l_month)     = zcl_fi_das_utility=>get_month_name( i_date ).
     DATA(l_year)      = CONV string( i_date(4) ).
     DATA(l_last_day)  = zcl_fi_das_utility=>get_last_day_of_month( i_date ).
 
-    LOOP AT lt_recipients INTO DATA(l_recipient).
+    LOOP AT lt_recipients ASSIGNING FIELD-SYMBOL(<f_recipient>).
 
       DATA(l_csv) = get_notify_csv( it_rows = it_rows
-                                    i_email = l_recipient
+                                    i_email = <f_recipient>
                                     i_date  = l_last_day ).
 
       DATA(lo_converter) = cl_abap_conv_out_ce=>create( encoding = mc_notify_encoding ).
@@ -4645,26 +4636,20 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
       lo_email->zif_fi_das_email~send(
         i_template     = CONV #( mc_review_po_template )
-        i_language     = CONV #( lo_email->zif_fi_das_email~get_language( l_recipient ) )
-        it_recipients  = VALUE #( ( email = l_recipient
+        i_language     = CONV #( lo_email->zif_fi_das_email~get_language( <f_recipient> ) )
+        it_recipients  = VALUE #( ( email = <f_recipient>
                                     kind  = zif_fi_das_email=>mc_to ) )
-        it_params      = VALUE #(
-          ( name = mc_param_poowner value = get_user_name( l_recipient ) )
-          ( name = mc_param_user    value = l_user_name )
-          ( name = mc_param_month   value = l_month )
-          ( name = mc_param_year    value = l_year )
-          ( name = mc_param_link    value = l_link ) )
-        it_attachments = VALUE #(
-          ( name          = mc_notify_filename
-            document_type = zcl_fi_das_utility=>mc_csv
-            content       = lo_converter->get_buffer( ) ) ) ).
+        it_params      = VALUE #( ( name = mc_param_poowner value = get_user_name( <f_recipient> ) )
+                                  ( name = mc_param_user    value = l_user_name )
+                                  ( name = mc_param_month   value = l_month )
+                                  ( name = mc_param_year    value = l_year )
+                                  ( name = mc_param_link    value = l_link ) )
+        it_attachments = VALUE #( ( name          = mc_notify_filename
+                                    document_type = zcl_fi_das_utility=>mc_csv
+                                    content       = lo_converter->get_buffer( ) ) ) ).
 
-      LOOP AT it_rows ASSIGNING FIELD-SYMBOL(<fs_over>)
-        WHERE poowner_email = l_recipient OR po_preparer = l_recipient.
-        r_message = r_message &&
-          |{ <fs_over>-ponumber } - { <fs_over>-itemno } - | &&
-          |{ l_recipient } - { l_sent_text }| &&
-          cl_abap_char_utilities=>newline.
+      LOOP AT it_rows ASSIGNING FIELD-SYMBOL(<fs_row>) WHERE poowner_email = <f_recipient> OR po_preparer = <f_recipient>.
+        r_message = r_message && |{ <fs_row>-ponumber } - { <fs_row>-itemno } - | && |{ <f_recipient> } - { l_sent_text }| && cl_abap_char_utilities=>newline.
       ENDLOOP.
 
     ENDLOOP.
@@ -4676,10 +4661,9 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     DATA(l_posting_date) = zcl_fi_das_utility=>format_date( i_date ).
 
     DATA(lt_lines) = VALUE zcl_fi_das_utility=>tt_string( ( mc_notify_csv_directive )
-                                                           ( mc_notify_csv_header ) ).
+                                                          ( mc_notify_csv_header ) ).
 
-    LOOP AT it_rows ASSIGNING FIELD-SYMBOL(<fs_row>)
-      WHERE poowner_email = i_email OR po_preparer = i_email.
+    LOOP AT it_rows ASSIGNING FIELD-SYMBOL(<fs_row>) WHERE poowner_email = i_email OR po_preparer = i_email.
 
       APPEND zcl_fi_das_utility=>to_csv_row( it_values = VALUE #( ( CONV string( <fs_row>-ponumber ) )
                                                                   ( CONV string( <fs_row>-itemno ) )

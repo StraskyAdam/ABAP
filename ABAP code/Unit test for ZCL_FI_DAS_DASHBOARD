@@ -52,11 +52,12 @@ CLASS zcl_fi_das_dashboard DEFINITION
 CLASS ltc_fi_das_notify DEFINITION FINAL FOR TESTING
   DURATION SHORT RISK LEVEL HARMLESS.
   PRIVATE SECTION.
+    CONSTANTS mc_language TYPE zfi_das_text_tr-language VALUE 'E'.
     METHODS selection_keys FOR TESTING.
     METHODS empty_selection FOR TESTING RAISING zcx_fi_das_error cx_sy_open_sql_db.
     METHODS recipients FOR TESTING.
     METHODS no_recipients FOR TESTING.
-    METHODS status_messages FOR TESTING.
+    METHODS status_messages FOR TESTING RAISING zcx_fi_das_error cx_sy_open_sql_db.
     METHODS recipient_csv FOR TESTING.
     METHODS rolling_day FOR TESTING RAISING zcx_fi_das_error.
     METHODS utc_timestamp FOR TESTING RAISING zcx_fi_das_error.
@@ -122,17 +123,23 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
     DATA(lt_rows) = VALUE zif_fi_das_dashboard=>tt_zfi_das_over(
       ( ponumber = '8000000001' itemno = '00001' )
       ( ponumber = '8000000002' itemno = '00002' poowner_email = 'owner@example.com' ) ).
-    DATA(ls_texts) = VALUE zcl_fi_das_dashboard=>ts_notify_texts(
-      no_email = 'No email' notified_24 = 'Already notified' sent = 'Mail Sent' ).
+    SELECT text_id, text_translations FROM zfi_das_text_tr
+      WHERE language = @mc_language AND text_id IN ( 'NOTIFY_NO_EMAIL', 'NOTIFIED_24' )
+      INTO TABLE @DATA(lt_texts).
+    cl_abap_unit_assert=>assert_equals(
+      act = lines( lt_texts ) exp = 2
+      msg = |Translations NOTIFY_NO_EMAIL and NOTIFIED_24 required for language { mc_language }| ).
+    DATA(l_no_email) = lt_texts[ text_id = 'NOTIFY_NO_EMAIL' ]-text_translations.
+    DATA(l_notified) = lt_texts[ text_id = 'NOTIFIED_24' ]-text_translations.
     cl_abap_unit_assert=>assert_equals(
       act = zcl_fi_das_dashboard=>get_notify_message(
-        it_rows = lt_rows it_blocked = lt_rows is_texts = ls_texts )
-      exp = |8000000001 - 00001 - No email\n| &&
-            |8000000001 - 00001 - Already notified\n| &&
-            |8000000002 - 00002 - Already notified\n| ).
+        it_rows = lt_rows it_blocked = lt_rows i_language = mc_language )
+      exp = |8000000001 - 00001 - { l_no_email }\n| &&
+            |8000000001 - 00001 - { l_notified }\n| &&
+            |8000000002 - 00002 - { l_notified }\n| ).
     cl_abap_unit_assert=>assert_initial(
       zcl_fi_das_dashboard=>get_notify_message(
-        it_rows = VALUE #( ) it_blocked = VALUE #( ) is_texts = ls_texts ) ).
+        it_rows = VALUE #( ) it_blocked = VALUE #( ) i_language = mc_language ) ).
   ENDMETHOD.
 
   METHOD recipient_csv.

@@ -399,12 +399,6 @@ CLASS zcl_fi_das_dashboard DEFINITION
 
       tt_notify_recipients TYPE zcl_fi_das_utility=>tt_string,
 
-      BEGIN OF ts_notify_texts,
-        no_email    TYPE string,
-        notified_24 TYPE string,
-        sent        TYPE string,
-      END OF ts_notify_texts,
-
       tt_notify TYPE TABLE OF zfi_das_over WITH DEFAULT KEY.
 
     METHODS execute_request
@@ -1094,19 +1088,17 @@ CLASS zcl_fi_das_dashboard DEFINITION
         zcx_fi_das_error
         cx_sy_open_sql_db.
 
-    METHODS process_notification_audit
+    METHODS split_notify_rows
       IMPORTING
         it_rows    TYPE zif_fi_das_dashboard=>tt_zfi_das_over
-        i_email    TYPE zif_fi_das_dashboard=>t_email
         i_now      TYPE timestampl
       EXPORTING
         et_ready   TYPE zif_fi_das_dashboard=>tt_zfi_das_over
         et_blocked TYPE zif_fi_das_dashboard=>tt_zfi_das_over
       RAISING
-        zcx_fi_das_error
         cx_sy_open_sql_db.
 
-    METHODS save_notification_audit
+    METHODS log_notification
       IMPORTING
         it_rows TYPE zif_fi_das_dashboard=>tt_zfi_das_over
         i_email TYPE zif_fi_das_dashboard=>t_email
@@ -1135,16 +1127,19 @@ CLASS zcl_fi_das_dashboard DEFINITION
       IMPORTING
         it_rows          TYPE zif_fi_das_dashboard=>tt_zfi_das_over
         it_blocked       TYPE zif_fi_das_dashboard=>tt_zfi_das_over
-        is_texts         TYPE ts_notify_texts
+        i_language       TYPE zfi_das_text_tr-language
       RETURNING
-        VALUE(r_message) TYPE string.
+        VALUE(r_message) TYPE string
+      RAISING
+        zcx_fi_das_error
+        cx_sy_open_sql_db.
 
     METHODS send_notify_emails
       IMPORTING
         it_rows          TYPE zif_fi_das_dashboard=>tt_zfi_das_over
         i_email          TYPE zif_fi_das_dashboard=>t_email
         i_date           TYPE d
-        i_sent_text      TYPE string
+        i_language       TYPE zfi_das_text_tr-language
       RETURNING
         VALUE(r_message) TYPE string
       RAISING
@@ -1161,9 +1156,9 @@ CLASS zcl_fi_das_dashboard DEFINITION
       RETURNING
         VALUE(r_csv) TYPE string.
 
-    CLASS-METHODS get_notify_from
+    CLASS-METHODS get_notify_since
       IMPORTING
-        i_timestampl     TYPE timestampl
+        i_timestampl  TYPE timestampl
       RETURNING
         VALUE(r_from) TYPE timestampl.
 
@@ -4409,43 +4404,33 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   METHOD zif_fi_das_dashboard~notify_po_owners.
 
-   IF it_items IS NOT INITIAL.
+    IF it_items IS INITIAL.
+      RETURN.
+    ENDIF.
 
-    zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp)
-                                                   e_date      = DATA(l_date)
-                                                   e_time      = DATA(l_time) ).
+    zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_now)
+                                                   e_date      = DATA(l_date) ).
 
     DATA(lt_rows) = get_notify_rows( it_items ).
 
+    split_notify_rows( EXPORTING it_rows    = lt_rows
+                                 i_now      = l_now
+                       IMPORTING et_ready   = DATA(lt_ready)
+                                 et_blocked = DATA(lt_blocked) ).
 
-    process_notification_audit( EXPORTING it_rows    = lt_rows
-                                           i_email    = i_email
-                                           i_now      = l_timestamp
-                                 IMPORTING et_ready   = DATA(lt_ready)
-                                           et_blocked = DATA(lt_blocked) ).
+    log_notification( it_rows = lt_ready
+                      i_email = i_email
+                      i_now   = l_now ).
 
-
-    DATA(l_language) = NEW zcl_fi_das_email( )->zif_fi_das_email~get_language( CONV string( i_email ) ).
-
-    DATA(ls_texts) = VALUE ts_notify_texts(
-      no_email    = get_translation( i_language = CONV #( l_language ) i_text_id = mc_notify_no_email )
-      notified_24 = get_translation( i_language = CONV #( l_language ) i_text_id = mc_notified_24 )
-      sent        = get_translation( i_language = CONV #( l_language ) i_text_id = mc_notify_sent ) ).
+    DATA(l_language) = NEW zcl_fi_das_email( )->zif_fi_das_email~get_language( CONV #( i_email ) ).
 
     r_message = get_notify_message( it_rows    = lt_rows
                                     it_blocked = lt_blocked
-                                    is_texts   = ls_texts ).
-
-*    DATA(ls_date_time) = zcl_fi_das_utility=>timestamp_to_utc( l_now ).
-*    DATA l_date TYPE dats.
-    r_message = r_message && send_notify_emails(
-      it_rows     = lt_ready
-      i_email     = i_email
-      i_date      = l_date
-
-      i_sent_text = ls_texts-sent ).
-
-       ENDIF.
+                                    i_language = CONV #( l_language ) )
+             && send_notify_emails( it_rows    = lt_ready
+                                    i_email    = i_email
+                                    i_date     = l_date
+                                    i_language = CONV #( l_language ) ).
 
   ENDMETHOD.
 
@@ -4483,44 +4468,39 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD process_notification_audit.
+  METHOD split_notify_rows.
 
-    IF it_rows IS NOT INITIAL.
-
-       DATA(lt_unique_keys) = get_unique_keys( CORRESPONDING tt_key( it_rows ) ).
-
-       DATA(l_from) = get_notify_from( i_now ).
-
-       DATA lt_audit TYPE tt_unique_key.
-
-       SELECT DISTINCT ponumber,
-                       lineitem AS itemno
-          FROM zfi_das_po_audit
-       FOR ALL ENTRIES IN @lt_unique_keys
-          WHERE ponumber = @lt_unique_keys-ponumber AND
-                lineitem = @lt_unique_keys-itemno   AND
-                changedon >= @l_from AND
-                changedon <= @i_now
-       INTO TABLE @lt_audit.
-
-       LOOP AT it_rows ASSIGNING FIELD-SYMBOL(<fs_row>).
-
-         IF line_exists( lt_audit[ ponumber = <fs_row>-ponumber itemno = <fs_row>-itemno ] ).
-             APPEND <fs_row> TO et_blocked.
-             CONTINUE.
-         ENDIF.
-         APPEND <fs_row> TO et_ready.
-       ENDLOOP.
-
-       save_notification_audit( it_rows = et_ready
-                                i_email = i_email
-                                i_now   = i_now ).
-
+    IF it_rows IS INITIAL.
+      RETURN.
     ENDIF.
+
+    DATA(lt_unique_keys) = get_unique_keys( CORRESPONDING tt_key( it_rows ) ).
+
+    DATA(l_from) = get_notify_since( i_now ).
+
+    DATA lt_audit TYPE tt_unique_key.
+
+    SELECT DISTINCT ponumber,
+                    lineitem AS itemno
+      FROM zfi_das_po_audit
+      FOR ALL ENTRIES IN @lt_unique_keys
+      WHERE ponumber = @lt_unique_keys-ponumber AND
+            lineitem = @lt_unique_keys-itemno   AND
+            changedon >= @l_from AND
+            changedon <= @i_now
+      INTO TABLE @lt_audit.
+
+    LOOP AT it_rows ASSIGNING FIELD-SYMBOL(<fs_row>).
+      IF line_exists( lt_audit[ ponumber = <fs_row>-ponumber itemno = <fs_row>-itemno ] ).
+        APPEND <fs_row> TO et_blocked.
+      ELSE.
+        APPEND <fs_row> TO et_ready.
+      ENDIF.
+    ENDLOOP.
 
   ENDMETHOD.
 
-  METHOD save_notification_audit.
+  METHOD log_notification.
 
     DATA lt_new_audit TYPE STANDARD TABLE OF zfi_das_po_audit WITH EMPTY KEY.
 
@@ -4565,15 +4545,18 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   METHOD get_notify_message.
 
+    DATA(l_no_email_text) = get_translation( i_language = i_language i_text_id = mc_notify_no_email ).
+    DATA(l_notified_text) = get_translation( i_language = i_language i_text_id = mc_notified_24 ).
+
     LOOP AT it_rows ASSIGNING FIELD-SYMBOL(<fs_over>)
       WHERE poowner_email IS INITIAL AND po_preparer IS INITIAL.
       r_message = r_message &&
-        |{ <fs_over>-ponumber } - { <fs_over>-itemno } - { is_texts-no_email }| &&
+        |{ <fs_over>-ponumber } - { <fs_over>-itemno } - { l_no_email_text }| &&
         cl_abap_char_utilities=>newline.
     ENDLOOP.
     LOOP AT it_blocked ASSIGNING <fs_over>.
       r_message = r_message &&
-        |{ <fs_over>-ponumber } - { <fs_over>-itemno } - { is_texts-notified_24 }| &&
+        |{ <fs_over>-ponumber } - { <fs_over>-itemno } - { l_notified_text }| &&
         cl_abap_char_utilities=>newline.
     ENDLOOP.
 
@@ -4612,6 +4595,8 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    DATA(l_sent_text) = get_translation( i_language = i_language i_text_id = mc_notify_sent ).
+
     SELECT SINGLE config_value FROM zfi_das_conf_val
       WHERE config_name = @mc_config_edge_link INTO @DATA(l_link).
     IF sy-subrc <> 0 OR l_link IS INITIAL.
@@ -4649,7 +4634,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       LOOP AT it_rows ASSIGNING FIELD-SYMBOL(<fs_over>)
         WHERE poowner_email = l_recipient OR po_preparer = l_recipient.
         r_message = r_message &&
-          |{ <fs_over>-ponumber } - { <fs_over>-itemno } - { l_recipient } - { i_sent_text }| &&
+          |{ <fs_over>-ponumber } - { <fs_over>-itemno } - { l_recipient } - { l_sent_text }| &&
           cl_abap_char_utilities=>newline.
       ENDLOOP.
     ENDLOOP.
@@ -4678,7 +4663,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD get_notify_from.
+  METHOD get_notify_since.
 
     CONVERT TIME STAMP i_timestampl TIME ZONE zcl_fi_das_utility=>mc_timezone_utc INTO DATE DATA(l_date)
                                                                                        TIME DATA(l_time).

@@ -6,11 +6,7 @@ CLASS zcl_fi_das_utility DEFINITION
   PUBLIC SECTION.
 
     TYPES: tt_string          TYPE STANDARD TABLE OF string  WITH EMPTY KEY,
-           t_amount_precision TYPE p LENGTH 16 DECIMALS 8,
-           BEGIN OF ts_date_time,
-             date TYPE d,
-             time TYPE t,
-           END OF ts_date_time.
+           t_amount_precision TYPE p LENGTH 16 DECIMALS 8.
 
     CONSTANTS:
       mc_message_abort      TYPE symsgty VALUE 'A',
@@ -143,19 +139,17 @@ CLASS zcl_fi_das_utility DEFINITION
       RAISING
         cx_sy_conversion_error.
 
-    CLASS-METHODS timestamp_to_utc
-      IMPORTING
-        i_timestamp         TYPE timestampl
-      RETURNING
-        VALUE(rs_date_time) TYPE ts_date_time
-      RAISING
-        zcx_fi_das_error.
-
     CLASS-METHODS is_current_utc_day
       IMPORTING
         i_timestamp         TYPE timestampl
       RETURNING
         VALUE(r_is_current) TYPE abap_bool.
+
+    CLASS-METHODS get_current_utc
+      EXPORTING
+        e_timestamp TYPE timestampl
+        e_date      TYPE dats
+        e_time      TYPE tims.
 
     CLASS-METHODS bool_to_text
       IMPORTING
@@ -567,16 +561,6 @@ CLASS zcl_fi_das_utility IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD timestamp_to_utc.
-
-    CONVERT TIME STAMP i_timestamp TIME ZONE mc_timezone_utc
-      INTO DATE rs_date_time-date TIME rs_date_time-time.
-    IF sy-subrc <> 0.
-      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e048(zfi_das).
-    ENDIF.
-
-  ENDMETHOD.
-
   METHOD is_current_utc_day.
 
     IF i_timestamp IS INITIAL.
@@ -739,6 +723,17 @@ CLASS zcl_fi_das_utility IMPLEMENTATION.
 
 *   Preserve the original seven fractional digits
     r_timestamp =  CONV timestampl(  |{ l_local_date DATE = RAW }{ l_local_time TIME = RAW }| ) + CONV timestampl( l_fraction ).
+
+  ENDMETHOD.
+
+  METHOD get_current_utc.
+
+    GET TIME STAMP FIELD e_timestamp.
+
+    CONVERT TIME STAMP e_timestamp
+            TIME ZONE mc_timezone_utc
+            INTO DATE e_date
+                 TIME e_time.
 
   ENDMETHOD.
 

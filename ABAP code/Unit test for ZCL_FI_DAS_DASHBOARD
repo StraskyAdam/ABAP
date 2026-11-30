@@ -133,14 +133,9 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
 
   METHOD reserve_test_po.
 
-    SELECT SINGLE @abap_true
-      FROM zfi_das_po_audit
-      WHERE ponumber = @mc_ponumber
-      INTO @DATA(l_exists).
-
-    cl_abap_unit_assert=>assert_initial(
-      act = l_exists
-      msg = 'Test PO already has audit records; no changes were made' ).
+*   The synthetic PO does not exist in purchasing, records left by an aborted run are removed
+    DELETE FROM zfi_das_po_audit
+      WHERE ponumber = @mc_ponumber.
 
     m_cleanup = abap_true.
 

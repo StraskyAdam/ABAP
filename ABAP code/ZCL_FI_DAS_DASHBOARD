@@ -1089,7 +1089,8 @@ CLASS zcl_fi_das_dashboard DEFINITION
       RETURNING
         VALUE(rt_rows) TYPE tt_notify
       RAISING
-        zcx_fi_das_error.
+        zcx_fi_das_error
+        cx_sy_conversion_error.
 
     METHODS split_notify_rows
       IMPORTING
@@ -4596,7 +4597,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     WHERE config_name = @mc_config_edge_link
       INTO @r_link.
 
-    IF sy-subrc <> 0 OR r_link IS INITIAL.
+    IF sy-subrc <> 0.
       RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e036(zfi_das) WITH mc_config_edge_link.
     ENDIF.
 

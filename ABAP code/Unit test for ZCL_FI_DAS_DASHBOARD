@@ -62,6 +62,8 @@ CLASS ltc_fi_das_notify DEFINITION FINAL FOR TESTING
                mc_notifier TYPE zif_fi_das_dashboard=>t_email VALUE 'notifier@example.com',
                mc_now      TYPE timestampl VALUE '20260302120000.1234567'.
 
+    TYPES tt_over TYPE STANDARD TABLE OF zfi_das_over WITH DEFAULT KEY.
+
     DATA: mo_cut    TYPE REF TO zcl_fi_das_dashboard,
           m_cleanup TYPE abap_bool.
 
@@ -205,11 +207,11 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
   METHOD recipients_unique_and_valid.
 
     DATA(lt_recipients) = zcl_fi_das_dashboard=>get_notify_recipients(
-      VALUE #( ( poowner_email = 'owner@example.com'    po_preparer = 'preparer@example.com' )
-               ( poowner_email = 'preparer@example.com' po_preparer = 'owner@example.com' )
-               ( poowner_email = 'same@example.com'     po_preparer = 'same@example.com' )
-               ( po_preparer = 'third+tag@example.com' )
-               ( poowner_email = 'invalid address'      po_preparer = 'invalid@example' ) ) ).
+      VALUE tt_over( ( poowner_email = 'owner@example.com'    po_preparer = 'preparer@example.com' )
+                     ( poowner_email = 'preparer@example.com' po_preparer = 'owner@example.com' )
+                     ( poowner_email = 'same@example.com'     po_preparer = 'same@example.com' )
+                     ( po_preparer = 'third+tag@example.com' )
+                     ( poowner_email = 'invalid address'      po_preparer = 'invalid@example' ) ) ).
 
 *   Owner precedes preparer, first occurrence wins
     cl_abap_unit_assert=>assert_equals(
@@ -226,11 +228,11 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_initial(
       act = zcl_fi_das_dashboard=>get_notify_recipients(
-              VALUE #( ( ponumber = mc_ponumber itemno = '00001' )
-                       ( poowner_email = 'invalid' po_preparer = 'invalid@example' ) ) ) ).
+              VALUE tt_over( ( ponumber = mc_ponumber itemno = '00001' )
+                             ( poowner_email = 'invalid' po_preparer = 'invalid@example' ) ) ) ).
 
     cl_abap_unit_assert=>assert_initial(
-      act = zcl_fi_das_dashboard=>get_notify_recipients( VALUE #( ) ) ).
+      act = zcl_fi_das_dashboard=>get_notify_recipients( VALUE tt_over( ) ) ).
 
   ENDMETHOD.
 
@@ -239,7 +241,7 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
 
     DATA(l_header) = |"sep=\|"\nPurchase Order Number\|Item Number\|Posting Date\|Company Code\|\n|.
 
-    DATA(lt_rows) = VALUE zif_fi_das_dashboard=>tt_zfi_das_over(
+    DATA(lt_rows) = VALUE tt_over(
       ( ponumber = '8000130083' itemno = '00001' companycode = '3317'
         poowner_email = 'owner@example.com' po_preparer = 'preparer@example.com' )
       ( ponumber = '8000130083' itemno = '00002'
@@ -271,16 +273,16 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
 
   METHOD message_by_status.
 
-    DATA(l_no_email) = read_text( 'NOTIFY_NO_EMAIL' ).
-    DATA(l_notified) = read_text( 'NOTIFIED_24' ).
+    DATA(l_no_email) = read_text( `NOTIFY_NO_EMAIL` ).
+    DATA(l_notified) = read_text( `NOTIFIED_24` ).
     DATA(l_newline)  = cl_abap_char_utilities=>newline.
 
-    DATA(lt_rows) = VALUE zif_fi_das_dashboard=>tt_zfi_das_over(
+    DATA(lt_rows) = VALUE tt_over(
       ( ponumber = mc_ponumber itemno = '00001' )
       ( ponumber = mc_ponumber itemno = '00002' poowner_email = 'owner@example.com' )
       ( ponumber = mc_ponumber itemno = '00003' po_preparer = 'preparer@example.com' ) ).
 
-    DATA(lt_blocked) = VALUE zif_fi_das_dashboard=>tt_zfi_das_over(
+    DATA(lt_blocked) = VALUE tt_over(
       ( ponumber = mc_ponumber itemno = '00002' poowner_email = 'owner@example.com' ) ).
 
 *   Rows without any address first, rows notified within the last 24 hours second
@@ -292,8 +294,8 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
             |{ mc_ponumber } - 00002 - { l_notified }{ l_newline }| ).
 
     cl_abap_unit_assert=>assert_initial(
-      act = zcl_fi_das_dashboard=>get_notify_message( it_rows    = VALUE #( )
-                                                      it_blocked = VALUE #( )
+      act = zcl_fi_das_dashboard=>get_notify_message( it_rows    = VALUE tt_over( )
+                                                      it_blocked = VALUE tt_over( )
                                                       i_language = mc_language ) ).
 
   ENDMETHOD.
@@ -303,7 +305,7 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
 
     TRY.
         zcl_fi_das_dashboard=>get_translation( i_language = '?????'
-                                               i_text_id  = 'NOTIFY_SENT' ).
+                                               i_text_id  = `NOTIFY_SENT` ).
 
         cl_abap_unit_assert=>fail( msg = 'Missing translation was accepted' ).
 
@@ -328,12 +330,12 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
                            ( ponumber = mc_ponumber lineitem = '00005' changedon = mc_now )
                            ( ponumber = mc_ponumber lineitem = '00006' changedon = '20260302120000.1234568' ) ) ).
 
-    DATA(lt_rows) = VALUE zif_fi_das_dashboard=>tt_zfi_das_over( ( ponumber = mc_ponumber itemno = '00001' )
-                                                                 ( ponumber = mc_ponumber itemno = '00002' )
-                                                                 ( ponumber = mc_ponumber itemno = '00003' )
-                                                                 ( ponumber = mc_ponumber itemno = '00004' )
-                                                                 ( ponumber = mc_ponumber itemno = '00005' )
-                                                                 ( ponumber = mc_ponumber itemno = '00006' ) ).
+    DATA(lt_rows) = VALUE tt_over( ( ponumber = mc_ponumber itemno = '00001' )
+                                   ( ponumber = mc_ponumber itemno = '00002' )
+                                   ( ponumber = mc_ponumber itemno = '00003' )
+                                   ( ponumber = mc_ponumber itemno = '00004' )
+                                   ( ponumber = mc_ponumber itemno = '00005' )
+                                   ( ponumber = mc_ponumber itemno = '00006' ) ).
 
     mo_cut->split_notify_rows( EXPORTING it_rows    = lt_rows
                                          i_now      = mc_now
@@ -342,16 +344,16 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals(
       act = lt_blocked
-      exp = VALUE zif_fi_das_dashboard=>tt_zfi_das_over( ( ponumber = mc_ponumber itemno = '00001' )
-                                                         ( ponumber = mc_ponumber itemno = '00002' )
-                                                         ( ponumber = mc_ponumber itemno = '00005' ) )
+      exp = VALUE tt_over( ( ponumber = mc_ponumber itemno = '00001' )
+                           ( ponumber = mc_ponumber itemno = '00002' )
+                           ( ponumber = mc_ponumber itemno = '00005' ) )
       msg = 'Rows notified within the last 24 hours must be blocked' ).
 
     cl_abap_unit_assert=>assert_equals(
       act = lt_ready
-      exp = VALUE zif_fi_das_dashboard=>tt_zfi_das_over( ( ponumber = mc_ponumber itemno = '00003' )
-                                                         ( ponumber = mc_ponumber itemno = '00004' )
-                                                         ( ponumber = mc_ponumber itemno = '00006' ) )
+      exp = VALUE tt_over( ( ponumber = mc_ponumber itemno = '00003' )
+                           ( ponumber = mc_ponumber itemno = '00004' )
+                           ( ponumber = mc_ponumber itemno = '00006' ) )
       msg = 'Rows outside the 24 hour window must be ready' ).
 
   ENDMETHOD.
@@ -359,7 +361,7 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
 
   METHOD split_without_rows.
 
-    mo_cut->split_notify_rows( EXPORTING it_rows    = VALUE #( )
+    mo_cut->split_notify_rows( EXPORTING it_rows    = VALUE tt_over( )
                                          i_now      = mc_now
                                IMPORTING et_ready   = DATA(lt_ready)
                                          et_blocked = DATA(lt_blocked) ).
@@ -374,7 +376,7 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
 
     DATA lt_audit TYPE zcl_fi_das_dashboard=>tt_po_audit.
 
-    DATA(lt_rows) = VALUE zif_fi_das_dashboard=>tt_zfi_das_over(
+    DATA(lt_rows) = VALUE tt_over(
       ( ponumber = mc_ponumber itemno = '00001' poowner_email = 'owner@example.com' )
       ( ponumber = mc_ponumber itemno = '00002' po_preparer = 'preparer@example.com' )
       ( ponumber = mc_ponumber itemno = '00003' ) ).
@@ -418,13 +420,13 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals(
       act = lt_blocked
-      exp = VALUE zif_fi_das_dashboard=>tt_zfi_das_over(
+      exp = VALUE tt_over(
               ( ponumber = mc_ponumber itemno = '00001' poowner_email = 'owner@example.com' )
               ( ponumber = mc_ponumber itemno = '00002' po_preparer = 'preparer@example.com' ) ) ).
 
     cl_abap_unit_assert=>assert_equals(
       act = lt_ready
-      exp = VALUE zif_fi_das_dashboard=>tt_zfi_das_over( ( ponumber = mc_ponumber itemno = '00003' ) ) ).
+      exp = VALUE tt_over( ( ponumber = mc_ponumber itemno = '00003' ) ) ).
 
   ENDMETHOD.
 
@@ -434,8 +436,8 @@ CLASS ltc_fi_das_notify IMPLEMENTATION.
 *   No valid address, the method returns before any email is created
     cl_abap_unit_assert=>assert_initial(
       act = mo_cut->send_notify_emails(
-              it_rows    = VALUE #( ( ponumber = mc_ponumber itemno = '00001' )
-                                    ( ponumber = mc_ponumber itemno = '00002' poowner_email = 'invalid address' ) )
+              it_rows    = VALUE tt_over( ( ponumber = mc_ponumber itemno = '00001' )
+                                          ( ponumber = mc_ponumber itemno = '00002' poowner_email = 'invalid address' ) )
               i_email    = mc_notifier
               i_date     = '20261130'
               i_language = mc_language ) ).

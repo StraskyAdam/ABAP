@@ -35,15 +35,9 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
         REDEFINITION .
     METHODS usertypeset_get_entityset
         REDEFINITION .
+
   PRIVATE SECTION.
 
-    TYPES: BEGIN OF ts_notify_request,
-             user     TYPE string,
-             message  TYPE string,
-             statuspo TYPE zif_fi_das_dashboard=>tt_notify_item,
-           END OF ts_notify_request.
-
-    CONSTANTS mc_notify_entity_set TYPE string VALUE 'reviewPOLine' ##NO_TEXT.
     CONSTANTS mc_parameter_email TYPE string VALUE 'IP_EMAIL' ##NO_TEXT.
     CONSTANTS mc_parameter_pstype TYPE string VALUE 'IP_PSTYPE' ##NO_TEXT.
     CONSTANTS mc_parameter_poowner TYPE string VALUE 'IP_POOWNER' ##NO_TEXT.
@@ -63,6 +57,13 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
     CONSTANTS mc_export_parameter_email TYPE string VALUE 'EMAIL' ##NO_TEXT.
     CONSTANTS mc_export_parameter_poowner TYPE string VALUE 'POOWNER' ##NO_TEXT.
     CONSTANTS mc_action_get_all_open_pos TYPE string VALUE 'getAllOpenPOs' ##NO_TEXT.
+    CONSTANTS mc_notify_entity_set TYPE string VALUE 'reviewPOLine' ##NO_TEXT.
+
+    TYPES: BEGIN OF ts_notify_request,
+             user     TYPE string,
+             message  TYPE string,
+             statuspo TYPE zif_fi_das_dashboard=>tt_notify_item,
+           END OF ts_notify_request.
 
     METHODS get_dashboard
       RETURNING

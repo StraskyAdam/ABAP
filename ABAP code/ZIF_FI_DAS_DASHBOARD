@@ -251,18 +251,6 @@ INTERFACE zif_fi_das_dashboard
       zcx_fi_das_error
       cx_sy_open_sql_db.
 
-  METHODS notify_po_owners
-    IMPORTING
-      i_email          TYPE t_email
-      it_items         TYPE tt_notify_item
-    RETURNING
-      VALUE(r_message) TYPE string
-    RAISING
-      zcx_fi_das_error
-      cx_sy_open_sql_db
-      cx_sy_conversion_error
-      cx_sy_codepage_converter_init.
-
   METHODS send_export_via_email
     IMPORTING
       i_email   TYPE t_email
@@ -273,6 +261,18 @@ INTERFACE zif_fi_das_dashboard
       zcx_fi_das_error
       cx_sy_conversion_error
       cx_sy_open_sql_db
+      cx_sy_codepage_converter_init.
+
+   METHODS notify_po_owners
+    IMPORTING
+      i_email          TYPE t_email
+      it_items         TYPE tt_notify_item
+    RETURNING
+      VALUE(r_message) TYPE string
+    RAISING
+      zcx_fi_das_error
+      cx_sy_open_sql_db
+      cx_sy_conversion_error
       cx_sy_codepage_converter_init.
 
 ENDINTERFACE.

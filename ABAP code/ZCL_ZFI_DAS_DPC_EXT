@@ -7,10 +7,6 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
 
     METHODS /iwbep/if_mgw_appl_srv_runtime~create_deep_entity
         REDEFINITION .
-    METHODS /iwbep/if_mgw_appl_srv_runtime~changeset_begin
-        REDEFINITION .
-    METHODS /iwbep/if_mgw_appl_srv_runtime~changeset_end
-        REDEFINITION .
 
     METHODS /iwbep/if_mgw_appl_srv_runtime~execute_action
         REDEFINITION .
@@ -49,8 +45,6 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
            END OF ts_notify_request.
 
     CONSTANTS mc_notify_entity_set TYPE string VALUE 'reviewPOLine' ##NO_TEXT.
-    DATA m_in_changeset TYPE abap_bool.
-
     CONSTANTS mc_parameter_email TYPE string VALUE 'IP_EMAIL' ##NO_TEXT.
     CONSTANTS mc_parameter_pstype TYPE string VALUE 'IP_PSTYPE' ##NO_TEXT.
     CONSTANTS mc_parameter_poowner TYPE string VALUE 'IP_POOWNER' ##NO_TEXT.
@@ -132,24 +126,11 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
       EXPORTING
         !er_data          TYPE REF TO data
       RAISING
-        /iwbep/cx_mgw_busi_exception
         /iwbep/cx_mgw_tech_exception.
 
 ENDCLASS.
 
 CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
-
-  METHOD /iwbep/if_mgw_appl_srv_runtime~changeset_begin.
-    super->/iwbep/if_mgw_appl_srv_runtime~changeset_begin(
-      EXPORTING it_operation_info = it_operation_info
-      CHANGING cv_defer_mode = cv_defer_mode ).
-    m_in_changeset = abap_true.
-  ENDMETHOD.
-
-  METHOD /iwbep/if_mgw_appl_srv_runtime~changeset_end.
-    CLEAR m_in_changeset.
-    super->/iwbep/if_mgw_appl_srv_runtime~changeset_end( ).
-  ENDMETHOD.
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~create_deep_entity.
 
@@ -158,7 +139,7 @@ CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
       WHEN mc_notify_entity_set.
 
         notify_po_owners( EXPORTING io_data_provider = io_data_provider
-                         IMPORTING er_data = er_deep_entity ).
+                          IMPORTING er_data = er_deep_entity ).
 
       WHEN OTHERS.
 
@@ -172,7 +153,8 @@ CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
             it_navigation_path = it_navigation_path
             io_expand = io_expand
             io_tech_request_context = io_tech_request_context
-          IMPORTING er_deep_entity = er_deep_entity ).
+          IMPORTING
+            er_deep_entity = er_deep_entity ).
 
     ENDCASE.
 
@@ -182,18 +164,12 @@ CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
 
     DATA ls_request TYPE ts_notify_request.
 
-    IF m_in_changeset = abap_true.
-      RAISE EXCEPTION TYPE /iwbep/cx_mgw_busi_exception
-        EXPORTING message = 'reviewPOLine requires a standalone POST, not a batch changeset.'.
-    ENDIF.
-
     io_data_provider->read_entry_data( IMPORTING es_data = ls_request ).
 
     TRY.
 
-        ls_request-message = get_dashboard( )->notify_po_owners(
-          i_email  = CONV #( ls_request-user )
-          it_items = ls_request-statuspo ).
+        ls_request-message = get_dashboard( )->notify_po_owners( i_email  = CONV #( ls_request-user )
+                                                                 it_items = ls_request-statuspo ).
 
         copy_data_to_ref(
           EXPORTING
@@ -209,6 +185,7 @@ CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
         RAISE EXCEPTION TYPE /iwbep/cx_mgw_tech_exception
           EXPORTING
             previous = lx_error.
+
     ENDTRY.
 
   ENDMETHOD.

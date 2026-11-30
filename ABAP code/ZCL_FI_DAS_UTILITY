@@ -194,6 +194,12 @@ CLASS zcl_fi_das_utility DEFINITION
       RETURNING
         VALUE(r_months) TYPE i.
 
+    CLASS-METHODS get_last_day_of_month
+      IMPORTING
+        i_date            TYPE d
+      RETURNING
+        VALUE(r_last_day) TYPE d.
+
     CLASS-METHODS format_odata_amount
       IMPORTING
         i_amount                TYPE t_amount_precision
@@ -590,6 +596,13 @@ CLASS zcl_fi_das_utility IMPLEMENTATION.
     DATA(l_month_diff) = CONV i( i_to+4(2) ) - CONV i( i_from+4(2) ).
 
     r_months = l_year_diff * 12 + l_month_diff.
+
+  ENDMETHOD.
+
+  METHOD get_last_day_of_month.
+
+    r_last_day = CONV d( i_date(6) && mc_first_day_of_month ) + mc_month_roll_days.
+    r_last_day = CONV d( r_last_day(6) && mc_first_day_of_month ) - 1.
 
   ENDMETHOD.
 

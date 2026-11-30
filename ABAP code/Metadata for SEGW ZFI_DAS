@@ -395,8 +395,7 @@ This XML file does not appear to have any style information associated with it. 
 <End Type="ZFI_DAS_SRV.methodType" Multiplicity="*" Role="ToRole_methodParameters_to_methodType"/>
 </Association>
 <EntityType Name="notifyRequestType">
-<Key><PropertyRef Name="ID"/></Key>
-<Property Name="ID" Type="Edm.String" Nullable="false" MaxLength="32"/>
+<Key><PropertyRef Name="user"/></Key>
 <Property Name="user" Type="Edm.String" Nullable="false" MaxLength="225"/>
 <Property Name="Message" Type="Edm.String"/>
 <NavigationProperty Name="statuspo" Relationship="ZFI_DAS_SRV.notifyRequest_to_items" FromRole="Request" ToRole="Items"/>

@@ -38,7 +38,6 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
   PRIVATE SECTION.
 
     TYPES: BEGIN OF ts_notify_request,
-             id       TYPE string,
              user     TYPE string,
              message  TYPE string,
              statuspo TYPE zif_fi_das_dashboard=>tt_notify_item,

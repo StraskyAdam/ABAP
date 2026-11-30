@@ -1089,8 +1089,7 @@ CLASS zcl_fi_das_dashboard DEFINITION
       RETURNING
         VALUE(rt_rows) TYPE tt_notify
       RAISING
-        zcx_fi_das_error
-        cx_sy_open_sql_db.
+        zcx_fi_das_error.
 
     METHODS split_notify_rows
       IMPORTING
@@ -1098,9 +1097,7 @@ CLASS zcl_fi_das_dashboard DEFINITION
         i_now      TYPE timestampl
       EXPORTING
         et_ready   TYPE zif_fi_das_dashboard=>tt_zfi_das_over
-        et_blocked TYPE zif_fi_das_dashboard=>tt_zfi_das_over
-      RAISING
-        cx_sy_open_sql_db.
+        et_blocked TYPE zif_fi_das_dashboard=>tt_zfi_das_over.
 
     METHODS log_notification
       IMPORTING
@@ -1108,8 +1105,7 @@ CLASS zcl_fi_das_dashboard DEFINITION
         i_email TYPE zif_fi_das_dashboard=>t_email
         i_now   TYPE timestampl
       RAISING
-        zcx_fi_das_error
-        cx_sy_open_sql_db.
+        zcx_fi_das_error.
 
     CLASS-METHODS get_notify_recipients
       IMPORTING
@@ -1124,8 +1120,7 @@ CLASS zcl_fi_das_dashboard DEFINITION
       RETURNING
         VALUE(r_text) TYPE string
       RAISING
-        zcx_fi_das_error
-        cx_sy_open_sql_db.
+        zcx_fi_das_error.
 
     CLASS-METHODS get_notify_message
       IMPORTING
@@ -1135,8 +1130,7 @@ CLASS zcl_fi_das_dashboard DEFINITION
       RETURNING
         VALUE(r_message) TYPE string
       RAISING
-        zcx_fi_das_error
-        cx_sy_open_sql_db.
+        zcx_fi_das_error.
 
     CLASS-METHODS get_edge_link
       RETURNING

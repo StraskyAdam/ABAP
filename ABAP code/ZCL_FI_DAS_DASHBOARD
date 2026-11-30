@@ -1094,11 +1094,11 @@ CLASS zcl_fi_das_dashboard DEFINITION
 
     METHODS split_notify_rows
       IMPORTING
-        it_rows    TYPE zif_fi_das_dashboard=>tt_zfi_das_over
+        it_rows    TYPE tt_notify
         i_now      TYPE timestampl
       EXPORTING
-        et_ready   TYPE zif_fi_das_dashboard=>tt_zfi_das_over
-        et_blocked TYPE zif_fi_das_dashboard=>tt_zfi_das_over.
+        et_ready   TYPE tt_notify
+        et_blocked TYPE tt_notify.
 
     METHODS log_notification
       IMPORTING

@@ -6,7 +6,11 @@ CLASS zcl_fi_das_utility DEFINITION
   PUBLIC SECTION.
 
     TYPES: tt_string          TYPE STANDARD TABLE OF string  WITH EMPTY KEY,
-           t_amount_precision TYPE p LENGTH 16 DECIMALS 8.
+           t_amount_precision TYPE p LENGTH 16 DECIMALS 8,
+           BEGIN OF ts_date_time,
+             date TYPE d,
+             time TYPE t,
+           END OF ts_date_time.
 
     CONSTANTS:
       mc_message_abort      TYPE symsgty VALUE 'A',
@@ -138,6 +142,14 @@ CLASS zcl_fi_das_utility DEFINITION
         VALUE(r_timestamp) TYPE timestampl
       RAISING
         cx_sy_conversion_error.
+
+    CLASS-METHODS timestamp_to_utc
+      IMPORTING
+        i_timestamp         TYPE timestampl
+      RETURNING
+        VALUE(rs_date_time) TYPE ts_date_time
+      RAISING
+        zcx_fi_das_error.
 
     CLASS-METHODS is_current_utc_day
       IMPORTING
@@ -552,6 +564,16 @@ CLASS zcl_fi_das_utility IMPLEMENTATION.
       l_position = l_position + mc_group_size.
 
     ENDWHILE.
+
+  ENDMETHOD.
+
+  METHOD timestamp_to_utc.
+
+    CONVERT TIME STAMP i_timestamp TIME ZONE mc_timezone_utc
+      INTO DATE rs_date_time-date TIME rs_date_time-time.
+    IF sy-subrc <> 0.
+      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e048(zfi_das).
+    ENDIF.
 
   ENDMETHOD.
 

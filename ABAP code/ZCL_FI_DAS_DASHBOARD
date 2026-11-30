@@ -1072,14 +1072,6 @@ CLASS zcl_fi_das_dashboard DEFINITION
       RETURNING
         VALUE(r_header) TYPE string.
 
-    CLASS-METHODS get_notify_request
-      IMPORTING
-        it_items          TYPE zif_fi_das_dashboard=>tt_notify_item
-      RETURNING
-        VALUE(rs_request) TYPE zif_fi_das_dashboard=>ts_request
-      RAISING
-        zcx_fi_das_error.
-
     METHODS get_notify_rows
       IMPORTING
         it_items       TYPE zif_fi_das_dashboard=>tt_notify_item
@@ -1089,10 +1081,10 @@ CLASS zcl_fi_das_dashboard DEFINITION
         zcx_fi_das_error
         cx_sy_open_sql_db.
 
-    METHODS audit_notify_rows
+    METHODS process_notification_audit
       IMPORTING
         it_rows    TYPE zif_fi_das_dashboard=>tt_zfi_das_over
-        i_user     TYPE zif_fi_das_dashboard=>t_email
+        i_email    TYPE zif_fi_das_dashboard=>t_email
         i_now      TYPE timestampl
       EXPORTING
         et_ready   TYPE zif_fi_das_dashboard=>tt_zfi_das_over
@@ -1101,10 +1093,10 @@ CLASS zcl_fi_das_dashboard DEFINITION
         zcx_fi_das_error
         cx_sy_open_sql_db.
 
-    METHODS insert_notify_audit
+    METHODS save_notification_audit
       IMPORTING
         it_rows TYPE zif_fi_das_dashboard=>tt_zfi_das_over
-        i_user  TYPE zif_fi_das_dashboard=>t_email
+        i_email TYPE zif_fi_das_dashboard=>t_email
         i_now   TYPE timestampl
       RAISING
         zcx_fi_das_error
@@ -1116,11 +1108,12 @@ CLASS zcl_fi_das_dashboard DEFINITION
       RETURNING
         VALUE(rt_recipients) TYPE tt_notify_recipients.
 
-    METHODS get_notify_texts
+    CLASS-METHODS get_translation
       IMPORTING
-        i_user          TYPE zif_fi_das_dashboard=>t_email
+        i_language      TYPE zfi_das_text_tr-language
+        i_text_id       TYPE zfi_das_text_tr-text_id
       RETURNING
-        VALUE(rs_texts) TYPE ts_notify_texts
+        VALUE(r_text)   TYPE string
       RAISING
         zcx_fi_das_error
         cx_sy_open_sql_db.
@@ -1133,10 +1126,10 @@ CLASS zcl_fi_das_dashboard DEFINITION
       RETURNING
         VALUE(r_message) TYPE string.
 
-    METHODS send_po_notifications
+    METHODS send_notify_emails
       IMPORTING
         it_rows     TYPE zif_fi_das_dashboard=>tt_zfi_das_over
-        i_user      TYPE zif_fi_das_dashboard=>t_email
+        i_email     TYPE zif_fi_das_dashboard=>t_email
         i_date      TYPE d
         i_sent_text TYPE string
       RETURNING
@@ -4049,48 +4042,50 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   METHOD zif_fi_das_dashboard~notify_po_owners.
 
-    DATA: l_now TYPE timestampl,
-          l_date TYPE d,
-          l_time TYPE t.
+    DATA l_now TYPE timestampl.
 
     DATA(lt_rows) = get_notify_rows( it_items ).
     GET TIME STAMP FIELD l_now.
-    audit_notify_rows( EXPORTING it_rows    = lt_rows
-                                i_user     = i_user
-                                i_now      = l_now
-                      IMPORTING et_ready   = DATA(lt_ready)
-                                et_blocked = DATA(lt_blocked) ).
+    process_notification_audit( EXPORTING it_rows    = lt_rows
+                                           i_email    = i_email
+                                           i_now      = l_now
+                                 IMPORTING et_ready   = DATA(lt_ready)
+                                           et_blocked = DATA(lt_blocked) ).
 
-    DATA(ls_texts) = get_notify_texts( i_user ).
+    DATA(l_language) = NEW zcl_fi_das_email( )->zif_fi_das_email~get_language( CONV string( i_email ) ).
+    DATA(ls_texts) = VALUE ts_notify_texts(
+      no_email    = get_translation( i_language = CONV #( l_language ) i_text_id = mc_notify_no_email )
+      notified_24 = get_translation( i_language = CONV #( l_language ) i_text_id = mc_notified_24 )
+      sent        = get_translation( i_language = CONV #( l_language ) i_text_id = mc_notify_sent ) ).
     r_message = get_notify_message( it_rows    = lt_rows
                                     it_blocked = lt_blocked
                                     is_texts   = ls_texts ).
 
-    CONVERT TIME STAMP l_now TIME ZONE zcl_fi_das_utility=>mc_timezone_utc INTO DATE l_date TIME l_time.
-
-    IF sy-subrc <> 0.
-      RAISE EXCEPTION TYPE zcx_fi_das_error
-        MESSAGE e048(zfi_das).
-    ENDIF.
-    r_message = r_message && send_po_notifications(
+    DATA(ls_date_time) = zcl_fi_das_utility=>timestamp_to_utc( l_now ).
+    r_message = r_message && send_notify_emails(
       it_rows     = lt_ready
-      i_user      = i_user
-      i_date      = l_date
+      i_email     = i_email
+      i_date      = ls_date_time-date
       i_sent_text = ls_texts-sent ).
 
   ENDMETHOD.
 
-  METHOD get_notify_request.
+  METHOD get_notify_rows.
 
     DATA lr_ponumber TYPE tt_string_range.
     DATA lt_ponumbers TYPE SORTED TABLE OF ebeln WITH UNIQUE KEY table_line.
 
-    rs_request = VALUE #(
+    IF it_items IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    DATA(lt_selection) = get_unique_keys( CORRESPONDING tt_key( it_items ) ).
+    DATA(ls_request) = VALUE zif_fi_das_dashboard=>ts_request(
       parameter-email = mc_asterisk
       parameter-pstype = zif_fi_das_dashboard=>mc_pstype_all
       options-without_formatting = abap_true ).
 
-    LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>).
+    LOOP AT lt_selection ASSIGNING FIELD-SYMBOL(<fs_item>).
 
       INSERT <fs_item>-ponumber INTO TABLE lt_ponumbers.
       IF sy-subrc <> 0.
@@ -4098,12 +4093,12 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       ENDIF.
 
       APPEND VALUE #( property = mc_ponumber sign = 'I' option = 'EQ'
-                      low = <fs_item>-ponumber ) TO rs_request-filter-filter_select_options.
+                      low = <fs_item>-ponumber ) TO ls_request-filter-filter_select_options.
       APPEND VALUE #( sign = 'I' option = 'EQ' low = <fs_item>-ponumber ) TO lr_ponumber.
     ENDLOOP.
 
     TRY.
-        rs_request-filter-filter_string = convert_range_to_where(
+        ls_request-filter-filter_string = convert_range_to_where(
           i_column = mc_ponumber ir_range = lr_ponumber ).
 
       CATCH cx_shdb_exception INTO DATA(lx_filter).
@@ -4111,29 +4106,15 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
           EXPORTING previous = lx_filter.
     ENDTRY.
 
-  ENDMETHOD.
-
-  METHOD get_notify_rows.
-
-    DATA lt_selection TYPE tt_notify_selection.
-
-    IF it_items IS INITIAL.
-      RETURN.
-    ENDIF.
-
-    LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>).
-      INSERT <fs_item> INTO TABLE lt_selection.
-    ENDLOOP.
-
     zif_fi_das_dashboard~over(
-      EXPORTING is_request = get_notify_request( it_items )
+      EXPORTING is_request = ls_request
       IMPORTING et_result = rt_rows ).
 
     rt_rows = FILTER #( rt_rows IN lt_selection WHERE ponumber = ponumber AND itemno = itemno ).
 
   ENDMETHOD.
 
-  METHOD audit_notify_rows.
+  METHOD process_notification_audit.
 
     DATA lt_audit TYPE tt_notify_selection.
 
@@ -4158,13 +4139,13 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       APPEND <fs_over> TO et_ready.
     ENDLOOP.
 
-    insert_notify_audit( it_rows = et_ready
-                         i_user  = i_user
-                         i_now   = i_now ).
+    save_notification_audit( it_rows = et_ready
+                             i_email = i_email
+                             i_now   = i_now ).
 
   ENDMETHOD.
 
-  METHOD insert_notify_audit.
+  METHOD save_notification_audit.
 
     DATA lt_new_audit TYPE STANDARD TABLE OF zfi_das_po_audit WITH EMPTY KEY.
 
@@ -4178,7 +4159,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
           flag          = abap_true
           poowner_email = <fs_over>-poowner_email
           po_preparer   = <fs_over>-po_preparer
-          po_notifiedby = i_user ) TO lt_new_audit.
+          po_notifiedby = i_email ) TO lt_new_audit.
       ENDIF.
     ENDLOOP.
 
@@ -4195,25 +4176,15 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD get_notify_texts.
+  METHOD get_translation.
 
-    DATA(lo_email) = NEW zcl_fi_das_email( ).
-    DATA(l_language) = lo_email->zif_fi_das_email~get_language( CONV string( i_user ) ).
-
-    SELECT text_id, text_translations FROM zfi_das_text_tr
-      WHERE language = @l_language AND
-            ( text_id = @mc_notify_no_email OR text_id = @mc_notified_24 OR text_id = @mc_notify_sent )
-      INTO TABLE @DATA(lt_texts).
-    IF NOT line_exists( lt_texts[ text_id = mc_notify_no_email ] ) OR
-       NOT line_exists( lt_texts[ text_id = mc_notified_24 ] ) OR
-       NOT line_exists( lt_texts[ text_id = mc_notify_sent ] ).
+    SELECT SINGLE text_translations FROM zfi_das_text_tr
+      WHERE language = @i_language AND text_id = @i_text_id
+      INTO @r_text.
+    IF sy-subrc <> 0.
       RAISE EXCEPTION TYPE zcx_fi_das_error
-        MESSAGE e047(zfi_das) WITH l_language.
+        MESSAGE e047(zfi_das) WITH i_text_id i_language.
     ENDIF.
-    rs_texts = VALUE #(
-      no_email    = lt_texts[ text_id = mc_notify_no_email ]-text_translations
-      notified_24 = lt_texts[ text_id = mc_notified_24 ]-text_translations
-      sent        = lt_texts[ text_id = mc_notify_sent ]-text_translations ).
 
   ENDMETHOD.
 
@@ -4259,7 +4230,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD send_po_notifications.
+  METHOD send_notify_emails.
 
     DATA(lt_recipient_order) = get_notify_recipients( it_rows ).
     IF lt_recipient_order IS INITIAL.
@@ -4273,7 +4244,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     ENDIF.
 
     DATA(lo_email) = NEW zcl_fi_das_email( ).
-    DATA(l_user_name) = get_user_name( CONV string( i_user ) ).
+    DATA(l_user_name) = get_user_name( CONV string( i_email ) ).
     DATA(l_month) = zcl_fi_das_utility=>get_month_name( i_date ).
     DATA(l_year) = CONV string( i_date(4) ).
 
@@ -4334,15 +4305,9 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   METHOD get_notify_since.
 
-    DATA: l_date TYPE d,
-          l_time TYPE t.
-    CONVERT TIME STAMP i_now TIME ZONE zcl_fi_das_utility=>mc_timezone_utc INTO DATE l_date TIME l_time.
-    IF sy-subrc <> 0.
-      RAISE EXCEPTION TYPE zcx_fi_das_error
-        MESSAGE e048(zfi_das).
-    ENDIF.
-    l_date = l_date - 1.
-    CONVERT DATE l_date TIME l_time INTO TIME STAMP r_since TIME ZONE zcl_fi_das_utility=>mc_timezone_utc.
+    DATA(ls_date_time) = zcl_fi_das_utility=>timestamp_to_utc( i_now ).
+    ls_date_time-date = ls_date_time-date - 1.
+    CONVERT DATE ls_date_time-date TIME ls_date_time-time INTO TIME STAMP r_since TIME ZONE zcl_fi_das_utility=>mc_timezone_utc.
     IF sy-subrc <> 0.
       RAISE EXCEPTION TYPE zcx_fi_das_error
         MESSAGE e048(zfi_das).

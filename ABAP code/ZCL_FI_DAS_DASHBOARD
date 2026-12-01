@@ -4435,9 +4435,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
     DATA(lt_unique_keys) = get_unique_keys( CORRESPONDING tt_key( it_items ) ).
 
-    DATA: lr_ponumber TYPE tt_string_range,
-          lt_rows     TYPE tt_notify,
-          lt_seen     TYPE HASHED TABLE OF zif_fi_das_dashboard=>ts_key WITH UNIQUE KEY ponumber itemno.
+    DATA lr_ponumber TYPE tt_string_range.
 
     LOOP AT lt_unique_keys ASSIGNING FIELD-SYMBOL(<fs_key>) GROUP BY <fs_key>-ponumber WITHOUT MEMBERS INTO DATA(l_ponumber).
 
@@ -4466,20 +4464,9 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     ENDTRY.
 
     zif_fi_das_dashboard~over( EXPORTING is_request  = ls_request
-                               IMPORTING et_result  = lt_rows ).
+                               IMPORTING et_result  = rt_rows ).
 
-    LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>).
-
-      INSERT CORRESPONDING #( <fs_item> ) INTO TABLE lt_seen.
-      IF sy-subrc <> 0.
-        CONTINUE.
-      ENDIF.
-
-      LOOP AT lt_rows ASSIGNING FIELD-SYMBOL(<fs_row>) WHERE ponumber = <fs_item>-ponumber AND itemno = <fs_item>-itemno.
-        APPEND <fs_row> TO rt_rows.
-      ENDLOOP.
-
-    ENDLOOP.
+    rt_rows = FILTER #( rt_rows IN lt_unique_keys WHERE ponumber = ponumber AND itemno = itemno ).
 
   ENDMETHOD.
 

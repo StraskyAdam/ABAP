@@ -11,6 +11,7 @@ CLASS zcl_fi_das_email DEFINITION PUBLIC CREATE PUBLIC.
                mc_attachment_header_prefix   TYPE string VALUE '&SO_FILENAME=',
                mc_sender_name                TYPE string VALUE 'Accrual application',
                mc_body_line_length           TYPE i VALUE 255,
+               mc_whitespace_regex           TYPE string VALUE `\s`,
                mc_document_type_html         TYPE so_obj_tp VALUE 'HTM',
                mc_html_body_open             TYPE string VALUE '<html><body style="font-family:Arial,sans-serif">',
                mc_html_body_close            TYPE string VALUE '</body></html>',
@@ -218,8 +219,8 @@ CLASS ZCL_FI_DAS_EMAIL IMPLEMENTATION.
 
       WHILE strlen( l_line ) > mc_body_line_length.
         DATA(l_space_offset) = find( val = substring( val = l_line len = mc_body_line_length )
-                                     sub = zcl_fi_das_utility=>mc_space
-                                     occ = -1 ).
+                                     regex = mc_whitespace_regex
+                                     occ   = -1 ).
 
         DATA(l_split_length) = COND i( WHEN l_space_offset > 0 THEN l_space_offset + 1
                                        ELSE mc_body_line_length ).

@@ -13,17 +13,13 @@ CLASS zcl_fi_das_email DEFINITION PUBLIC CREATE PUBLIC.
                mc_body_line_length           TYPE i VALUE 255,
                mc_split_space_regex          TYPE string VALUE `[ ]`,
                mc_url_regex                  TYPE string VALUE `(https?://[^\s<]+)`,
+               mc_line_break_regex           TYPE string VALUE `\r\n?`,
+               mc_html_space_regex           TYPE string VALUE `^[ ]|[ ](?=[ ])`,
                mc_tab_size                   TYPE i VALUE 8,
-               mc_char_ampersand             TYPE string VALUE `&`,
-               mc_char_less_than             TYPE string VALUE `<`,
-               mc_char_greater_than          TYPE string VALUE `>`,
                mc_document_type_html         TYPE so_obj_tp VALUE 'HTM',
                mc_html_body_open             TYPE string VALUE '<html><body><font size="2"><span style="font-size:11pt;"><div class="PlainText">',
                mc_html_body_close            TYPE string VALUE '</div></span></font></body></html>',
                mc_html_line_break            TYPE string VALUE '<br>',
-               mc_html_ampersand             TYPE string VALUE '&amp;',
-               mc_html_less_than             TYPE string VALUE '&lt;',
-               mc_html_greater_than          TYPE string VALUE '&gt;',
                mc_html_space                 TYPE string VALUE '&nbsp;',
                mc_html_link                  TYPE string VALUE '<a href="$1">$1</a>',
                mc_default_language           TYPE c LENGTH 2 VALUE 'EN',
@@ -68,11 +64,11 @@ CLASS zcl_fi_das_email DEFINITION PUBLIC CREATE PUBLIC.
 
   PRIVATE SECTION.
 
-    METHODS get_html_line
+    METHODS expand_tabs
       IMPORTING
-        i_line         TYPE string
+        i_line        TYPE string
       RETURNING
-        VALUE(r_html) TYPE string.
+        VALUE(r_line) TYPE string.
 
     METHODS add_attachments
       IMPORTING
@@ -215,22 +211,22 @@ CLASS ZCL_FI_DAS_EMAIL IMPLEMENTATION.
 
     DATA lt_lines TYPE STANDARD TABLE OF string WITH EMPTY KEY.
 
-    DATA(l_body) = i_body.
-
-    REPLACE ALL OCCURRENCES OF cl_abap_char_utilities=>cr_lf IN l_body WITH cl_abap_char_utilities=>newline.
-    DATA(l_carriage_return) = cl_abap_char_utilities=>cr_lf(1).
-    REPLACE ALL OCCURRENCES OF l_carriage_return IN l_body WITH cl_abap_char_utilities=>newline.
+    DATA(l_body) = replace( val   = i_body
+                            regex = mc_line_break_regex
+                            with  = cl_abap_char_utilities=>newline
+                            occ   = 0 ).
 
     SPLIT l_body AT cl_abap_char_utilities=>newline INTO TABLE lt_lines.
 
     APPEND VALUE #( line = mc_html_body_open ) TO rt_lines.
 
-    LOOP AT lt_lines INTO DATA(l_text_line).
-      DATA(l_line) = get_html_line( l_text_line ).
-      REPLACE ALL OCCURRENCES OF REGEX mc_url_regex IN l_line WITH mc_html_link.
+    LOOP AT lt_lines INTO DATA(l_line).
+      l_line = escape( val = expand_tabs( l_line ) format = cl_abap_format=>e_xml_text ).
+      l_line = replace( val = l_line regex = mc_html_space_regex with = mc_html_space occ = 0 ).
+      l_line = replace( val = l_line regex = mc_url_regex with = mc_html_link occ = 0 ).
 
       WHILE strlen( l_line ) > mc_body_line_length.
-        DATA(l_space_offset) = find( val = substring( val = l_line len = mc_body_line_length )
+        DATA(l_space_offset) = find( val   = substring( val = l_line len = mc_body_line_length )
                                      regex = mc_split_space_regex
                                      occ   = -1 ).
 
@@ -252,36 +248,21 @@ CLASS ZCL_FI_DAS_EMAIL IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD get_html_line.
+  METHOD expand_tabs.
 
-    DATA l_column TYPE i.
+    r_line = i_line.
 
-    DATA(l_length) = strlen( i_line ).
+    DATA(l_offset) = find( val = r_line sub = cl_abap_char_utilities=>horizontal_tab ).
 
-    DO l_length TIMES.
-      DATA(l_offset) = sy-index - 1.
-      DATA(l_char) = substring( val = i_line off = l_offset len = 1 ).
+    WHILE l_offset >= 0.
+      r_line = replace( val  = r_line
+                        off  = l_offset
+                        len  = 1
+                        with = repeat( val = zcl_fi_das_utility=>mc_space
+                                       occ = mc_tab_size - l_offset MOD mc_tab_size ) ).
 
-      IF l_char = cl_abap_char_utilities=>horizontal_tab.
-        " Same expansion as Exchange plain-text rendering: tab stops every 8 columns
-        DATA(l_tab_width) = mc_tab_size - l_column MOD mc_tab_size.
-        r_html = r_html && repeat( val = mc_html_space occ = l_tab_width - 1 ) && zcl_fi_das_utility=>mc_space.
-        l_column = l_column + l_tab_width.
-        CONTINUE.
-      ENDIF.
-
-      DATA(l_next_char) = COND string( WHEN l_offset + 1 < l_length
-                                       THEN substring( val = i_line off = l_offset + 1 len = 1 ) ).
-
-      r_html = r_html && COND string( WHEN l_char = zcl_fi_das_utility=>mc_space
-                                       AND ( l_column = 0 OR l_next_char = zcl_fi_das_utility=>mc_space )
-                                        THEN mc_html_space
-                                      WHEN l_char = mc_char_ampersand THEN mc_html_ampersand
-                                      WHEN l_char = mc_char_less_than THEN mc_html_less_than
-                                      WHEN l_char = mc_char_greater_than THEN mc_html_greater_than
-                                      ELSE l_char ).
-      l_column = l_column + 1.
-    ENDDO.
+      l_offset = find( val = r_line sub = cl_abap_char_utilities=>horizontal_tab ).
+    ENDWHILE.
 
   ENDMETHOD.
 

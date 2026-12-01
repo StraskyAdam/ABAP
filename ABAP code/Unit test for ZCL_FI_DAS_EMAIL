@@ -129,7 +129,9 @@ CLASS ltc_email IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD body_html_wraps_as_whitespace.
-    DATA(l_body) = `The following open Purchase Order(s) in your worklist requires correction/update. Please prioritize your review/update of PO details. You can complete this review at any time, but it must be completed by 23:31 Central European Time on the last day of every month.`.
+    DATA(l_body) = `The following open Purchase Order(s) in your worklist requires correction/update. `
+                && `Please prioritize your review/update of PO details. You can complete this review at any time, `
+                && `but it must be completed by 23:31 Central European Time on the last day of every month.`.
     DATA(lt_lines) = mo_email->body_lines( l_body ).
 
     cl_abap_unit_assert=>assert_equals( act = lines( lt_lines ) exp = 5 ).

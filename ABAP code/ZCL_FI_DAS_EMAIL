@@ -203,14 +203,12 @@ CLASS ZCL_FI_DAS_EMAIL IMPLEMENTATION.
 
     LOOP AT lt_lines INTO DATA(l_line).
       WHILE strlen( l_line ) > mc_body_line_length.
-        DATA(l_space_offset) = find(
-          val = substring( val = l_line len = mc_body_line_length )
-          sub = ` `
-          occ = -1 ).
+        DATA(l_space_offset) = find( val = substring( val = l_line len = mc_body_line_length )
+                                     sub = ` `
+                                     occ = -1 ).
 
-        DATA(l_split_length) = COND i(
-          WHEN l_space_offset > 0 THEN l_space_offset + 1
-          ELSE mc_body_line_length ).
+        DATA(l_split_length) = COND i( WHEN l_space_offset > 0 THEN l_space_offset + 1
+                                       ELSE mc_body_line_length ).
 
         APPEND VALUE #( line = substring( val = l_line len = l_split_length ) ) TO rt_lines.
         l_line = substring( val = l_line off = l_split_length ).

@@ -221,7 +221,7 @@ CLASS ZCL_FI_DAS_EMAIL IMPLEMENTATION.
     APPEND VALUE #( line = mc_html_body_open ) TO rt_lines.
 
     LOOP AT lt_lines INTO DATA(l_line).
-      l_line = escape( val = expand_tabs( l_line ) format = cl_abap_format=>e_xml_text ).
+      l_line = escape( val = expand_tabs( l_line ) format = cl_abap_format=>e_html_text ).
       l_line = replace( val = l_line regex = mc_html_space_regex with = mc_html_space occ = 0 ).
       l_line = replace( val = l_line regex = mc_url_regex with = mc_html_link occ = 0 ).
 

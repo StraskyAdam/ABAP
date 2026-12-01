@@ -15,11 +15,14 @@ CLASS lcl_email_fake DEFINITION INHERITING FROM zcl_fi_das_email.
     DATA sent_sender TYPE string.
     DATA recipients TYPE zif_fi_das_email=>tt_recipients.
     DATA attachments TYPE zif_fi_das_email=>tt_attachments.
-    METHODS body_lines
+    METHODS body_content
       IMPORTING
-        i_body          TYPE string
+        i_body           TYPE string
       RETURNING
-        VALUE(rt_lines) TYPE soli_tab.
+        VALUE(r_content) TYPE xstring
+      RAISING
+        cx_sy_codepage_converter_init
+        cx_sy_conversion_codepage.
   PROTECTED SECTION.
     METHODS get_template REDEFINITION.
     METHODS get_sender REDEFINITION.
@@ -27,8 +30,8 @@ CLASS lcl_email_fake DEFINITION INHERITING FROM zcl_fi_das_email.
 ENDCLASS.
 
 CLASS lcl_email_fake IMPLEMENTATION.
-  METHOD body_lines.
-    rt_lines = get_body_lines( i_body ).
+  METHOD body_content.
+    r_content = get_body_content( i_body ).
   ENDMETHOD.
 
   METHOD get_template.
@@ -79,84 +82,27 @@ CLASS ltc_email DEFINITION FINAL FOR TESTING
     METHODS recipient_kind FOR TESTING.
     METHODS filename_length FOR TESTING.
     METHODS send_error_propagation FOR TESTING.
-    METHODS body_preserves_lines FOR TESTING RAISING cx_static_check.
-    METHODS body_wraps_long_line FOR TESTING.
-    METHODS body_line_boundary FOR TESTING RAISING cx_static_check.
-    METHODS body_wraps_long_word FOR TESTING.
-    METHODS body_wraps_at_word_boundary FOR TESTING.
+    METHODS body_content_preserves_text FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 CLASS ltc_email IMPLEMENTATION.
-  METHOD body_preserves_lines.
-    DATA(l_first) = repeat( val = 'A' occ = 200 ).
-    DATA(l_second) = repeat( val = 'B' occ = 200 ).
-    DATA(l_body) = l_first && cl_abap_char_utilities=>cr_lf
-                && cl_abap_char_utilities=>cr_lf
-                && l_second && cl_abap_char_utilities=>newline
-                && `3.` && cl_abap_char_utilities=>horizontal_tab
-                && `Purchase Orders which are exempt`.
+  METHOD body_content_preserves_text.
+    DATA(l_body) = repeat( val = `A` occ = 260 )
+                && cl_abap_char_utilities=>newline
+                && `Ž` && cl_abap_char_utilities=>cr_lf
+                && `•`.
+    DATA(l_expected_body) = repeat( val = `A` occ = 260 )
+                         && cl_abap_char_utilities=>cr_lf
+                         && `Ž` && cl_abap_char_utilities=>cr_lf
+                         && `•`.
+    DATA(l_content) = mo_email->body_content( l_body ).
 
     cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( l_body )
-      exp = VALUE soli_tab(
-        ( line = l_first ) ( line = '' ) ( line = l_second )
-        ( line = `3.` && cl_abap_char_utilities=>horizontal_tab
-               && `Purchase Orders which are exempt` ) ) ).
-  ENDMETHOD.
-
-  METHOD body_wraps_long_line.
-    DATA(l_body) = repeat( val = `A` occ = 254 ) && ` B` && repeat( val = `C` occ = 255 ).
-    DATA(lt_lines) = mo_email->body_lines( l_body ).
+      act = xstrlen( l_content )
+      exp = 269 ).
     cl_abap_unit_assert=>assert_equals(
-      act = lt_lines
-      exp = VALUE soli_tab(
-        ( line = repeat( val = `A` occ = 254 ) && ` ` )
-        ( line = `B` && repeat( val = `C` occ = 254 ) )
-        ( line = `C` ) ) ).
-  ENDMETHOD.
-
-  METHOD body_line_boundary.
-    DATA(l_word) = repeat( val = 'Z' occ = 255 ).
-    cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( l_word )
-      exp = VALUE soli_tab( ( line = l_word ) ) ).
-    cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( l_word && ` next` )
-      exp = VALUE soli_tab( ( line = l_word ) ( line = ` next` ) ) ).
-    cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( ` ` && l_word )
-      exp = VALUE soli_tab(
-        ( line = ` ` && repeat( val = `Z` occ = 254 ) )
-        ( line = `Z` ) ) ).
-    cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( '' )
-      exp = VALUE soli_tab( ) ).
-  ENDMETHOD.
-
-  METHOD body_wraps_long_word.
-    DATA(l_word) = repeat( val = `Z` occ = 600 ).
-    DATA(l_full_line) = repeat( val = `Z` occ = 255 ).
-    DATA(l_last_line) = repeat( val = `Z` occ = 90 ).
-    cl_abap_unit_assert=>assert_equals( act = strlen( l_word ) exp = 600 ).
-    cl_abap_unit_assert=>assert_equals( act = strlen( l_full_line ) exp = 255 ).
-    cl_abap_unit_assert=>assert_equals( act = strlen( l_last_line ) exp = 90 ).
-    cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( l_word )
-      exp = VALUE soli_tab(
-        ( line = l_full_line )
-        ( line = l_full_line )
-        ( line = l_last_line ) ) ).
-  ENDMETHOD.
-
-  METHOD body_wraps_at_word_boundary.
-    DATA(l_prefix) = repeat( val = `A` occ = 235 ).
-    DATA(l_body) = l_prefix && ` the last day of every month.`.
-
-    cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( l_body )
-      exp = VALUE soli_tab(
-        ( line = l_prefix && ` the last day of ` )
-        ( line = `every month.` ) ) ).
+      act = l_content
+      exp = zcl_fi_das_utility=>encode_utf8( l_expected_body ) ).
   ENDMETHOD.
 
   METHOD setup.

@@ -121,6 +121,22 @@ This XML file does not appear to have any style information associated with it. 
 <Property Name="THRESHOLDVALUE" Type="Edm.Int32" sap:unicode="false" sap:creatable="false" sap:updatable="false"/>
 <Property Name="DELETE_FLAG" Type="Edm.String" MaxLength="5" sap:unicode="false" sap:creatable="false" sap:updatable="false"/>
 </EntityType>
+<EntityType Name="notifyRequestType" sap:content-version="1">
+<Key>
+<PropertyRef Name="user"/>
+</Key>
+<Property Name="user" Type="Edm.String" Nullable="false" MaxLength="225" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="Message" Type="Edm.String" sap:unicode="false" sap:creatable="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<NavigationProperty Name="statuspo" Relationship="ZFI_DAS_SRV.notifyRequest_to_items" FromRole="FromRole_notifyRequest_to_items" ToRole="ToRole_notifyRequest_to_items"/>
+</EntityType>
+<EntityType Name="notifyItemType" sap:content-version="1">
+<Key>
+<PropertyRef Name="PONUMBER"/>
+<PropertyRef Name="ITEMNO"/>
+</Key>
+<Property Name="PONUMBER" Type="Edm.String" Nullable="false" MaxLength="10" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="ITEMNO" Type="Edm.String" Nullable="false" MaxLength="5" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+</EntityType>
 <EntityType Name="openPOType" sap:content-version="1">
 <Key>
 <PropertyRef Name="PONUMBER"/>
@@ -390,32 +406,15 @@ This XML file does not appear to have any style information associated with it. 
 <End Type="ZFI_DAS_SRV.openPOParametersType" Multiplicity="1" Role="FromRole_openPOParameters_to_openPOType"/>
 <End Type="ZFI_DAS_SRV.openPOType" Multiplicity="*" Role="ToRole_openPOParameters_to_openPOType"/>
 </Association>
+<Association Name="notifyRequest_to_items" sap:content-version="1">
+<End Type="ZFI_DAS_SRV.notifyRequestType" Multiplicity="1" Role="FromRole_notifyRequest_to_items"/>
+<End Type="ZFI_DAS_SRV.notifyItemType" Multiplicity="*" Role="ToRole_notifyRequest_to_items"/>
+</Association>
 <Association Name="methodParameters_to_methodType" sap:content-version="1">
 <End Type="ZFI_DAS_SRV.methodParametersType" Multiplicity="1" Role="FromRole_methodParameters_to_methodType"/>
 <End Type="ZFI_DAS_SRV.methodType" Multiplicity="*" Role="ToRole_methodParameters_to_methodType"/>
 </Association>
-<EntityType Name="notifyRequestType">
-<Key><PropertyRef Name="user"/></Key>
-<Property Name="user" Type="Edm.String" Nullable="false" MaxLength="225"/>
-<Property Name="Message" Type="Edm.String"/>
-<NavigationProperty Name="statuspo" Relationship="ZFI_DAS_SRV.notifyRequest_to_items" FromRole="Request" ToRole="Items"/>
-</EntityType>
-<EntityType Name="notifyItemType">
-<Key><PropertyRef Name="PONUMBER"/><PropertyRef Name="ITEMNO"/></Key>
-<Property Name="PONUMBER" Type="Edm.String" Nullable="false" MaxLength="10"/>
-<Property Name="ITEMNO" Type="Edm.String" Nullable="false" MaxLength="5"/>
-</EntityType>
-<Association Name="notifyRequest_to_items">
-<End Type="ZFI_DAS_SRV.notifyRequestType" Multiplicity="1" Role="Request"/>
-<End Type="ZFI_DAS_SRV.notifyItemType" Multiplicity="*" Role="Items"/>
-</Association>
 <EntityContainer Name="ZFI_DAS_SRV_Entities" m:IsDefaultEntityContainer="true" sap:supported-formats="atom json xlsx">
-<EntitySet Name="reviewPOLine" EntityType="ZFI_DAS_SRV.notifyRequestType" sap:creatable="true" sap:updatable="false" sap:deletable="false"/>
-<EntitySet Name="NotifyPOOwnerItems" EntityType="ZFI_DAS_SRV.notifyItemType" sap:creatable="false" sap:updatable="false" sap:deletable="false"/>
-<AssociationSet Name="notifyRequest_to_items" Association="ZFI_DAS_SRV.notifyRequest_to_items">
-<End EntitySet="reviewPOLine" Role="Request"/>
-<End EntitySet="NotifyPOOwnerItems" Role="Items"/>
-</AssociationSet>
 <EntitySet Name="method" EntityType="ZFI_DAS_SRV.methodType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:content-version="1"/>
 <EntitySet Name="methodParameters" EntityType="ZFI_DAS_SRV.methodParametersType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
 <EntitySet Name="audit" EntityType="ZFI_DAS_SRV.auditType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1"/>
@@ -427,6 +426,8 @@ This XML file does not appear to have any style information associated with it. 
 <EntitySet Name="roleParameters" EntityType="ZFI_DAS_SRV.roleParametersType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
 <EntitySet Name="userLanguage" EntityType="ZFI_DAS_SRV.userLanguage" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
 <EntitySet Name="RoundingThreshold" EntityType="ZFI_DAS_SRV.RoundingThresholdType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1"/>
+<EntitySet Name="reviewPOLine" EntityType="ZFI_DAS_SRV.notifyRequestType" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
+<EntitySet Name="NotifyPOOwnerItems" EntityType="ZFI_DAS_SRV.notifyItemType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
 <EntitySet Name="openPO" EntityType="ZFI_DAS_SRV.openPOType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1"/>
 <EntitySet Name="threshold" EntityType="ZFI_DAS_SRV.thresholdType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1"/>
 <EntitySet Name="exclusionPO" EntityType="ZFI_DAS_SRV.exclusionPOType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1"/>
@@ -453,13 +454,17 @@ This XML file does not appear to have any style information associated with it. 
 <End EntitySet="auditParameters" Role="FromRole_auditParameters_to_auditType"/>
 <End EntitySet="audit" Role="ToRole_auditParameters_to_auditType"/>
 </AssociationSet>
+<AssociationSet Name="notifyRequest_to_items" Association="ZFI_DAS_SRV.notifyRequest_to_items" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1">
+<End EntitySet="reviewPOLine" Role="FromRole_notifyRequest_to_items"/>
+<End EntitySet="NotifyPOOwnerItems" Role="ToRole_notifyRequest_to_items"/>
+</AssociationSet>
 <AssociationSet Name="exclusionPOParameters_to_exclusionPO" Association="ZFI_DAS_SRV.exclusionPOParameters_to_exclusionPOType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1">
 <End EntitySet="exclusionPOParameters" Role="FromRole_exclusionPOParameters_to_exclusionPOType"/>
 <End EntitySet="exclusionPO" Role="ToRole_exclusionPOParameters_to_exclusionPOType"/>
 </AssociationSet>
 <FunctionImport Name="getAllOpenPOs" ReturnType="ZFI_DAS_SRV.mailStatusType" m:HttpMethod="POST">
-<Parameter Name="POOWNER" Type="Edm.String" Mode="In" MaxLength="1"/>
 <Parameter Name="EMAIL" Type="Edm.String" Mode="In" MaxLength="255"/>
+<Parameter Name="POOWNER" Type="Edm.String" Mode="In" MaxLength="1"/>
 </FunctionImport>
 </EntityContainer>
 <atom:link xmlns:atom="http://www.w3.org/2005/Atom" rel="self" href="https://vhtakcusci.sap.onetakeda.com:44300/sap/opu/odata/sap/ZFI_DAS_SRV/$metadata"/>

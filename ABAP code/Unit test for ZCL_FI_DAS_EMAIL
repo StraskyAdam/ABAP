@@ -15,13 +15,11 @@ CLASS lcl_email_fake DEFINITION INHERITING FROM zcl_fi_das_email.
     DATA sent_sender TYPE string.
     DATA recipients TYPE zif_fi_das_email=>tt_recipients.
     DATA attachments TYPE zif_fi_das_email=>tt_attachments.
-    METHODS body_content
+    METHODS body_lines
       IMPORTING
-        i_body           TYPE string
+        i_body          TYPE string
       RETURNING
-        VALUE(r_content) TYPE xstring
-      RAISING
-        cx_static_check.
+        VALUE(rt_lines) TYPE soli_tab.
   PROTECTED SECTION.
     METHODS get_template REDEFINITION.
     METHODS get_sender REDEFINITION.
@@ -29,8 +27,8 @@ CLASS lcl_email_fake DEFINITION INHERITING FROM zcl_fi_das_email.
 ENDCLASS.
 
 CLASS lcl_email_fake IMPLEMENTATION.
-  METHOD body_content.
-    r_content = get_body_content( i_body ).
+  METHOD body_lines.
+    rt_lines = get_body_lines( i_body ).
   ENDMETHOD.
 
   METHOD get_template.
@@ -81,19 +79,57 @@ CLASS ltc_email DEFINITION FINAL FOR TESTING
     METHODS recipient_kind FOR TESTING.
     METHODS filename_length FOR TESTING.
     METHODS send_error_propagation FOR TESTING.
-    METHODS body_content_utf16 FOR TESTING RAISING cx_static_check.
+    METHODS body_html_preserves_text FOR TESTING.
+    METHODS body_html_formats_like_text FOR TESTING.
+    METHODS body_html_wraps_as_whitespace FOR TESTING.
 ENDCLASS.
 
 CLASS ltc_email IMPLEMENTATION.
-  METHOD body_content_utf16.
-    DATA(l_body) = `Stráský` && cl_abap_char_utilities=>newline
-                && `•` && cl_abap_char_utilities=>horizontal_tab && repeat( val = `word ` occ = 60 ).
+  METHOD body_html_preserves_text.
+    DATA(l_body) = `Dear Stráský & Adam`
+                && cl_abap_char_utilities=>cr_lf
+                && cl_abap_char_utilities=>cr_lf
+                && `• <Open Worklist>`.
+    DATA(lt_lines) = mo_email->body_lines( l_body ).
 
     cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_content( l_body )
-      exp = cl_abap_codepage=>convert_to( source   = `Stráský` && cl_abap_char_utilities=>cr_lf
-                                                  && `•` && cl_abap_char_utilities=>horizontal_tab && repeat( val = `word ` occ = 60 )
-                                          codepage = `UTF-16LE` ) ).
+      act = substring( val = lt_lines[ 1 ]-line len = 12 )
+      exp = `<html><body>` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = substring( val = lt_lines[ 2 ]-line len = 23 )
+      exp = `Dear Stráský &amp; Adam` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 3 ]-line len = 4 ) exp = `<br>` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 4 ]-line len = 4 ) exp = `<br>` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = substring( val = lt_lines[ 5 ]-line len = 23 )
+      exp = `• &lt;Open Worklist&gt;` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 6 ]-line len = 4 ) exp = `<br>` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 7 ]-line len = 14 ) exp = `</body></html>` ).
+  ENDMETHOD.
+
+  METHOD body_html_formats_like_text.
+    DATA(l_body) = `•` && cl_abap_char_utilities=>horizontal_tab && `https://example.com/a?b=1&c=2`
+                && cl_abap_char_utilities=>newline && ` Thank you`.
+    DATA(lt_lines) = mo_email->body_lines( l_body ).
+
+    cl_abap_unit_assert=>assert_equals(
+      act = condense( val = lt_lines[ 2 ]-line del = space )
+      exp = `<span style="display:inline-block;min-width:33px">•</span><a href="https://example.com/a?b=1&amp;c=2">https://example.com/a?b=1&amp;c=2</a>` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = substring( val = lt_lines[ 4 ]-line len = 15 )
+      exp = `&nbsp;Thank you` ).
+  ENDMETHOD.
+
+  METHOD body_html_wraps_as_whitespace.
+    DATA(l_body) = `The following open Purchase Order(s) in your worklist requires correction/update. Please prioritize your review/update of PO details. You can complete this review at any time, but it must be completed by 23:31 Central European Time on the last day of every month.`.
+    DATA(lt_lines) = mo_email->body_lines( l_body ).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_lines ) exp = 5 ).
+    cl_abap_unit_assert=>assert_equals(
+      act = substring( val = lt_lines[ 3 ]-line len = 12 )
+      exp = `every month.` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 4 ]-line len = 4 ) exp = `<br>` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 5 ]-line len = 14 ) exp = `</body></html>` ).
   ENDMETHOD.
 
   METHOD setup.

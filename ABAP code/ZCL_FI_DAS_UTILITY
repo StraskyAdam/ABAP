@@ -58,7 +58,7 @@ CLASS zcl_fi_das_utility DEFINITION
 
       mc_line_separator     TYPE string VALUE cl_abap_char_utilities=>newline,
 
-      mc_encoding_utf8      TYPE abap_encoding VALUE 'UTF-8',
+      mc_encoding_utf8      TYPE string VALUE `UTF-8`,
       mc_utf8_bom           TYPE x LENGTH 3 VALUE 'EFBBBF',
 
       mc_csv                TYPE so_obj_tp VALUE 'CSV',
@@ -871,14 +871,11 @@ CLASS zcl_fi_das_utility IMPLEMENTATION.
 
   METHOD encode_utf8.
 
-    DATA(lo_converter) = cl_abap_conv_out_ce=>create( encoding = mc_encoding_utf8 ).
-
-    lo_converter->write( data = i_text ).
-    r_content = lo_converter->get_buffer( ).
+    r_content = cl_abap_codepage=>convert_to( source   = i_text
+                                              codepage = mc_encoding_utf8 ).
 
     IF i_bom = abap_true.
-      DATA(l_utf8) = r_content.
-      CONCATENATE mc_utf8_bom l_utf8 INTO r_content IN BYTE MODE.
+      CONCATENATE mc_utf8_bom r_content INTO r_content IN BYTE MODE.
     ENDIF.
 
   ENDMETHOD.

@@ -79,84 +79,43 @@ CLASS ltc_email DEFINITION FINAL FOR TESTING
     METHODS recipient_kind FOR TESTING.
     METHODS filename_length FOR TESTING.
     METHODS send_error_propagation FOR TESTING.
-    METHODS body_preserves_lines FOR TESTING RAISING cx_static_check.
-    METHODS body_wraps_long_line FOR TESTING.
-    METHODS body_line_boundary FOR TESTING RAISING cx_static_check.
-    METHODS body_wraps_long_word FOR TESTING.
-    METHODS body_wraps_at_word_boundary FOR TESTING.
+    METHODS body_html_preserves_text FOR TESTING.
+    METHODS body_html_wraps_as_whitespace FOR TESTING.
 ENDCLASS.
 
 CLASS ltc_email IMPLEMENTATION.
-  METHOD body_preserves_lines.
-    DATA(l_first) = repeat( val = 'A' occ = 200 ).
-    DATA(l_second) = repeat( val = 'B' occ = 200 ).
-    DATA(l_body) = l_first && cl_abap_char_utilities=>cr_lf
+  METHOD body_html_preserves_text.
+    DATA(l_body) = `Dear Stráský & Adam`
                 && cl_abap_char_utilities=>cr_lf
-                && l_second && cl_abap_char_utilities=>newline
-                && `3.` && cl_abap_char_utilities=>horizontal_tab
-                && `Purchase Orders which are exempt`.
-
-    cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( l_body )
-      exp = VALUE soli_tab(
-        ( line = l_first ) ( line = '' ) ( line = l_second )
-        ( line = `3.` && cl_abap_char_utilities=>horizontal_tab
-               && `Purchase Orders which are exempt` ) ) ).
-  ENDMETHOD.
-
-  METHOD body_wraps_long_line.
-    DATA(l_body) = repeat( val = `A` occ = 254 ) && ` B` && repeat( val = `C` occ = 255 ).
+                && cl_abap_char_utilities=>cr_lf
+                && `• <Open Worklist>`.
     DATA(lt_lines) = mo_email->body_lines( l_body ).
+
     cl_abap_unit_assert=>assert_equals(
-      act = lt_lines
-      exp = VALUE soli_tab(
-        ( line = repeat( val = `A` occ = 254 ) && ` ` )
-        ( line = `B` && repeat( val = `C` occ = 254 ) )
-        ( line = `C` ) ) ).
+      act = substring( val = lt_lines[ 1 ]-line len = 49 )
+      exp = `<html><body style="font-family:Arial,sans-serif">` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = substring( val = lt_lines[ 2 ]-line len = 23 )
+      exp = `Dear Stráský &amp; Adam` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 3 ]-line len = 4 ) exp = `<br>` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 4 ]-line len = 4 ) exp = `<br>` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = substring( val = lt_lines[ 5 ]-line len = 23 )
+      exp = `• &lt;Open Worklist&gt;` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 6 ]-line len = 4 ) exp = `<br>` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 7 ]-line len = 14 ) exp = `</body></html>` ).
   ENDMETHOD.
 
-  METHOD body_line_boundary.
-    DATA(l_word) = repeat( val = 'Z' occ = 255 ).
-    cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( l_word )
-      exp = VALUE soli_tab( ( line = l_word ) ) ).
-    cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( l_word && ` next` )
-      exp = VALUE soli_tab( ( line = l_word ) ( line = ` next` ) ) ).
-    cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( ` ` && l_word )
-      exp = VALUE soli_tab(
-        ( line = ` ` && repeat( val = `Z` occ = 254 ) )
-        ( line = `Z` ) ) ).
-    cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( '' )
-      exp = VALUE soli_tab( ) ).
-  ENDMETHOD.
+  METHOD body_html_wraps_as_whitespace.
+    DATA(l_body) = `The following open Purchase Order(s) in your worklist requires correction/update. Please prioritize your review/update of PO details. You can complete this review at any time, but it must be completed by 23:31 Central European Time on the last day of every month.`.
+    DATA(lt_lines) = mo_email->body_lines( l_body ).
 
-  METHOD body_wraps_long_word.
-    DATA(l_word) = repeat( val = `Z` occ = 600 ).
-    DATA(l_full_line) = repeat( val = `Z` occ = 255 ).
-    DATA(l_last_line) = repeat( val = `Z` occ = 90 ).
-    cl_abap_unit_assert=>assert_equals( act = strlen( l_word ) exp = 600 ).
-    cl_abap_unit_assert=>assert_equals( act = strlen( l_full_line ) exp = 255 ).
-    cl_abap_unit_assert=>assert_equals( act = strlen( l_last_line ) exp = 90 ).
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_lines ) exp = 5 ).
     cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( l_word )
-      exp = VALUE soli_tab(
-        ( line = l_full_line )
-        ( line = l_full_line )
-        ( line = l_last_line ) ) ).
-  ENDMETHOD.
-
-  METHOD body_wraps_at_word_boundary.
-    DATA(l_prefix) = repeat( val = `A` occ = 235 ).
-    DATA(l_body) = l_prefix && ` the last day of every month.`.
-
-    cl_abap_unit_assert=>assert_equals(
-      act = mo_email->body_lines( l_body )
-      exp = VALUE soli_tab(
-        ( line = l_prefix && ` the last day of ` )
-        ( line = `every month.` ) ) ).
+      act = substring( val = lt_lines[ 3 ]-line len = 12 )
+      exp = `every month.` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 4 ]-line len = 4 ) exp = `<br>` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 5 ]-line len = 14 ) exp = `</body></html>` ).
   ENDMETHOD.
 
   METHOD setup.

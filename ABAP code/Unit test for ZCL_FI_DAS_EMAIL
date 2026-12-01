@@ -80,6 +80,7 @@ CLASS ltc_email DEFINITION FINAL FOR TESTING
     METHODS filename_length FOR TESTING.
     METHODS send_error_propagation FOR TESTING.
     METHODS body_html_preserves_text FOR TESTING.
+    METHODS body_html_formats_like_text FOR TESTING.
     METHODS body_html_wraps_as_whitespace FOR TESTING.
 ENDCLASS.
 
@@ -92,8 +93,8 @@ CLASS ltc_email IMPLEMENTATION.
     DATA(lt_lines) = mo_email->body_lines( l_body ).
 
     cl_abap_unit_assert=>assert_equals(
-      act = substring( val = lt_lines[ 1 ]-line len = 49 )
-      exp = `<html><body style="font-family:Arial,sans-serif">` ).
+      act = substring( val = lt_lines[ 1 ]-line len = 12 )
+      exp = `<html><body>` ).
     cl_abap_unit_assert=>assert_equals(
       act = substring( val = lt_lines[ 2 ]-line len = 23 )
       exp = `Dear Stráský &amp; Adam` ).
@@ -104,6 +105,19 @@ CLASS ltc_email IMPLEMENTATION.
       exp = `• &lt;Open Worklist&gt;` ).
     cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 6 ]-line len = 4 ) exp = `<br>` ).
     cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 7 ]-line len = 14 ) exp = `</body></html>` ).
+  ENDMETHOD.
+
+  METHOD body_html_formats_like_text.
+    DATA(l_body) = `•` && cl_abap_char_utilities=>horizontal_tab && `https://example.com/a?b=1&c=2`
+                && cl_abap_char_utilities=>newline && ` Thank you`.
+    DATA(lt_lines) = mo_email->body_lines( l_body ).
+
+    cl_abap_unit_assert=>assert_equals(
+      act = condense( val = lt_lines[ 2 ]-line del = space )
+      exp = `•<span style="white-space:pre">&#9;</span><a href="https://example.com/a?b=1&amp;c=2">https://example.com/a?b=1&amp;c=2</a>` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = substring( val = lt_lines[ 4 ]-line len = 15 )
+      exp = `&nbsp;Thank you` ).
   ENDMETHOD.
 
   METHOD body_html_wraps_as_whitespace.

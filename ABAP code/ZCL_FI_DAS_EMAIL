@@ -218,7 +218,7 @@ CLASS ZCL_FI_DAS_EMAIL IMPLEMENTATION.
 
       WHILE strlen( l_line ) > mc_body_line_length.
         DATA(l_space_offset) = find( val = substring( val = l_line len = mc_body_line_length )
-                                     sub = space
+                                     sub = zcl_fi_das_utility=>mc_space
                                      occ = -1 ).
 
         DATA(l_split_length) = COND i( WHEN l_space_offset > 0 THEN l_space_offset + 1

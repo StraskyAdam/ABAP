@@ -12,21 +12,19 @@ CLASS zcl_fi_das_email DEFINITION PUBLIC CREATE PUBLIC.
                mc_sender_name                TYPE string VALUE 'Accrual application',
                mc_body_line_length           TYPE i VALUE 255,
                mc_split_space_regex          TYPE string VALUE `[ ]`,
-               mc_leading_space_regex        TYPE string VALUE `^[ ]`,
-               mc_repeated_space_regex       TYPE string VALUE `[ ](?=[ ])`,
                mc_url_regex                  TYPE string VALUE `(https?://[^\s<]+)`,
-               mc_leading_tab_regex          TYPE string VALUE `^\t`,
-               mc_tab_regex                  TYPE string VALUE `([^\t]+)\t`,
+               mc_tab_size                   TYPE i VALUE 8,
+               mc_char_ampersand             TYPE string VALUE `&`,
+               mc_char_less_than             TYPE string VALUE `<`,
+               mc_char_greater_than          TYPE string VALUE `>`,
                mc_document_type_html         TYPE so_obj_tp VALUE 'HTM',
-               mc_html_body_open             TYPE string VALUE '<html><body style="font-size:11pt">',
-               mc_html_body_close            TYPE string VALUE '</body></html>',
+               mc_html_body_open             TYPE string VALUE '<html><body><font size="2"><span style="font-size:11pt;"><div class="PlainText">',
+               mc_html_body_close            TYPE string VALUE '</div></span></font></body></html>',
                mc_html_line_break            TYPE string VALUE '<br>',
                mc_html_ampersand             TYPE string VALUE '&amp;',
                mc_html_less_than             TYPE string VALUE '&lt;',
                mc_html_greater_than          TYPE string VALUE '&gt;',
                mc_html_space                 TYPE string VALUE '&nbsp;',
-               mc_html_leading_tab           TYPE string VALUE '<span style="display:inline-block;min-width:32px"></span>',
-               mc_html_tab                   TYPE string VALUE '<span style="display:inline-block;min-width:36px">$1</span>',
                mc_html_link                  TYPE string VALUE '<a href="$1">$1</a>',
                mc_default_language           TYPE c LENGTH 2 VALUE 'EN',
                mc_document_subject           TYPE so_obj_des VALUE 'DAS'.
@@ -69,6 +67,12 @@ CLASS zcl_fi_das_email DEFINITION PUBLIC CREATE PUBLIC.
         zcx_fi_das_error.
 
   PRIVATE SECTION.
+
+    METHODS get_html_line
+      IMPORTING
+        i_line         TYPE string
+      RETURNING
+        VALUE(r_html) TYPE string.
 
     METHODS add_attachments
       IMPORTING
@@ -221,15 +225,9 @@ CLASS ZCL_FI_DAS_EMAIL IMPLEMENTATION.
 
     APPEND VALUE #( line = mc_html_body_open ) TO rt_lines.
 
-    LOOP AT lt_lines INTO DATA(l_line).
-      REPLACE ALL OCCURRENCES OF '&' IN l_line WITH mc_html_ampersand.
-      REPLACE ALL OCCURRENCES OF '<' IN l_line WITH mc_html_less_than.
-      REPLACE ALL OCCURRENCES OF '>' IN l_line WITH mc_html_greater_than.
+    LOOP AT lt_lines INTO DATA(l_text_line).
+      DATA(l_line) = get_html_line( l_text_line ).
       REPLACE ALL OCCURRENCES OF REGEX mc_url_regex IN l_line WITH mc_html_link.
-      REPLACE ALL OCCURRENCES OF REGEX mc_leading_space_regex IN l_line WITH mc_html_space.
-      REPLACE ALL OCCURRENCES OF REGEX mc_repeated_space_regex IN l_line WITH mc_html_space.
-      REPLACE ALL OCCURRENCES OF REGEX mc_leading_tab_regex IN l_line WITH mc_html_leading_tab.
-      REPLACE ALL OCCURRENCES OF REGEX mc_tab_regex IN l_line WITH mc_html_tab.
 
       WHILE strlen( l_line ) > mc_body_line_length.
         DATA(l_space_offset) = find( val = substring( val = l_line len = mc_body_line_length )
@@ -251,6 +249,39 @@ CLASS ZCL_FI_DAS_EMAIL IMPLEMENTATION.
     ENDLOOP.
 
     APPEND VALUE #( line = mc_html_body_close ) TO rt_lines.
+
+  ENDMETHOD.
+
+  METHOD get_html_line.
+
+    DATA l_column TYPE i.
+
+    DATA(l_length) = strlen( i_line ).
+
+    DO l_length TIMES.
+      DATA(l_offset) = sy-index - 1.
+      DATA(l_char) = substring( val = i_line off = l_offset len = 1 ).
+
+      IF l_char = cl_abap_char_utilities=>horizontal_tab.
+        " Same expansion as Exchange plain-text rendering: tab stops every 8 columns
+        DATA(l_tab_width) = mc_tab_size - l_column MOD mc_tab_size.
+        r_html = r_html && repeat( val = mc_html_space occ = l_tab_width - 1 ) && zcl_fi_das_utility=>mc_space.
+        l_column = l_column + l_tab_width.
+        CONTINUE.
+      ENDIF.
+
+      DATA(l_next_char) = COND string( WHEN l_offset + 1 < l_length
+                                       THEN substring( val = i_line off = l_offset + 1 len = 1 ) ).
+
+      r_html = r_html && COND string( WHEN l_char = zcl_fi_das_utility=>mc_space
+                                       AND ( l_column = 0 OR l_next_char = zcl_fi_das_utility=>mc_space )
+                                        THEN mc_html_space
+                                      WHEN l_char = mc_char_ampersand THEN mc_html_ampersand
+                                      WHEN l_char = mc_char_less_than THEN mc_html_less_than
+                                      WHEN l_char = mc_char_greater_than THEN mc_html_greater_than
+                                      ELSE l_char ).
+      l_column = l_column + 1.
+    ENDDO.
 
   ENDMETHOD.
 

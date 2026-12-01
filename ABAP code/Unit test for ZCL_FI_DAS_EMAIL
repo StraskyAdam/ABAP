@@ -93,8 +93,8 @@ CLASS ltc_email IMPLEMENTATION.
     DATA(lt_lines) = mo_email->body_lines( l_body ).
 
     cl_abap_unit_assert=>assert_equals(
-      act = substring( val = lt_lines[ 1 ]-line len = 35 )
-      exp = `<html><body style="font-size:11pt">` ).
+      act = substring( val = lt_lines[ 1 ]-line len = 80 )
+      exp = `<html><body><font size="2"><span style="font-size:11pt;"><div class="PlainText">` ).
     cl_abap_unit_assert=>assert_equals(
       act = substring( val = lt_lines[ 2 ]-line len = 23 )
       exp = `Dear Stráský &amp; Adam` ).
@@ -104,19 +104,27 @@ CLASS ltc_email IMPLEMENTATION.
       act = substring( val = lt_lines[ 5 ]-line len = 23 )
       exp = `• &lt;Open Worklist&gt;` ).
     cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 6 ]-line len = 4 ) exp = `<br>` ).
-    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 7 ]-line len = 14 ) exp = `</body></html>` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 7 ]-line len = 34 ) exp = `</div></span></font></body></html>` ).
   ENDMETHOD.
 
   METHOD body_html_formats_like_text.
     DATA(l_body) = `•` && cl_abap_char_utilities=>horizontal_tab && `https://example.com/a?b=1&c=2`
+                && cl_abap_char_utilities=>newline && `1.` && cl_abap_char_utilities=>horizontal_tab && `Check`
+                && cl_abap_char_utilities=>newline && cl_abap_char_utilities=>horizontal_tab && `Link`
                 && cl_abap_char_utilities=>newline && ` Thank you`.
     DATA(lt_lines) = mo_email->body_lines( l_body ).
 
     cl_abap_unit_assert=>assert_equals(
-      act = condense( val = lt_lines[ 2 ]-line del = space )
-      exp = `<span style="display:inline-block;min-width:36px">•</span><a href="https://example.com/a?b=1&amp;c=2">https://example.com/a?b=1&amp;c=2</a>` ).
+      act = CONV string( lt_lines[ 2 ]-line )
+      exp = `•&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <a href="https://example.com/a?b=1&amp;c=2">https://example.com/a?b=1&amp;c=2</a>` ).
     cl_abap_unit_assert=>assert_equals(
-      act = substring( val = lt_lines[ 4 ]-line len = 15 )
+      act = CONV string( lt_lines[ 4 ]-line )
+      exp = `1.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Check` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = CONV string( lt_lines[ 6 ]-line )
+      exp = `&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Link` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = CONV string( lt_lines[ 8 ]-line )
       exp = `&nbsp;Thank you` ).
   ENDMETHOD.
 
@@ -129,7 +137,7 @@ CLASS ltc_email IMPLEMENTATION.
       act = substring( val = lt_lines[ 3 ]-line len = 12 )
       exp = `every month.` ).
     cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 4 ]-line len = 4 ) exp = `<br>` ).
-    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 5 ]-line len = 14 ) exp = `</body></html>` ).
+    cl_abap_unit_assert=>assert_equals( act = substring( val = lt_lines[ 5 ]-line len = 34 ) exp = `</div></span></font></body></html>` ).
   ENDMETHOD.
 
   METHOD setup.

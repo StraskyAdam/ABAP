@@ -169,7 +169,6 @@ CLASS zcl_fi_das_dashboard DEFINITION
       mc_notify_csv_separator     TYPE char1 VALUE '|',
       mc_notify_csv_directive     TYPE string VALUE `"sep=|"`,
       mc_notify_csv_header        TYPE string VALUE `Purchase Order Number|Item Number|Posting Date|Company Code|`,
-      mc_notify_encoding          TYPE abap_encoding VALUE '4103',
       mc_notify_email_pattern     TYPE string VALUE '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
       mc_table_po_audit           TYPE tabname VALUE 'ZFI_DAS_PO_AUDIT'.
 
@@ -4626,9 +4625,6 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
                                     i_email = <f_recipient>
                                     i_date  = l_last_day ).
 
-      DATA(lo_converter) = cl_abap_conv_out_ce=>create( encoding = mc_notify_encoding ).
-      lo_converter->write( data = l_csv ).
-
       lo_email->zif_fi_das_email~send(
         i_template     = CONV #( mc_review_po_template )
         i_language     = CONV #( lo_email->zif_fi_das_email~get_language( <f_recipient> ) )
@@ -4641,7 +4637,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
                                   ( name = mc_param_link    value = l_link ) )
         it_attachments = VALUE #( ( name          = mc_notify_filename
                                     document_type = zcl_fi_das_utility=>mc_csv
-                                    content       = lo_converter->get_buffer( ) ) ) ).
+                                    content       = zcl_fi_das_utility=>encode_utf8( l_csv ) ) ) ).
 
       LOOP AT it_rows ASSIGNING FIELD-SYMBOL(<fs_row>) WHERE poowner_email = <f_recipient> OR po_preparer = <f_recipient>.
         r_message = r_message && |{ <fs_row>-ponumber } - { <fs_row>-itemno } - | && |{ <f_recipient> } - { l_sent_text }| && cl_abap_char_utilities=>newline.

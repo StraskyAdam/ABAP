@@ -11,6 +11,7 @@ CLASS zcl_fi_das_email DEFINITION PUBLIC CREATE PUBLIC.
                mc_attachment_header_prefix   TYPE string VALUE '&SO_FILENAME=',
                mc_sender_name                TYPE string VALUE 'Accrual application',
                mc_document_type_raw          TYPE so_obj_tp VALUE 'RAW',
+               mc_body_encoding              TYPE abap_encoding VALUE '4103',
                mc_default_language           TYPE c LENGTH 2 VALUE 'EN',
                mc_document_subject           TYPE so_obj_des VALUE 'DAS'.
 
@@ -35,11 +36,14 @@ CLASS zcl_fi_das_email DEFINITION PUBLIC CREATE PUBLIC.
       RAISING
         zcx_fi_das_error.
 
-    METHODS get_body_lines
+    METHODS get_body_content
       IMPORTING
-        i_body          TYPE string
+        i_body           TYPE string
       RETURNING
-        VALUE(rt_lines) TYPE soli_tab.
+        VALUE(r_content) TYPE xstring
+      RAISING
+        cx_sy_codepage_converter_init
+        cx_sy_conversion_codepage.
 
     METHODS send_email
       IMPORTING
@@ -162,9 +166,12 @@ CLASS ZCL_FI_DAS_EMAIL IMPLEMENTATION.
     TRY.
         DATA(lo_request) = cl_bcs=>create_persistent( ).
 
+        DATA(l_body_content) = get_body_content( i_body ).
+
         DATA(lo_document) = cl_document_bcs=>create_document( i_subject = mc_document_subject
                                                               i_type = mc_document_type_raw
-                                                              i_text = get_body_lines( i_body ) ).
+                                                              i_hex = cl_bcs_convert=>xstring_to_solix( iv_xstring = l_body_content )
+                                                              i_length = CONV so_obj_len( xstrlen( l_body_content ) ) ).
 
         add_attachments( io_document = lo_document it_attachments = it_attachments ).
 
@@ -186,11 +193,15 @@ CLASS ZCL_FI_DAS_EMAIL IMPLEMENTATION.
         RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e046(zfi_das)
           EXPORTING
             previous = lx_bcs.
+      CATCH cx_sy_codepage_converter_init cx_sy_conversion_codepage INTO DATA(lx_conversion).
+        RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e046(zfi_das)
+          EXPORTING
+            previous = lx_conversion.
     ENDTRY.
 
   ENDMETHOD.
 
-  METHOD get_body_lines.
+  METHOD get_body_content.
 
     DATA(l_body) = i_body.
 
@@ -199,7 +210,9 @@ CLASS ZCL_FI_DAS_EMAIL IMPLEMENTATION.
     REPLACE ALL OCCURRENCES OF l_carriage_return IN l_body WITH cl_abap_char_utilities=>newline.
     REPLACE ALL OCCURRENCES OF cl_abap_char_utilities=>newline IN l_body WITH cl_abap_char_utilities=>cr_lf.
 
-    rt_lines = cl_bcs_convert=>string_to_soli( iv_string = l_body ).
+    DATA(lo_converter) = cl_abap_conv_out_ce=>create( encoding = mc_body_encoding ).
+    lo_converter->write( data = l_body ).
+    r_content = lo_converter->get_buffer( ).
 
   ENDMETHOD.
 

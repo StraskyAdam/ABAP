@@ -15,11 +15,13 @@ CLASS lcl_email_fake DEFINITION INHERITING FROM zcl_fi_das_email.
     DATA sent_sender TYPE string.
     DATA recipients TYPE zif_fi_das_email=>tt_recipients.
     DATA attachments TYPE zif_fi_das_email=>tt_attachments.
-    METHODS body_lines
+    METHODS body_content
       IMPORTING
-        i_body          TYPE string
+        i_body           TYPE string
       RETURNING
-        VALUE(rt_lines) TYPE soli_tab.
+        VALUE(r_content) TYPE xstring
+      RAISING
+        cx_static_check.
   PROTECTED SECTION.
     METHODS get_template REDEFINITION.
     METHODS get_sender REDEFINITION.
@@ -27,8 +29,8 @@ CLASS lcl_email_fake DEFINITION INHERITING FROM zcl_fi_das_email.
 ENDCLASS.
 
 CLASS lcl_email_fake IMPLEMENTATION.
-  METHOD body_lines.
-    rt_lines = get_body_lines( i_body ).
+  METHOD body_content.
+    r_content = get_body_content( i_body ).
   ENDMETHOD.
 
   METHOD get_template.
@@ -79,33 +81,19 @@ CLASS ltc_email DEFINITION FINAL FOR TESTING
     METHODS recipient_kind FOR TESTING.
     METHODS filename_length FOR TESTING.
     METHODS send_error_propagation FOR TESTING.
-    METHODS body_stream_preserves_text FOR TESTING.
-    METHODS body_stream_keeps_paragraph FOR TESTING.
+    METHODS body_content_utf16 FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 CLASS ltc_email IMPLEMENTATION.
-  METHOD body_stream_preserves_text.
-    DATA(l_body) = `Dear Stráský,` && cl_abap_char_utilities=>newline
-                && cl_abap_char_utilities=>newline
-                && `•` && cl_abap_char_utilities=>horizontal_tab && `Review`.
-    DATA(lt_lines) = mo_email->body_lines( l_body ).
+  METHOD body_content_utf16.
+    DATA(l_body) = `Stráský` && cl_abap_char_utilities=>newline
+                && `•` && cl_abap_char_utilities=>horizontal_tab && repeat( val = `word ` occ = 60 ).
 
-    cl_abap_unit_assert=>assert_equals( act = lines( lt_lines ) exp = 1 ).
     cl_abap_unit_assert=>assert_equals(
-      act = CONV string( lt_lines[ 1 ]-line )
-      exp = `Dear Stráský,` && cl_abap_char_utilities=>cr_lf
-         && cl_abap_char_utilities=>cr_lf
-         && `•` && cl_abap_char_utilities=>horizontal_tab && `Review` ).
-  ENDMETHOD.
-
-  METHOD body_stream_keeps_paragraph.
-    DATA(l_body) = repeat( val = `word ` occ = 60 ) && `every month.`.
-    DATA(lt_lines) = mo_email->body_lines( l_body ).
-
-    cl_abap_unit_assert=>assert_equals( act = lines( lt_lines ) exp = 2 ).
-    cl_abap_unit_assert=>assert_equals(
-      act = CONV string( lt_lines[ 2 ]-line )
-      exp = substring( val = l_body off = 255 ) ).
+      act = mo_email->body_content( l_body )
+      exp = cl_abap_codepage=>convert_to( source   = `Stráský` && cl_abap_char_utilities=>cr_lf
+                                                  && `•` && cl_abap_char_utilities=>horizontal_tab && repeat( val = `word ` occ = 60 )
+                                          codepage = `UTF-16LE` ) ).
   ENDMETHOD.
 
   METHOD setup.

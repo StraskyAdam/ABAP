@@ -114,7 +114,7 @@ CLASS ltc_email IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals(
       act = condense( val = lt_lines[ 2 ]-line del = space )
-      exp = `<span style="display:inline-block;min-width:32px">•</span><a href="https://example.com/a?b=1&amp;c=2">https://example.com/a?b=1&amp;c=2</a>` ).
+      exp = `<span style="display:inline-block;min-width:36px">•</span><a href="https://example.com/a?b=1&amp;c=2">https://example.com/a?b=1&amp;c=2</a>` ).
     cl_abap_unit_assert=>assert_equals(
       act = substring( val = lt_lines[ 4 ]-line len = 15 )
       exp = `&nbsp;Thank you` ).

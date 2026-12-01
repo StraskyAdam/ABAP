@@ -15,7 +15,8 @@ CLASS zcl_fi_das_email DEFINITION PUBLIC CREATE PUBLIC.
                mc_leading_space_regex        TYPE string VALUE `^[ ]`,
                mc_repeated_space_regex       TYPE string VALUE `[ ](?=[ ])`,
                mc_url_regex                  TYPE string VALUE `(https?://[^\s<]+)`,
-               mc_tab_regex                  TYPE string VALUE `([^\t]*)\t`,
+               mc_leading_tab_regex          TYPE string VALUE `^\t`,
+               mc_tab_regex                  TYPE string VALUE `([^\t]+)\t`,
                mc_document_type_html         TYPE so_obj_tp VALUE 'HTM',
                mc_html_body_open             TYPE string VALUE '<html><body style="font-size:11pt">',
                mc_html_body_close            TYPE string VALUE '</body></html>',
@@ -24,7 +25,8 @@ CLASS zcl_fi_das_email DEFINITION PUBLIC CREATE PUBLIC.
                mc_html_less_than             TYPE string VALUE '&lt;',
                mc_html_greater_than          TYPE string VALUE '&gt;',
                mc_html_space                 TYPE string VALUE '&nbsp;',
-               mc_html_tab                   TYPE string VALUE '<span style="display:inline-block;min-width:32px">$1</span>',
+               mc_html_leading_tab           TYPE string VALUE '<span style="display:inline-block;min-width:32px"></span>',
+               mc_html_tab                   TYPE string VALUE '<span style="display:inline-block;min-width:36px">$1</span>',
                mc_html_link                  TYPE string VALUE '<a href="$1">$1</a>',
                mc_default_language           TYPE c LENGTH 2 VALUE 'EN',
                mc_document_subject           TYPE so_obj_des VALUE 'DAS'.
@@ -226,6 +228,7 @@ CLASS ZCL_FI_DAS_EMAIL IMPLEMENTATION.
       REPLACE ALL OCCURRENCES OF REGEX mc_url_regex IN l_line WITH mc_html_link.
       REPLACE ALL OCCURRENCES OF REGEX mc_leading_space_regex IN l_line WITH mc_html_space.
       REPLACE ALL OCCURRENCES OF REGEX mc_repeated_space_regex IN l_line WITH mc_html_space.
+      REPLACE ALL OCCURRENCES OF REGEX mc_leading_tab_regex IN l_line WITH mc_html_leading_tab.
       REPLACE ALL OCCURRENCES OF REGEX mc_tab_regex IN l_line WITH mc_html_tab.
 
       WHILE strlen( l_line ) > mc_body_line_length.

@@ -83,6 +83,7 @@ CLASS ltc_email DEFINITION FINAL FOR TESTING
     METHODS body_wraps_long_line FOR TESTING.
     METHODS body_line_boundary FOR TESTING RAISING cx_static_check.
     METHODS body_wraps_long_word FOR TESTING.
+    METHODS body_wraps_at_word_boundary FOR TESTING.
 ENDCLASS.
 
 CLASS ltc_email IMPLEMENTATION.
@@ -123,6 +124,11 @@ CLASS ltc_email IMPLEMENTATION.
       act = mo_email->body_lines( l_word && ` next` )
       exp = VALUE soli_tab( ( line = l_word ) ( line = ` next` ) ) ).
     cl_abap_unit_assert=>assert_equals(
+      act = mo_email->body_lines( ` ` && l_word )
+      exp = VALUE soli_tab(
+        ( line = ` ` && repeat( val = `Z` occ = 254 ) )
+        ( line = `Z` ) ) ).
+    cl_abap_unit_assert=>assert_equals(
       act = mo_email->body_lines( '' )
       exp = VALUE soli_tab( ) ).
   ENDMETHOD.
@@ -140,6 +146,17 @@ CLASS ltc_email IMPLEMENTATION.
         ( line = l_full_line )
         ( line = l_full_line )
         ( line = l_last_line ) ) ).
+  ENDMETHOD.
+
+  METHOD body_wraps_at_word_boundary.
+    DATA(l_prefix) = repeat( val = `A` occ = 235 ).
+    DATA(l_body) = l_prefix && ` the last day of every month.`.
+
+    cl_abap_unit_assert=>assert_equals(
+      act = mo_email->body_lines( l_body )
+      exp = VALUE soli_tab(
+        ( line = l_prefix && ` the last day of ` )
+        ( line = `every month.` ) ) ).
   ENDMETHOD.
 
   METHOD setup.

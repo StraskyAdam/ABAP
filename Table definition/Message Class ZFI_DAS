@@ -49,4 +49,5 @@
 |EN      |ZFI_DAS|044	 |Email sender configuration is missing                                    |
 |EN      |ZFI_DAS|045	 |Email request was not accepted                                           |
 |EN      |ZFI_DAS|046	 |Email processing failed                                                  |
+|EN      |ZFI_DAS|047  |Translation &1 is missing for language &2                                |
 --------------------------------------------------------------------------------------------------

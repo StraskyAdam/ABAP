@@ -58,7 +58,7 @@ CLASS zcl_fi_das_utility DEFINITION
 
       mc_line_separator     TYPE string VALUE cl_abap_char_utilities=>newline,
 
-      mc_encoding_utf8      TYPE abap_encoding VALUE 'UTF-8',
+      mc_encoding_utf8      TYPE string VALUE `UTF-8`,
       mc_utf8_bom           TYPE x LENGTH 3 VALUE 'EFBBBF',
 
       mc_csv                TYPE so_obj_tp VALUE 'CSV',
@@ -145,6 +145,12 @@ CLASS zcl_fi_das_utility DEFINITION
       RETURNING
         VALUE(r_is_current) TYPE abap_bool.
 
+    CLASS-METHODS get_current_utc
+      EXPORTING
+        e_timestamp TYPE timestampl
+        e_date      TYPE dats
+        e_time      TYPE tims.
+
     CLASS-METHODS bool_to_text
       IMPORTING
         i_value        TYPE char5
@@ -187,6 +193,12 @@ CLASS zcl_fi_das_utility DEFINITION
         i_to            TYPE d
       RETURNING
         VALUE(r_months) TYPE i.
+
+    CLASS-METHODS get_last_day_of_month
+      IMPORTING
+        i_date            TYPE d
+      RETURNING
+        VALUE(r_last_day) TYPE d.
 
     CLASS-METHODS format_odata_amount
       IMPORTING
@@ -587,6 +599,13 @@ CLASS zcl_fi_das_utility IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD get_last_day_of_month.
+
+    r_last_day = CONV d( i_date(6) && mc_first_day_of_month ) + mc_month_roll_days.
+    r_last_day = CONV d( r_last_day(6) && mc_first_day_of_month ) - 1.
+
+  ENDMETHOD.
+
   METHOD month_bucket.
 
     DATA(l_first_day_of_month) = CONV d( i_date(6) && mc_first_day_of_month ).
@@ -720,6 +739,17 @@ CLASS zcl_fi_das_utility IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD get_current_utc.
+
+    GET TIME STAMP FIELD e_timestamp.
+
+    CONVERT TIME STAMP e_timestamp
+            TIME ZONE mc_timezone_utc
+            INTO DATE e_date
+                 TIME e_time.
+
+  ENDMETHOD.
+
   METHOD bool_to_text.
 
     r_value = COND #( WHEN i_value = abap_true
@@ -841,14 +871,11 @@ CLASS zcl_fi_das_utility IMPLEMENTATION.
 
   METHOD encode_utf8.
 
-    DATA(lo_converter) = cl_abap_conv_out_ce=>create( encoding = mc_encoding_utf8 ).
-
-    lo_converter->write( data = i_text ).
-    r_content = lo_converter->get_buffer( ).
+    r_content = cl_abap_codepage=>convert_to( source   = i_text
+                                              codepage = mc_encoding_utf8 ).
 
     IF i_bom = abap_true.
-      DATA(l_utf8) = r_content.
-      CONCATENATE mc_utf8_bom l_utf8 INTO r_content IN BYTE MODE.
+      CONCATENATE mc_utf8_bom r_content INTO r_content IN BYTE MODE.
     ENDIF.
 
   ENDMETHOD.

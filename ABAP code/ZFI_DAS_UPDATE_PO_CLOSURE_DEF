@@ -16,15 +16,10 @@ CLASS lcl_update_po_closure DEFINITION FINAL.
       mc_closure_false TYPE zfi_das_postatus-po_closure VALUE `false`.
 
     DATA:
-      m_flagged         TYPE int8,
       m_released        TYPE int8,
       m_use_replication TYPE abap_bool.
 
     METHODS:
-      count_flagged,
-
-      count_to_release,
-
       release_closure,
 
       summary
@@ -43,15 +38,13 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
 
         m_use_replication = zcl_fi_das_dashboard=>get_use_replication( ).
 
-        count_flagged( ).
+        release_closure( ).
 
         IF i_test_mode = abap_true.
 
-          count_to_release( ).
+          ROLLBACK WORK.
 
         ELSE.
-
-          release_closure( ).
 
           COMMIT WORK AND WAIT.
 
@@ -82,30 +75,8 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD count_flagged.
-
-    SELECT COUNT( * )
-      FROM zfi_das_postatus
-     WHERE po_closure = @mc_closure_true
-    INTO @m_flagged.
-
-  ENDMETHOD.
-
 * ZI_FI_DAS_EKPO contains only open lines (EREKZ and LOEKZ initial),
 * the same scope as the replicated EKPO used by the XSA job.
-  METHOD count_to_release.
-
-    SELECT COUNT( * )
-      FROM zfi_das_postatus
-     WHERE po_closure = @mc_closure_true
-       AND NOT EXISTS ( SELECT ebeln
-                          FROM zi_fi_das_ekpo( p_use_replication = @m_use_replication )
-                         WHERE ebeln = zfi_das_postatus~ponumber
-                           AND ebelp = zfi_das_postatus~lineitem )
-    INTO @m_released.
-
-  ENDMETHOD.
-
   METHOD release_closure.
 
     UPDATE zfi_das_postatus
@@ -128,8 +99,7 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
       WRITE / TEXT-002.
     ENDIF.
 
-    WRITE: / |{ TEXT-003 } { m_flagged NUMBER = USER }|,
-           / |{ TEXT-004 } { m_released NUMBER = USER }|.
+    WRITE / |{ TEXT-003 } { m_released NUMBER = USER }|.
 
   ENDMETHOD.
 

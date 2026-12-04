@@ -1,0 +1,169 @@
+CLASS lcl_update_po_closure DEFINITION FINAL.
+
+  PUBLIC SECTION.
+
+    METHODS run
+      IMPORTING
+        i_test_mode TYPE abap_bool DEFAULT abap_true
+      RAISING
+        zcx_fi_das_error.
+
+  PRIVATE SECTION.
+
+    CONSTANTS:
+      mc_target        TYPE tabname VALUE 'ZFI_DAS_POSTATUS',
+      mc_closure_true  TYPE zfi_das_postatus-po_closure VALUE `true`,
+      mc_closure_false TYPE zfi_das_postatus-po_closure VALUE `false`.
+
+    TYPES:
+      BEGIN OF ts_key,
+        ponumber TYPE zfi_das_postatus-ponumber,
+        lineitem TYPE zfi_das_postatus-lineitem,
+      END OF ts_key,
+      tt_key        TYPE STANDARD TABLE OF ts_key WITH EMPTY KEY,
+      tt_sorted_key TYPE SORTED TABLE OF ts_key WITH NON-UNIQUE KEY ponumber lineitem.
+
+    DATA:
+      m_flagged  TYPE int8,
+      m_released TYPE int8.
+
+    METHODS:
+      get_items_to_release
+        RETURNING
+          VALUE(rt_key) TYPE tt_key
+        RAISING
+          zcx_fi_das_error,
+
+      release_closure
+        IMPORTING
+          it_key TYPE tt_key,
+
+      summary
+        IMPORTING
+          i_test_mode TYPE abap_bool.
+
+ENDCLASS.
+
+CLASS lcl_update_po_closure IMPLEMENTATION.
+
+  METHOD run.
+
+    TRY.
+
+        zcl_fi_das_utility=>check_table_authority( mc_target ).
+
+        DATA(lt_key) = get_items_to_release( ).
+
+        IF i_test_mode = abap_true.
+
+          m_released = lines( lt_key ).
+
+        ELSE.
+
+          release_closure( lt_key ).
+
+          COMMIT WORK AND WAIT.
+
+          IF sy-subrc <> 0.
+            RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e031(zfi_das) WITH mc_target.
+          ENDIF.
+
+        ENDIF.
+
+      CATCH zcx_fi_das_error INTO DATA(lx_das_error).
+
+        ROLLBACK WORK.
+
+        RAISE EXCEPTION lx_das_error.
+
+      CATCH cx_root INTO DATA(lx_unexpected_error).
+
+        ROLLBACK WORK.
+
+        RAISE EXCEPTION TYPE zcx_fi_das_error
+          EXPORTING
+            previous = lx_unexpected_error
+            i_text   = lx_unexpected_error->get_text( ).
+
+    ENDTRY.
+
+    summary( i_test_mode ).
+
+  ENDMETHOD.
+
+  METHOD get_items_to_release.
+
+    DATA lt_open TYPE tt_sorted_key.
+
+    SELECT ponumber,
+           lineitem
+      FROM zfi_das_postatus
+     WHERE po_closure = @mc_closure_true
+    INTO TABLE @DATA(lt_flagged).
+
+    m_flagged = lines( lt_flagged ).
+
+    IF lt_flagged IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    DATA(l_use_replication) = zcl_fi_das_dashboard=>get_use_replication( ).
+
+*   ZI_FI_DAS_EKPO contains only open lines (EREKZ and LOEKZ initial),
+*   the same scope as the replicated EKPO used by the XSA job
+    SELECT ebeln AS ponumber,
+           ebelp AS lineitem
+      FROM zi_fi_das_ekpo( p_use_replication = @l_use_replication )
+      FOR ALL ENTRIES IN @lt_flagged
+     WHERE ebeln = @lt_flagged-ponumber
+       AND ebelp = @lt_flagged-lineitem
+    INTO CORRESPONDING FIELDS OF TABLE @lt_open.
+
+    IF sy-subrc <> 0.
+      CLEAR lt_open.
+    ENDIF.
+
+    LOOP AT lt_flagged INTO DATA(ls_flagged).
+
+      IF NOT line_exists( lt_open[ ponumber = ls_flagged-ponumber
+                                   lineitem = ls_flagged-lineitem ] ).
+        APPEND VALUE #( ponumber = ls_flagged-ponumber
+                        lineitem = ls_flagged-lineitem ) TO rt_key.
+      ENDIF.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD release_closure.
+
+    LOOP AT it_key INTO DATA(ls_key).
+
+      UPDATE zfi_das_postatus
+         SET po_closure = @mc_closure_false
+       WHERE ponumber   = @ls_key-ponumber
+         AND lineitem   = @ls_key-lineitem
+         AND po_closure = @mc_closure_true.
+
+      IF sy-subrc = 0.
+        m_released = m_released + sy-dbcnt.
+      ENDIF.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD summary.
+
+    IF i_test_mode = abap_true.
+      WRITE / TEXT-001.
+    ELSE.
+      WRITE / TEXT-002.
+    ENDIF.
+
+    WRITE: / |{ TEXT-003 } { m_flagged NUMBER = USER }|,
+           / |{ TEXT-004 } { m_released NUMBER = USER }|.
+
+  ENDMETHOD.
+
+ENDCLASS.

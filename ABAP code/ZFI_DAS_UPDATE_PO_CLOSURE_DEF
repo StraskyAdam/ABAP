@@ -91,19 +91,17 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
 
   ENDMETHOD.
 
-* ZI_FI_DAS_EKPO_SRC contains only open lines (EREKZ and LOEKZ initial),
+* ZI_FI_DAS_EKPO contains only open lines (EREKZ and LOEKZ initial),
 * the same scope as the replicated EKPO used by the XSA job.
-* The source view is used instead of ZI_FI_DAS_EKPO because it has no parameters.
   METHOD count_to_release.
 
     SELECT COUNT( * )
       FROM zfi_das_postatus
      WHERE po_closure = @mc_closure_true
        AND NOT EXISTS ( SELECT ebeln
-                          FROM zi_fi_das_ekpo_src
-                         WHERE ebeln           = zfi_das_postatus~ponumber
-                           AND ebelp           = zfi_das_postatus~lineitem
-                           AND use_replication = @m_use_replication )
+                          FROM zi_fi_das_ekpo( p_use_replication = @m_use_replication )
+                         WHERE ebeln = zfi_das_postatus~ponumber
+                           AND ebelp = zfi_das_postatus~lineitem )
     INTO @m_released.
 
   ENDMETHOD.
@@ -114,10 +112,9 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
        SET po_closure = @mc_closure_false
      WHERE po_closure = @mc_closure_true
        AND NOT EXISTS ( SELECT ebeln
-                          FROM zi_fi_das_ekpo_src
-                         WHERE ebeln           = zfi_das_postatus~ponumber
-                           AND ebelp           = zfi_das_postatus~lineitem
-                           AND use_replication = @m_use_replication ).
+                          FROM zi_fi_das_ekpo( p_use_replication = @m_use_replication )
+                         WHERE ebeln = zfi_das_postatus~ponumber
+                           AND ebelp = zfi_das_postatus~lineitem ).
 
     m_released = sy-dbcnt.
 

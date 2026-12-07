@@ -77,13 +77,14 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
 
   METHOD release_closure.
 
+*   Full scan on PO_CLOSURE is intended (same as XSA), only flagged lines are updated
     UPDATE zfi_das_postatus
        SET po_closure = @mc_closure_false
      WHERE po_closure = @mc_closure_true
        AND NOT EXISTS ( SELECT ebeln
                           FROM zi_fi_das_ekpo( p_use_replication = @m_use_replication )
                          WHERE ebeln = zfi_das_postatus~ponumber AND
-                               ebelp = zfi_das_postatus~lineitem ).
+                               ebelp = zfi_das_postatus~lineitem ). "#EC CI_NOFIELD
 
     m_released = sy-dbcnt.
 

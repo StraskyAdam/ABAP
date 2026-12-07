@@ -77,7 +77,6 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
 
   METHOD release_closure.
 
-*   Uses secondary index on PO_CLOSURE
     UPDATE zfi_das_postatus
        SET po_closure = @mc_closure_false
      WHERE po_closure = @mc_closure_true

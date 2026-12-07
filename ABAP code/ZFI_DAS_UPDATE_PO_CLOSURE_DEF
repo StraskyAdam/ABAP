@@ -13,9 +13,7 @@ CLASS lcl_update_po_closure DEFINITION FINAL.
     CONSTANTS:
       mc_target        TYPE tabname VALUE 'ZFI_DAS_POSTATUS',
       mc_closure_true  TYPE zfi_das_postatus-po_closure VALUE `true`,
-      mc_closure_false TYPE zfi_das_postatus-po_closure VALUE `false`,
-      mc_po_from       TYPE zfi_das_postatus-ponumber VALUE '8000000000',
-      mc_po_to         TYPE zfi_das_postatus-ponumber VALUE '8999999999'.
+      mc_closure_false TYPE zfi_das_postatus-po_closure VALUE `false`.
 
     DATA:
       m_released        TYPE int8,
@@ -79,11 +77,10 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
 
   METHOD release_closure.
 
-*   PO range is the same as in ZI_FI_DAS_EKPO_SRC (DAS scope)
+*   Uses secondary index on PO_CLOSURE
     UPDATE zfi_das_postatus
        SET po_closure = @mc_closure_false
-     WHERE ponumber   BETWEEN @mc_po_from AND @mc_po_to
-       AND po_closure = @mc_closure_true
+     WHERE po_closure = @mc_closure_true
        AND NOT EXISTS ( SELECT ebeln
                           FROM zi_fi_das_ekpo( p_use_replication = @m_use_replication )
                          WHERE ebeln = zfi_das_postatus~ponumber AND

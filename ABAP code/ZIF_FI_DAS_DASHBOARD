@@ -30,6 +30,32 @@ INTERFACE zif_fi_das_dashboard
 
          tt_notify_item TYPE STANDARD TABLE OF ts_notify_item WITH EMPTY KEY,
 
+         BEGIN OF ts_status_item,
+           ponumber              TYPE zfi_das_postatus-ponumber,
+           lineitem              TYPE zfi_das_postatus-lineitem,
+           status                TYPE zfi_das_postatus-status,
+           emailid               TYPE zfi_das_postatus-emailid,
+           amount_accured        TYPE zfi_das_postatus-amount_accured,
+           workcomplastmonthamt  TYPE zfi_das_postatus-workcomplastmonthamt,
+           workcomplastmonthcurr TYPE zfi_das_postatus-workcomplastmonthcurr,
+           work_startdate        TYPE zfi_das_postatus-work_startdate,
+           work_enddate          TYPE zfi_das_postatus-work_enddate,
+           totalworkcompltodate  TYPE zfi_das_postatus-totalworkcompltodate,
+           totalworkcomplpercent TYPE zfi_das_postatus-totalworkcomplpercent,
+           accrualmethod         TYPE zfi_das_postatus-accrualmethod,
+           straightlinemthd      TYPE zfi_das_postatus-straightlinemthd,
+           reviwed_by            TYPE zfi_das_postatus-reviewed_by,
+           markasreviewed        TYPE zfi_das_postatus-markasreviewed,
+           po_closure            TYPE zfi_das_postatus-po_closure,
+         END OF ts_status_item,
+
+         tt_status_item TYPE STANDARD TABLE OF ts_status_item WITH EMPTY KEY,
+
+         BEGIN OF ts_status_result,
+           code   TYPE i,
+           status TYPE string,
+         END OF ts_status_result,
+
          BEGIN OF ts_orderby,
            property   TYPE string,
            descending TYPE abap_bool,
@@ -274,5 +300,14 @@ INTERFACE zif_fi_das_dashboard
       cx_sy_open_sql_db
       cx_sy_conversion_error
       cx_sy_codepage_converter_init.
+
+  METHODS update_po_status
+    IMPORTING
+      it_items           TYPE tt_status_item
+    RETURNING
+      VALUE(rs_result)   TYPE ts_status_result
+    RAISING
+      zcx_fi_das_error
+      cx_sy_open_sql_db.
 
 ENDINTERFACE.

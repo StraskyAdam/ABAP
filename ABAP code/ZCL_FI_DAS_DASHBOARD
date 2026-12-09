@@ -4739,9 +4739,9 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   METHOD close_po.
 
-    DATA: lt_item   TYPE STANDARD TABLE OF bapimepoitem WITH EMPTY KEY,
-          lt_itemx  TYPE STANDARD TABLE OF bapimepoitemx WITH EMPTY KEY,
-          lt_return TYPE STANDARD TABLE OF bapiret2 WITH EMPTY KEY,
+    DATA: lt_item   TYPE bapimepoitem_tp,
+          lt_itemx  TYPE bapimepoitemx_tp,
+          lt_return TYPE bapirettab,
           lt_stat   TYPE tt_ecc_stat.
 
     zcl_fi_das_utility=>get_current_utc( IMPORTING e_date = DATA(l_date)

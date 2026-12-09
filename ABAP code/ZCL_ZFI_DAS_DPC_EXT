@@ -151,7 +151,7 @@ CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
 
     CASE iv_entity_set_name.
 
-      WHEN  mc_notify_po_owners.
+      WHEN mc_notify_po_owners.
 
         notify_po_owners( EXPORTING io_data_provider = io_data_provider
                           IMPORTING er_data = er_deep_entity ).

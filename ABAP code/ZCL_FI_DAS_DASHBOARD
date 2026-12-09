@@ -4714,13 +4714,13 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
                                                    e_date      = DATA(l_date)
                                                    e_time      = DATA(l_time) ).
 
-    DATA(lt_status) = CORRESPONDING tt_po_status( it_items MAPPING reviewed_by = reviwed_by ).
+    DATA(ls_changed) = VALUE zfi_das_postatus( changeddate = l_date
+                                               changedtime = l_time
+                                               changed_on  = l_timestamp ).
 
-    LOOP AT lt_status ASSIGNING FIELD-SYMBOL(<fs_status>).
-      <fs_status>-changeddate = l_date.
-      <fs_status>-changedtime = l_time.
-      <fs_status>-changed_on  = l_timestamp.
-    ENDLOOP.
+    DATA(lt_status) = VALUE tt_po_status( FOR <fs_item> IN it_items
+                                          ( CORRESPONDING #( BASE ( ls_changed ) <fs_item>
+                                                             MAPPING reviewed_by = reviwed_by ) ) ).
 
     MODIFY zfi_das_postatus FROM TABLE @lt_status.
 

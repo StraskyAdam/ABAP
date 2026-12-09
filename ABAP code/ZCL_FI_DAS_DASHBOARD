@@ -1178,7 +1178,7 @@ CLASS zcl_fi_das_dashboard DEFINITION
       RAISING
         zcx_fi_das_error.
 
-    METHODS close_pos
+    METHODS close_po
       IMPORTING
         it_items TYPE zif_fi_das_dashboard=>tt_status_item
       RAISING
@@ -4704,9 +4704,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
     save_review( it_items ).
 
-    close_pos( VALUE #( FOR <fs_closure> IN it_items
-                        WHERE ( po_closure = mc_boolean_true )
-                        ( <fs_closure> ) ) ).
+    close_po( it_items ).
 
   ENDMETHOD.
 
@@ -4741,18 +4739,18 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
 * Sets final invoice per line like Z_EDGE_ACCRUALS_PO_CLOSE (PODataSet).
 * Runs after the status is committed; the result is logged, not returned to the UI.
-  METHOD close_pos.
+  METHOD close_po.
 
     DATA: lt_item   TYPE STANDARD TABLE OF bapimepoitem WITH EMPTY KEY,
           lt_itemx  TYPE STANDARD TABLE OF bapimepoitemx WITH EMPTY KEY,
           lt_return TYPE STANDARD TABLE OF bapiret2 WITH EMPTY KEY,
           lt_stat   TYPE tt_ecc_stat.
 
-    IF it_items IS INITIAL.
-      RETURN.
-    ENDIF.
+    zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp)
+                                                   e_date      = DATA(l_date)
+                                                   e_time      = DATA(l_time) ).
 
-    LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>).
+    LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>) WHERE po_closure = mc_boolean_true.
 
       lt_item  = VALUE #( ( po_item = <fs_item>-lineitem final_inv = abap_true ) ).
       lt_itemx = VALUE #( ( po_item = <fs_item>-lineitem final_inv = abap_true ) ).
@@ -4766,23 +4764,16 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
           poitem        = lt_item
           poitemx       = lt_itemx.
 
-      DATA(l_failed) = xsdbool( line_exists( lt_return[ type = mc_msg_type_error ] ) OR
-                                line_exists( lt_return[ type = mc_msg_type_abort ] ) ).
-
       DATA(l_message) = VALUE bapi_msg( lt_return[ type = mc_msg_type_error ]-message
                                         DEFAULT VALUE #( lt_return[ type = mc_msg_type_abort ]-message OPTIONAL ) ).
 
-      IF l_failed = abap_true.
-        CALL FUNCTION 'BAPI_TRANSACTION_ROLLBACK'.
-      ELSE.
+      IF l_message IS INITIAL.
         CALL FUNCTION 'BAPI_TRANSACTION_COMMIT'
           EXPORTING
             wait = abap_true.
+      ELSE.
+        CALL FUNCTION 'BAPI_TRANSACTION_ROLLBACK'.
       ENDIF.
-
-      zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp)
-                                                     e_date      = DATA(l_date)
-                                                     e_time      = DATA(l_time) ).
 
       APPEND VALUE #( ponumber   = <fs_item>-ponumber
                       lineitem   = <fs_item>-lineitem
@@ -4790,8 +4781,8 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
                       sentdate   = l_date
                       senttime   = l_time
                       flag       = abap_true
-                      status     = COND #( WHEN l_failed = abap_true THEN mc_close_fail
-                                           ELSE mc_close_success )
+                      status     = COND #( WHEN l_message IS INITIAL THEN mc_close_success
+                                           ELSE mc_close_fail )
                       message    = l_message ) TO lt_stat.
 
     ENDLOOP.

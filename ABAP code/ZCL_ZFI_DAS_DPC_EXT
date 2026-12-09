@@ -66,11 +66,11 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
              statuspo TYPE zif_fi_das_dashboard=>tt_notify_item,
            END OF ts_notify_request.
 
-    TYPES: BEGIN OF ts_status_request,
+    TYPES: BEGIN OF ts_review_request,
              ex_code   TYPE i,
              ex_status TYPE string,
              statuspo  TYPE zif_fi_das_dashboard=>tt_status_item,
-           END OF ts_status_request.
+           END OF ts_review_request.
 
     METHODS get_dashboard
       RETURNING
@@ -212,7 +212,7 @@ CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
 
   METHOD mark_as_reviewed.
 
-    DATA ls_request TYPE ts_status_request.
+    DATA ls_request TYPE ts_review_request.
 
     io_data_provider->read_entry_data( IMPORTING es_data = ls_request ).
 

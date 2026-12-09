@@ -307,7 +307,6 @@ INTERFACE zif_fi_das_dashboard
     RETURNING
       VALUE(rs_result)   TYPE ts_review_result
     RAISING
-      zcx_fi_das_error
-      cx_sy_open_sql_db.
+      zcx_fi_das_error.
 
 ENDINTERFACE.

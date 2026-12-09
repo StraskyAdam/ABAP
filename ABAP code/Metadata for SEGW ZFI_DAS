@@ -137,6 +137,36 @@ This XML file does not appear to have any style information associated with it. 
 <Property Name="PONUMBER" Type="Edm.String" Nullable="false" MaxLength="10" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
 <Property Name="ITEMNO" Type="Edm.String" Nullable="false" MaxLength="5" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
 </EntityType>
+<EntityType Name="updateServPOStatus" sap:content-version="1">
+<Key>
+<PropertyRef Name="EX_CODE"/>
+</Key>
+<Property Name="EX_CODE" Type="Edm.Int32" Nullable="false" sap:unicode="false" sap:creatable="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="EX_STATUS" Type="Edm.String" Nullable="false" sap:unicode="false" sap:creatable="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<NavigationProperty Name="statuspo" Relationship="ZFI_DAS_SRV.updateServPOStatus_to_items" FromRole="FromRole_updateServPOStatus_to_items" ToRole="ToRole_updateServPOStatus_to_items"/>
+</EntityType>
+<EntityType Name="ServPOStatusItems" sap:content-version="1">
+<Key>
+<PropertyRef Name="PONUMBER"/>
+<PropertyRef Name="LINEITEM"/>
+</Key>
+<Property Name="PONUMBER" Type="Edm.String" Nullable="false" MaxLength="10" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="LINEITEM" Type="Edm.String" Nullable="false" MaxLength="5" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="STATUS" Type="Edm.String" MaxLength="20" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="EMAILID" Type="Edm.String" MaxLength="255" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="AMOUNT_ACCURED" Type="Edm.Decimal" Precision="13" Scale="2" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="WORKCOMPLASTMONTHAMT" Type="Edm.Decimal" Precision="13" Scale="2" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="WORKCOMPLASTMONTHCURR" Type="Edm.String" MaxLength="5" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="WORK_STARTDATE" Type="Edm.String" MaxLength="8" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="WORK_ENDDATE" Type="Edm.String" MaxLength="8" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="TOTALWORKCOMPLTODATE" Type="Edm.Decimal" Precision="13" Scale="2" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="TOTALWORKCOMPLPERCENT" Type="Edm.String" MaxLength="18" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="ACCRUALMETHOD" Type="Edm.String" MaxLength="50" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="STRAIGHTLINEMTHD" Type="Edm.String" MaxLength="1" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="REVIWED_BY" Type="Edm.String" MaxLength="255" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="MARKASREVIEWED" Type="Edm.String" MaxLength="1" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+<Property Name="PO_CLOSURE" Type="Edm.String" MaxLength="5" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
+</EntityType>
 <EntityType Name="openPOType" sap:content-version="1">
 <Key>
 <PropertyRef Name="PONUMBER"/>
@@ -383,36 +413,6 @@ This XML file does not appear to have any style information associated with it. 
 <Property Name="IP_POOWNER" Type="Edm.String" Nullable="false" MaxLength="1" sap:unicode="false" sap:creatable="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
 <NavigationProperty Name="Results" Relationship="ZFI_DAS_SRV.exclusionPOParameters_to_exclusionPOType" FromRole="FromRole_exclusionPOParameters_to_exclusionPOType" ToRole="ToRole_exclusionPOParameters_to_exclusionPOType"/>
 </EntityType>
-<EntityType Name="updateServPOStatus" sap:content-version="1">
-<Key>
-<PropertyRef Name="EX_CODE"/>
-</Key>
-<Property Name="EX_CODE" Type="Edm.Int32" Nullable="false" sap:unicode="false" sap:creatable="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="EX_STATUS" Type="Edm.String" Nullable="false" sap:unicode="false" sap:creatable="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<NavigationProperty Name="statuspo" Relationship="ZFI_DAS_SRV.updateServPOStatus_to_items" FromRole="FromRole_updateServPOStatus_to_items" ToRole="ToRole_updateServPOStatus_to_items"/>
-</EntityType>
-<EntityType Name="ServPOStatusItems" sap:content-version="1">
-<Key>
-<PropertyRef Name="PONUMBER"/>
-<PropertyRef Name="LINEITEM"/>
-</Key>
-<Property Name="PONUMBER" Type="Edm.String" Nullable="false" MaxLength="10" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="LINEITEM" Type="Edm.String" Nullable="false" MaxLength="5" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="STATUS" Type="Edm.String" MaxLength="20" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="EMAILID" Type="Edm.String" MaxLength="255" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="AMOUNT_ACCURED" Type="Edm.Decimal" Precision="13" Scale="2" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="WORKCOMPLASTMONTHAMT" Type="Edm.Decimal" Precision="13" Scale="2" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="WORKCOMPLASTMONTHCURR" Type="Edm.String" MaxLength="5" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="WORK_STARTDATE" Type="Edm.String" MaxLength="8" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="WORK_ENDDATE" Type="Edm.String" MaxLength="8" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="TOTALWORKCOMPLTODATE" Type="Edm.Decimal" Precision="13" Scale="2" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="TOTALWORKCOMPLPERCENT" Type="Edm.String" MaxLength="18" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="ACCRUALMETHOD" Type="Edm.String" MaxLength="50" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="STRAIGHTLINEMTHD" Type="Edm.String" MaxLength="1" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="REVIWED_BY" Type="Edm.String" MaxLength="255" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="MARKASREVIEWED" Type="Edm.String" MaxLength="1" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-<Property Name="PO_CLOSURE" Type="Edm.String" MaxLength="5" sap:unicode="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
-</EntityType>
 <ComplexType Name="mailStatusType">
 <Property Name="STATUS" Type="Edm.String" Nullable="false" sap:creatable="false" sap:updatable="false" sap:sortable="false" sap:filterable="false"/>
 </ComplexType>
@@ -462,14 +462,14 @@ This XML file does not appear to have any style information associated with it. 
 <EntitySet Name="RoundingThreshold" EntityType="ZFI_DAS_SRV.RoundingThresholdType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1"/>
 <EntitySet Name="reviewPOLine" EntityType="ZFI_DAS_SRV.notifyRequestType" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
 <EntitySet Name="NotifyPOOwnerItems" EntityType="ZFI_DAS_SRV.notifyItemType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
+<EntitySet Name="updateServPOStatus" EntityType="ZFI_DAS_SRV.updateServPOStatus" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
+<EntitySet Name="ServPOStatusItems" EntityType="ZFI_DAS_SRV.ServPOStatusItems" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
 <EntitySet Name="openPO" EntityType="ZFI_DAS_SRV.openPOType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1"/>
 <EntitySet Name="threshold" EntityType="ZFI_DAS_SRV.thresholdType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1"/>
 <EntitySet Name="exclusionPO" EntityType="ZFI_DAS_SRV.exclusionPOType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1"/>
 <EntitySet Name="openPOParameters" EntityType="ZFI_DAS_SRV.openPOParametersType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
 <EntitySet Name="thresholdParameters" EntityType="ZFI_DAS_SRV.thresholdParametersType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
 <EntitySet Name="exclusionPOParameters" EntityType="ZFI_DAS_SRV.exclusionPOParametersType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
-<EntitySet Name="updateServPOStatus" EntityType="ZFI_DAS_SRV.updateServPOStatus" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
-<EntitySet Name="ServPOStatusItems" EntityType="ZFI_DAS_SRV.ServPOStatusItems" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1"/>
 <AssociationSet Name="thresholdParameters_to_threshold" Association="ZFI_DAS_SRV.thresholdParameters_to_thresholdType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1">
 <End EntitySet="thresholdParameters" Role="FromRole_thresholdParameters_to_thresholdType"/>
 <End EntitySet="threshold" Role="ToRole_thresholdParameters_to_thresholdType"/>

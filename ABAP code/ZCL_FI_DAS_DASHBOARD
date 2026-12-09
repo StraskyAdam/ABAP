@@ -173,7 +173,11 @@ CLASS zcl_fi_das_dashboard DEFINITION
       mc_table_po_audit           TYPE tabname VALUE 'ZFI_DAS_PO_AUDIT',
       mc_table_po_status          TYPE tabname VALUE 'ZFI_DAS_POSTATUS',
       mc_status_saved_code        TYPE i VALUE 1,
-      mc_status_saved_text        TYPE string VALUE `Record inserted successfully !`.
+      mc_status_saved_text        TYPE string VALUE `Record inserted successfully !`,
+      mc_close_flag_new           TYPE zfi_das_ecc_stat-flag VALUE 'X',
+      mc_close_success            TYPE zfi_das_ecc_stat-status VALUE 'Success',
+      mc_close_fail               TYPE zfi_das_ecc_stat-status VALUE 'Fail',
+      mc_bapi_error_types         TYPE c LENGTH 2 VALUE 'EA'.
 
     TYPES:
       ts_key TYPE zif_fi_das_dashboard=>ts_key,
@@ -404,6 +408,8 @@ CLASS zcl_fi_das_dashboard DEFINITION
       tt_po_audit          TYPE STANDARD TABLE OF zfi_das_po_audit WITH EMPTY KEY,
 
       tt_po_status         TYPE STANDARD TABLE OF zfi_das_postatus WITH EMPTY KEY,
+
+      tt_ecc_stat          TYPE STANDARD TABLE OF zfi_das_ecc_stat WITH EMPTY KEY,
 
       tt_notify_recipients TYPE zcl_fi_das_utility=>tt_string,
 
@@ -1164,6 +1170,13 @@ CLASS zcl_fi_das_dashboard DEFINITION
         i_date       TYPE d
       RETURNING
         VALUE(r_csv) TYPE string.
+
+    METHODS save_po_status
+      IMPORTING
+        it_items TYPE zif_fi_das_dashboard=>tt_status_item
+      RAISING
+        zcx_fi_das_error
+        cx_sy_open_sql_db.
 
     METHODS close_pos
       IMPORTING
@@ -4687,11 +4700,21 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    save_po_status( it_items ).
+
+    close_pos( VALUE #( FOR <fs_closure> IN it_items
+                        WHERE ( po_closure = mc_boolean_true )
+                        ( <fs_closure> ) ) ).
+
+  ENDMETHOD.
+
+* The whole row is replaced, same as UPSERT in XSA updateServPOStatus
+  METHOD save_po_status.
+
     zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp)
                                                    e_date      = DATA(l_date)
                                                    e_time      = DATA(l_time) ).
 
-*   The whole row is replaced, same as UPSERT in XSA updateServPOStatus
     DATA(lt_status) = VALUE tt_po_status(
       FOR <fs_item> IN it_items
       ( ponumber              = <fs_item>-ponumber
@@ -4727,19 +4750,71 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e031(zfi_das) WITH mc_table_po_status.
     ENDIF.
 
-    close_pos( VALUE #( FOR <fs_closure> IN it_items
-                        WHERE ( po_closure = mc_boolean_true )
-                        ( <fs_closure> ) ) ).
-
   ENDMETHOD.
 
-* Placeholder for PO closure (Ariba webservice in XSA, TO-BE BAPI_PO_CHANGE).
-* Runs after the status is committed; its result is logged, not returned to the UI.
+* Sets final invoice per line like Z_EDGE_ACCRUALS_PO_CLOSE (PODataSet).
+* Runs after the status is committed; the result is logged, not returned to the UI.
   METHOD close_pos.
 
-    IF it_items IS INITIAL.
+    DATA: lt_item   TYPE STANDARD TABLE OF bapimepoitem WITH EMPTY KEY,
+          lt_itemx  TYPE STANDARD TABLE OF bapimepoitemx WITH EMPTY KEY,
+          lt_return TYPE STANDARD TABLE OF bapiret2 WITH EMPTY KEY,
+          lt_stat   TYPE tt_ecc_stat.
+
+    LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>).
+
+      lt_item  = VALUE #( ( po_item = <fs_item>-lineitem final_inv = abap_true ) ).
+      lt_itemx = VALUE #( ( po_item = <fs_item>-lineitem final_inv = abap_true ) ).
+      CLEAR lt_return.
+
+      CALL FUNCTION 'BAPI_PO_CHANGE'
+        EXPORTING
+          purchaseorder = <fs_item>-ponumber
+        TABLES
+          return        = lt_return
+          poitem        = lt_item
+          poitemx       = lt_itemx.
+
+      DATA(l_message) = VALUE bapi_msg( ).
+
+      LOOP AT lt_return ASSIGNING FIELD-SYMBOL(<fs_return>) WHERE type CA mc_bapi_error_types.
+        l_message = <fs_return>-message.
+        EXIT.
+      ENDLOOP.
+
+      DATA(l_failed) = xsdbool( sy-subrc = 0 ).
+
+      IF l_failed = abap_true.
+        CALL FUNCTION 'BAPI_TRANSACTION_ROLLBACK'.
+      ELSE.
+        CALL FUNCTION 'BAPI_TRANSACTION_COMMIT'
+          EXPORTING
+            wait = abap_true.
+      ENDIF.
+
+      zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp)
+                                                     e_date      = DATA(l_date)
+                                                     e_time      = DATA(l_time) ).
+
+      APPEND VALUE #( ponumber   = <fs_item>-ponumber
+                      lineitem   = <fs_item>-lineitem
+                      changed_on = l_timestamp
+                      sentdate   = l_date
+                      senttime   = l_time
+                      flag       = mc_close_flag_new
+                      status     = COND #( WHEN l_failed = abap_true THEN mc_close_fail
+                                           ELSE mc_close_success )
+                      message    = l_message ) TO lt_stat.
+
+    ENDLOOP.
+
+    IF lt_stat IS INITIAL.
       RETURN.
     ENDIF.
+
+    INSERT zfi_das_ecc_stat FROM TABLE @lt_stat ACCEPTING DUPLICATE KEYS.
+
+    COMMIT WORK AND WAIT.
 
   ENDMETHOD.
 

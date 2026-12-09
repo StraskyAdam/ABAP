@@ -12707,6 +12707,9 @@ CLASS ltc_po_status IMPLEMENTATION.
       DELETE FROM zfi_das_postatus
         WHERE ponumber = @mc_ponumber.
 
+      DELETE FROM zfi_das_ecc_stat
+        WHERE ponumber = @mc_ponumber.
+
       COMMIT WORK AND WAIT.
 
     ENDIF.
@@ -12751,6 +12754,17 @@ CLASS ltc_po_status IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( act = lt_saved[ 1 ]-reviewed_by exp = `reviewer@example.com` ).
     cl_abap_unit_assert=>assert_equals( act = lt_saved[ 2 ]-po_closure exp = `true` ).
     cl_abap_unit_assert=>assert_not_initial( lt_saved[ 1 ]-changed_on ).
+
+*   Only the closure line goes to BAPI_PO_CHANGE; the test PO does not exist, so it fails
+    SELECT lineitem, status, message
+      FROM zfi_das_ecc_stat
+      WHERE ponumber = @mc_ponumber
+      INTO TABLE @DATA(lt_stat).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_stat ) exp = 1 ).
+    cl_abap_unit_assert=>assert_equals( act = lt_stat[ 1 ]-lineitem exp = '00020' ).
+    cl_abap_unit_assert=>assert_equals( act = lt_stat[ 1 ]-status exp = 'Fail' ).
+    cl_abap_unit_assert=>assert_not_initial( lt_stat[ 1 ]-message ).
 
 *   Second save replaces the whole row like the XSA UPSERT
     DATA(lt_update) = VALUE zif_fi_das_dashboard=>tt_status_item(

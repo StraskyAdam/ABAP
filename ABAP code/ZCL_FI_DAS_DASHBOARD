@@ -4747,8 +4747,8 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     zcl_fi_das_utility=>get_current_utc( IMPORTING e_date = DATA(l_date)
                                                    e_time = DATA(l_time) ).
 
-    LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>) WHERE po_closure = mc_boolean_true
-                     GROUP BY <fs_item>-ponumber ASSIGNING FIELD-SYMBOL(<fs_ponumber>).
+    LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>) WHERE po_closure = mc_boolean_true 
+                                                       GROUP BY <fs_item>-ponumber ASSIGNING FIELD-SYMBOL(<fs_ponumber>).
 
       lt_item  = VALUE #( FOR <fs_line> IN GROUP <fs_ponumber> ( po_item = <fs_line>-lineitem final_inv = abap_true ) ).
       lt_itemx = VALUE #( FOR <fs_line> IN GROUP <fs_ponumber> ( po_item = <fs_line>-lineitem final_inv = abap_true ) ).
@@ -4780,7 +4780,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
                            senttime = l_time
                            flag     = abap_true
                            status   = COND #( WHEN l_failed = abap_true THEN mc_close_fail
-                                                                       ELSE mc_close_success ) ) ).
+                                                                        ELSE mc_close_success ) ) ).
 
     ENDLOOP.
 

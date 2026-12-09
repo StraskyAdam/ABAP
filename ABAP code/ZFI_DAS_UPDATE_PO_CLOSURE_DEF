@@ -79,7 +79,7 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
 
   METHOD release_closure.
 
-    DATA lt_old TYPE zcl_fi_das_dashboard=>tt_po_status_rows.
+    DATA lt_new TYPE zcl_fi_das_dashboard=>tt_po_status_rows.
 
     SELECT *
       FROM zfi_das_postatus
@@ -88,13 +88,7 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
                           FROM zi_fi_das_ekpo( p_use_replication = @m_use_replication )
                          WHERE ebeln = zfi_das_postatus~ponumber AND
                                ebelp = zfi_das_postatus~lineitem )
-      INTO TABLE @lt_old.
-
-    IF sy-subrc <> 0.
-      CLEAR lt_old.
-    ENDIF.
-
-    DATA(lt_new) = lt_old.
+      INTO TABLE @lt_new.
 
     LOOP AT lt_new ASSIGNING FIELD-SYMBOL(<fs_new>).
       <fs_new>-po_closure = mc_closure_false.
@@ -103,8 +97,7 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
     zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp) ).
 
 *   XSA trigger CREATE_AUDIT_ENTRY logs 'Eligible for Closure' true -> false
-    NEW zcl_fi_das_dashboard( )->write_status_audit( it_old      = lt_old
-                                                     it_new      = lt_new
+    NEW zcl_fi_das_dashboard( )->write_status_audit( it_new      = lt_new
                                                      i_timestamp = l_timestamp ).
 
     UPDATE zfi_das_postatus

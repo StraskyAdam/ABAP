@@ -20,7 +20,9 @@ CLASS lcl_update_po_closure DEFINITION FINAL.
       m_use_replication TYPE abap_bool.
 
     METHODS:
-      release_closure,
+      release_closure
+        RAISING
+          zcx_fi_das_error,
 
       summary
         IMPORTING
@@ -76,6 +78,34 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD release_closure.
+
+    DATA lt_old TYPE zcl_fi_das_dashboard=>tt_po_status_rows.
+
+    SELECT *
+      FROM zfi_das_postatus
+     WHERE po_closure = @mc_closure_true
+       AND NOT EXISTS ( SELECT ebeln
+                          FROM zi_fi_das_ekpo( p_use_replication = @m_use_replication )
+                         WHERE ebeln = zfi_das_postatus~ponumber AND
+                               ebelp = zfi_das_postatus~lineitem )
+      INTO TABLE @lt_old.
+
+    IF sy-subrc <> 0.
+      CLEAR lt_old.
+    ENDIF.
+
+    DATA(lt_new) = lt_old.
+
+    LOOP AT lt_new ASSIGNING FIELD-SYMBOL(<fs_new>).
+      <fs_new>-po_closure = mc_closure_false.
+    ENDLOOP.
+
+    zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp) ).
+
+*   XSA trigger CREATE_AUDIT_ENTRY logs 'Eligible for Closure' true -> false
+    zcl_fi_das_dashboard=>write_status_audit( it_old      = lt_old
+                                              it_new      = lt_new
+                                              i_timestamp = l_timestamp ).
 
     UPDATE zfi_das_postatus
        SET po_closure = @mc_closure_false

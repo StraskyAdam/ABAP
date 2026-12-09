@@ -30,7 +30,7 @@ INTERFACE zif_fi_das_dashboard
 
          tt_notify_item TYPE STANDARD TABLE OF ts_notify_item WITH EMPTY KEY,
 
-         BEGIN OF ts_status_item,
+         BEGIN OF ts_review_item,
            ponumber              TYPE zfi_das_postatus-ponumber,
            lineitem              TYPE zfi_das_postatus-lineitem,
            status                TYPE zfi_das_postatus-status,
@@ -47,9 +47,9 @@ INTERFACE zif_fi_das_dashboard
            reviwed_by            TYPE zfi_das_postatus-reviewed_by,
            markasreviewed        TYPE zfi_das_postatus-markasreviewed,
            po_closure            TYPE zfi_das_postatus-po_closure,
-         END OF ts_status_item,
+         END OF ts_review_item,
 
-         tt_status_item TYPE STANDARD TABLE OF ts_status_item WITH EMPTY KEY,
+         tt_review_item TYPE STANDARD TABLE OF ts_review_item WITH EMPTY KEY,
 
          BEGIN OF ts_status_result,
            ex_code   TYPE i,
@@ -303,7 +303,7 @@ INTERFACE zif_fi_das_dashboard
 
   METHODS mark_as_reviewed
     IMPORTING
-      it_items           TYPE tt_status_item
+      it_items           TYPE tt_review_item
     RETURNING
       VALUE(rs_result)   TYPE ts_status_result
     RAISING

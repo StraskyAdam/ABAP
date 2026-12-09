@@ -69,7 +69,7 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
     TYPES: BEGIN OF ts_review_request,
              ex_code   TYPE i,
              ex_status TYPE string,
-             statuspo  TYPE zif_fi_das_dashboard=>tt_status_item,
+             statuspo  TYPE zif_fi_das_dashboard=>tt_review_item,
            END OF ts_review_request.
 
     METHODS get_dashboard

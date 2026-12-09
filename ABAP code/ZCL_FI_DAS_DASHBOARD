@@ -1174,13 +1174,13 @@ CLASS zcl_fi_das_dashboard DEFINITION
 
     METHODS save_review
       IMPORTING
-        it_items TYPE zif_fi_das_dashboard=>tt_status_item
+        it_items TYPE zif_fi_das_dashboard=>tt_review_item
       RAISING
         zcx_fi_das_error.
 
     METHODS close_po
       IMPORTING
-        it_items TYPE zif_fi_das_dashboard=>tt_status_item
+        it_items TYPE zif_fi_das_dashboard=>tt_review_item
       RAISING
         zcx_fi_das_error.
 

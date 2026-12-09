@@ -12730,7 +12730,7 @@ CLASS ltc_po_status IMPLEMENTATION.
 
     mv_cleanup = abap_true.
 
-    DATA(lt_items) = VALUE zif_fi_das_dashboard=>tt_status_item(
+    DATA(lt_items) = VALUE zif_fi_das_dashboard=>tt_review_item(
       ( ponumber = mc_ponumber lineitem = '00010' status = `Reviewed`
         accrualmethod = `STL` straightlinemthd = abap_true
         amount_accured = '100.50' reviwed_by = `reviewer@example.com`
@@ -12767,7 +12767,7 @@ CLASS ltc_po_status IMPLEMENTATION.
     cl_abap_unit_assert=>assert_not_initial( lt_stat[ 1 ]-message ).
 
 *   Second save replaces the whole row like the XSA UPSERT
-    DATA(lt_update) = VALUE zif_fi_das_dashboard=>tt_status_item(
+    DATA(lt_update) = VALUE zif_fi_das_dashboard=>tt_review_item(
       ( ponumber = mc_ponumber lineitem = '00010' status = `Reviewed`
         accrualmethod = `WTD` reviwed_by = `other@example.com`
         markasreviewed = abap_true po_closure = `false` ) ).

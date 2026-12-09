@@ -170,7 +170,15 @@ CLASS zcl_fi_das_dashboard DEFINITION
       mc_notify_csv_directive     TYPE string VALUE `"sep=|"`,
       mc_notify_csv_header        TYPE string VALUE `Purchase Order Number|Item Number|Posting Date|Company Code|`,
       mc_notify_email_pattern     TYPE string VALUE '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
-      mc_table_po_audit           TYPE tabname VALUE 'ZFI_DAS_PO_AUDIT'.
+      mc_table_po_audit           TYPE tabname VALUE 'ZFI_DAS_PO_AUDIT',
+      mc_table_po_status          TYPE tabname VALUE 'ZFI_DAS_POSTATUS',
+      mc_status_saved_code        TYPE i VALUE 1,
+      mc_status_saved_text        TYPE string VALUE `Record inserted successfully !`,
+      mc_table_ecc_stat           TYPE tabname VALUE 'ZFI_DAS_ECC_STAT',
+      mc_close_success            TYPE zfi_das_ecc_stat-status VALUE 'Success',
+      mc_close_fail               TYPE zfi_das_ecc_stat-status VALUE 'Fail',
+      mc_msg_type_error           TYPE bapiret2-type VALUE 'E',
+      mc_msg_type_abort           TYPE bapiret2-type VALUE 'A'.
 
     TYPES:
       ts_key TYPE zif_fi_das_dashboard=>ts_key,
@@ -399,6 +407,10 @@ CLASS zcl_fi_das_dashboard DEFINITION
       ts_string_range      TYPE LINE OF tt_string_range,
 
       tt_po_audit          TYPE STANDARD TABLE OF zfi_das_po_audit WITH EMPTY KEY,
+
+      tt_po_status         TYPE STANDARD TABLE OF zfi_das_postatus WITH EMPTY KEY,
+
+      tt_ecc_stat          TYPE STANDARD TABLE OF zfi_das_ecc_stat WITH EMPTY KEY,
 
       tt_notify_recipients TYPE zcl_fi_das_utility=>tt_string,
 
@@ -1159,6 +1171,18 @@ CLASS zcl_fi_das_dashboard DEFINITION
         i_date       TYPE d
       RETURNING
         VALUE(r_csv) TYPE string.
+
+    METHODS save_review
+      IMPORTING
+        it_items TYPE zif_fi_das_dashboard=>tt_review_item
+      RAISING
+        zcx_fi_das_error.
+
+    METHODS close_po
+      IMPORTING
+        it_items TYPE zif_fi_das_dashboard=>tt_review_item
+      RAISING
+        zcx_fi_das_error.
 
     DATA: mt_exchrt TYPE HASHED TABLE OF zfi_das_exchrt WITH UNIQUE KEY source_curr target_curr,
           ms_export TYPE ts_email_export.
@@ -4666,6 +4690,115 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     ENDLOOP.
 
     r_csv = zcl_fi_das_utility=>to_csv( lt_lines ).
+
+  ENDMETHOD.
+
+  METHOD zif_fi_das_dashboard~mark_as_reviewed.
+
+    rs_result = VALUE #( ex_code   = mc_status_saved_code
+                         ex_status = mc_status_saved_text ).
+
+    IF it_items IS NOT INITIAL.
+
+      save_review( it_items ).
+
+      close_po( it_items ).
+
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD save_review.
+
+    zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp)
+                                                   e_date      = DATA(l_date)
+                                                   e_time      = DATA(l_time) ).
+
+    DATA(lt_status) = CORRESPONDING tt_po_status( it_items MAPPING reviewed_by = reviwed_by ).
+
+    LOOP AT lt_status ASSIGNING FIELD-SYMBOL(<fs_status>).
+      <fs_status>-changeddate = l_date.
+      <fs_status>-changedtime = l_time.
+      <fs_status>-changed_on  = l_timestamp.
+    ENDLOOP.
+
+    MODIFY zfi_das_postatus FROM TABLE @lt_status.
+
+    IF sy-subrc <> 0.
+      ROLLBACK WORK.
+      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e030(zfi_das) WITH mc_table_po_status.
+    ENDIF.
+
+    COMMIT WORK AND WAIT.
+
+    IF sy-subrc <> 0.
+      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e031(zfi_das) WITH mc_table_po_status.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD close_po.
+
+    DATA: lt_item   TYPE bapimepoitem_tp,
+          lt_itemx  TYPE bapimepoitemx_tp,
+          lt_return TYPE bapirettab,
+          lt_stat   TYPE tt_ecc_stat.
+
+    zcl_fi_das_utility=>get_current_utc( IMPORTING e_date = DATA(l_date)
+                                                   e_time = DATA(l_time) ).
+
+    LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>) WHERE po_closure = mc_boolean_true 
+                                                       GROUP BY <fs_item>-ponumber ASSIGNING FIELD-SYMBOL(<fs_ponumber>).
+
+      lt_item  = VALUE #( FOR <fs_line> IN GROUP <fs_ponumber> ( po_item = <fs_line>-lineitem final_inv = abap_true ) ).
+      lt_itemx = VALUE #( FOR <fs_line> IN GROUP <fs_ponumber> ( po_item = <fs_line>-lineitem final_inv = abap_true ) ).
+      CLEAR lt_return.
+
+      CALL FUNCTION 'BAPI_PO_CHANGE'
+        EXPORTING
+          purchaseorder = <fs_ponumber>
+        TABLES
+          return        = lt_return
+          poitem        = lt_item
+          poitemx       = lt_itemx.
+
+      DATA(l_failed) = xsdbool( line_exists( lt_return[ type = mc_msg_type_error ] ) OR
+                                line_exists( lt_return[ type = mc_msg_type_abort ] ) ).
+
+      IF l_failed = abap_true.
+        CALL FUNCTION 'BAPI_TRANSACTION_ROLLBACK'.
+      ELSE.
+        CALL FUNCTION 'BAPI_TRANSACTION_COMMIT'
+          EXPORTING
+            wait = abap_true.
+      ENDIF.
+
+      lt_stat = VALUE #( BASE lt_stat FOR <fs_line> IN GROUP <fs_ponumber>
+                         ( ponumber = <fs_line>-ponumber
+                           lineitem = <fs_line>-lineitem
+                           sentdate = l_date
+                           senttime = l_time
+                           flag     = abap_true
+                           status   = COND #( WHEN l_failed = abap_true THEN mc_close_fail
+                                                                        ELSE mc_close_success ) ) ).
+
+    ENDLOOP.
+
+    IF lt_stat IS NOT INITIAL.
+
+      MODIFY zfi_das_ecc_stat FROM TABLE @lt_stat.
+
+      IF sy-subrc <> 0.
+        ROLLBACK WORK.
+        RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e030(zfi_das) WITH mc_table_ecc_stat.
+      ENDIF.
+
+      COMMIT WORK AND WAIT.
+
+      IF sy-subrc <> 0.
+        RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e031(zfi_das) WITH mc_table_ecc_stat.
+      ENDIF.
+    ENDIF.
 
   ENDMETHOD.
 

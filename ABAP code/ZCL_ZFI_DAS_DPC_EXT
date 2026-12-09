@@ -57,13 +57,20 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
     CONSTANTS mc_export_parameter_email TYPE string VALUE 'EMAIL' ##NO_TEXT.
     CONSTANTS mc_export_parameter_poowner TYPE string VALUE 'POOWNER' ##NO_TEXT.
     CONSTANTS mc_action_get_all_open_pos TYPE string VALUE 'getAllOpenPOs' ##NO_TEXT.
-    CONSTANTS mc_notify_entity_set TYPE string VALUE 'reviewPOLine' ##NO_TEXT.
+    CONSTANTS mc_notify_po_owners TYPE string VALUE 'reviewPOLine' ##NO_TEXT.
+    CONSTANTS mc_mark_as_reviewed TYPE string VALUE 'updateServPOStatus' ##NO_TEXT.
 
     TYPES: BEGIN OF ts_notify_request,
              user     TYPE string,
              message  TYPE string,
              statuspo TYPE zif_fi_das_dashboard=>tt_notify_item,
-           END OF ts_notify_request.
+           END OF ts_notify_request,
+
+           BEGIN OF ts_review_request,
+             ex_code   TYPE i,
+             ex_status TYPE string,
+             statuspo  TYPE zif_fi_das_dashboard=>tt_review_item,
+           END OF ts_review_request.
 
     METHODS get_dashboard
       RETURNING
@@ -128,6 +135,14 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
       RAISING
         /iwbep/cx_mgw_tech_exception.
 
+     METHODS mark_as_reviewed
+      IMPORTING
+        !io_data_provider TYPE REF TO /iwbep/if_mgw_entry_provider
+      EXPORTING
+        !er_data          TYPE REF TO data
+      RAISING
+        /iwbep/cx_mgw_tech_exception.
+
 ENDCLASS.
 
 CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
@@ -136,9 +151,14 @@ CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
 
     CASE iv_entity_set_name.
 
-      WHEN mc_notify_entity_set.
+      WHEN mc_notify_po_owners.
 
         notify_po_owners( EXPORTING io_data_provider = io_data_provider
+                          IMPORTING er_data = er_deep_entity ).
+
+      WHEN mc_mark_as_reviewed.
+
+        mark_as_reviewed( EXPORTING io_data_provider = io_data_provider
                           IMPORTING er_data = er_deep_entity ).
 
       WHEN OTHERS.
@@ -181,6 +201,34 @@ CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
             cx_sy_open_sql_db
             cx_sy_codepage_converter_init
             zcx_fi_das_error INTO DATA(lx_error).
+
+        RAISE EXCEPTION TYPE /iwbep/cx_mgw_tech_exception
+          EXPORTING
+            previous = lx_error.
+
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD mark_as_reviewed.
+
+    DATA ls_request TYPE ts_review_request.
+
+    io_data_provider->read_entry_data( IMPORTING es_data = ls_request ).
+
+    TRY.
+
+        DATA(ls_result) = get_dashboard( )->mark_as_reviewed( ls_request-statuspo ).
+
+        ls_request = CORRESPONDING #( BASE ( ls_request ) ls_result ).
+
+        copy_data_to_ref(
+          EXPORTING
+            is_data = ls_request
+          CHANGING
+            cr_data = er_data ).
+
+      CATCH zcx_fi_das_error INTO DATA(lx_error).
 
         RAISE EXCEPTION TYPE /iwbep/cx_mgw_tech_exception
           EXPORTING

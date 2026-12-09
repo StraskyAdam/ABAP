@@ -11,6 +11,7 @@
 " - ltc_dash_pure_branches: currency, mapping, context, validation/status
 " - ltc_audit: audit reads on Open SQL doubles, mapping and paging (SHORT)
 " - ltc_fi_das_notify: PO owner notification helpers and 24 hour audit window (SHORT)
+" - ltc_po_status: Mark as Reviewed upsert into ZFI_DAS_POSTATUS on a synthetic PO (SHORT)
 " SHORT tests use in-memory values; MEDIUM/LONG tests call runtime services.
 
 CLASS ltc_fi_das_gateway_parity DEFINITION DEFERRED.
@@ -28,6 +29,7 @@ CLASS ltc_cutoff DEFINITION DEFERRED.
 CLASS ltc_user_request DEFINITION DEFERRED.
 CLASS ltc_user_role DEFINITION DEFERRED.
 CLASS ltc_user_language DEFINITION DEFERRED.
+CLASS ltc_po_status DEFINITION DEFERRED.
 CLASS ltc_rounding_threshold DEFINITION DEFERRED.
 CLASS ltc_fi_das_email_report DEFINITION DEFERRED.
 CLASS ltc_fi_das_notify DEFINITION DEFERRED.
@@ -12665,6 +12667,123 @@ CLASS ltc_fi_das_email_report IMPLEMENTATION.
         cl_abap_unit_assert=>fail( msg = 'Invalid export mode was accepted' ).
       CATCH zcx_fi_das_error.
     ENDTRY.
+  ENDMETHOD.
+
+ENDCLASS.
+
+" Unit: Mark as Reviewed upsert; uses a synthetic PO outside the DAS range and removes its records.
+CLASS ltc_po_status DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+
+    CONSTANTS mc_ponumber TYPE zfi_das_postatus-ponumber VALUE '0099999999'.
+
+    DATA mo_dashboard TYPE REF TO zif_fi_das_dashboard.
+    DATA mv_cleanup TYPE abap_bool.
+
+    METHODS setup.
+    METHODS teardown.
+
+    METHODS upsert_replaces_row FOR TESTING RAISING cx_static_check.
+
+ENDCLASS.
+
+
+CLASS ltc_po_status IMPLEMENTATION.
+
+  METHOD setup.
+
+    mo_dashboard = NEW zcl_fi_das_dashboard( ).
+
+  ENDMETHOD.
+
+
+  METHOD teardown.
+
+    IF mv_cleanup = abap_true.
+
+      DELETE FROM zfi_das_postatus
+        WHERE ponumber = @mc_ponumber.
+
+      DELETE FROM zfi_das_ecc_stat
+        WHERE ponumber = @mc_ponumber.
+
+      COMMIT WORK AND WAIT.
+
+    ENDIF.
+
+  ENDMETHOD.
+
+
+  METHOD upsert_replaces_row.
+
+    SELECT SINGLE @abap_true
+      FROM zfi_das_postatus
+      WHERE ponumber = @mc_ponumber
+      INTO @DATA(l_exists).
+
+    cl_abap_unit_assert=>assert_initial(
+      act = l_exists
+      msg = 'Test PO already exists; no changes were made' ).
+
+    mv_cleanup = abap_true.
+
+    DATA(lt_items) = VALUE zif_fi_das_dashboard=>tt_review_item(
+      ( ponumber = mc_ponumber lineitem = '00010' status = `Reviewed`
+        accrualmethod = `STL` straightlinemthd = abap_true
+        amount_accured = '100.50' reviwed_by = `reviewer@example.com`
+        markasreviewed = abap_true po_closure = `false` )
+      ( ponumber = mc_ponumber lineitem = '00020' status = `Reviewed`
+        accrualmethod = `WTD` reviwed_by = `reviewer@example.com`
+        markasreviewed = abap_true po_closure = `true` ) ).
+
+    DATA(ls_result) = mo_dashboard->mark_as_reviewed( lt_items ).
+
+    cl_abap_unit_assert=>assert_equals( act = ls_result-ex_code exp = 1 ).
+
+    SELECT ponumber, lineitem, accrualmethod, straightlinemthd, amount_accured,
+           reviewed_by, po_closure, changed_on
+      FROM zfi_das_postatus
+      WHERE ponumber = @mc_ponumber
+      ORDER BY lineitem
+      INTO TABLE @DATA(lt_saved).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_saved ) exp = 2 ).
+    cl_abap_unit_assert=>assert_equals( act = lt_saved[ 1 ]-reviewed_by exp = `reviewer@example.com` ).
+    cl_abap_unit_assert=>assert_equals( act = lt_saved[ 2 ]-po_closure exp = `true` ).
+    cl_abap_unit_assert=>assert_not_initial( lt_saved[ 1 ]-changed_on ).
+
+*   Only the closure line goes to BAPI_PO_CHANGE; the test PO does not exist, so it fails
+    SELECT lineitem, status
+      FROM zfi_das_ecc_stat
+      WHERE ponumber = @mc_ponumber
+      INTO TABLE @DATA(lt_stat).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_stat ) exp = 1 ).
+    cl_abap_unit_assert=>assert_equals( act = lt_stat[ 1 ]-lineitem exp = '00020' ).
+    cl_abap_unit_assert=>assert_equals( act = lt_stat[ 1 ]-status exp = 'Fail' ).
+
+*   Second save replaces the whole row like the XSA UPSERT
+    DATA(lt_update) = VALUE zif_fi_das_dashboard=>tt_review_item(
+      ( ponumber = mc_ponumber lineitem = '00010' status = `Reviewed`
+        accrualmethod = `WTD` reviwed_by = `other@example.com`
+        markasreviewed = abap_true po_closure = `false` ) ).
+
+    mo_dashboard->mark_as_reviewed( lt_update ).
+
+    SELECT SINGLE accrualmethod, straightlinemthd, amount_accured, reviewed_by
+      FROM zfi_das_postatus
+      WHERE ponumber = @mc_ponumber AND
+            lineitem = '00010'
+      INTO @DATA(ls_updated).
+
+    cl_abap_unit_assert=>assert_equals( act = ls_updated-accrualmethod exp = `WTD` ).
+    cl_abap_unit_assert=>assert_initial( ls_updated-straightlinemthd ).
+    cl_abap_unit_assert=>assert_initial( ls_updated-amount_accured ).
+    cl_abap_unit_assert=>assert_equals( act = ls_updated-reviewed_by exp = `other@example.com` ).
+
   ENDMETHOD.
 
 ENDCLASS.

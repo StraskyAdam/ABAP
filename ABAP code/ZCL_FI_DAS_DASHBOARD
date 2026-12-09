@@ -1184,6 +1184,12 @@ CLASS zcl_fi_das_dashboard DEFINITION
       RAISING
         zcx_fi_das_error.
 
+    METHODS to_review_date
+      IMPORTING
+        i_value       TYPE string
+      RETURNING
+        VALUE(r_date) TYPE d.
+
     DATA: mt_exchrt TYPE HASHED TABLE OF zfi_das_exchrt WITH UNIQUE KEY source_curr target_curr,
           ms_export TYPE ts_email_export.
 
@@ -4714,9 +4720,13 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
                                                    e_date      = DATA(l_date)
                                                    e_time      = DATA(l_time) ).
 
-    DATA(lt_status) = CORRESPONDING tt_po_status( it_items MAPPING reviewed_by = reviwed_by ).
+    DATA(lt_status) = CORRESPONDING tt_po_status( it_items MAPPING reviewed_by = reviwed_by
+                                                           EXCEPT work_startdate work_enddate ).
 
     LOOP AT lt_status ASSIGNING FIELD-SYMBOL(<fs_status>).
+      DATA(l_index) = sy-tabix.
+      <fs_status>-work_startdate = to_review_date( it_items[ l_index ]-work_startdate ).
+      <fs_status>-work_enddate   = to_review_date( it_items[ l_index ]-work_enddate ).
       <fs_status>-changeddate = l_date.
       <fs_status>-changedtime = l_time.
       <fs_status>-changed_on  = l_timestamp.
@@ -4798,6 +4808,17 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       IF sy-subrc <> 0.
         RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e031(zfi_das) WITH mc_table_ecc_stat.
       ENDIF.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD to_review_date.
+
+*   Accepts yyyyMMdd from XSA style rows and ISO timestamps from Edm.DateTime rows
+    DATA(l_digits) = replace( val = i_value regex = `\D` with = `` occ = 0 ).
+
+    IF strlen( l_digits ) >= 8.
+      r_date = l_digits(8).
     ENDIF.
 
   ENDMETHOD.

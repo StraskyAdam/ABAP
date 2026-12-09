@@ -4698,13 +4698,13 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     rs_result = VALUE #( ex_code   = mc_status_saved_code
                          ex_status = mc_status_saved_text ).
 
-    IF it_items IS INITIAL.
-      RETURN.
+    IF it_items IS NOT INITIAL.
+
+      save_review( it_items ).
+
+      close_po( it_items ).
+
     ENDIF.
-
-    save_review( it_items ).
-
-    close_po( it_items ).
 
   ENDMETHOD.
 
@@ -4778,25 +4778,24 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
                       senttime   = l_time
                       flag       = abap_true
                       status     = COND #( WHEN l_failed = abap_true THEN mc_close_fail
-                                           ELSE mc_close_success ) ) TO lt_stat.
+                                                                     ELSE mc_close_success ) ) TO lt_stat.
 
     ENDLOOP.
 
-    IF lt_stat IS INITIAL.
-      RETURN.
-    ENDIF.
+    IF lt_stat IS NOT INITIAL.
 
-    INSERT zfi_das_ecc_stat FROM TABLE @lt_stat.
+      INSERT zfi_das_ecc_stat FROM TABLE @lt_stat.
 
-    IF sy-subrc <> 0.
-      ROLLBACK WORK.
-      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e030(zfi_das) WITH mc_table_ecc_stat.
-    ENDIF.
+      IF sy-subrc <> 0.
+        ROLLBACK WORK.
+        RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e030(zfi_das) WITH mc_table_ecc_stat.
+      ENDIF.
 
-    COMMIT WORK AND WAIT.
+      COMMIT WORK AND WAIT.
 
-    IF sy-subrc <> 0.
-      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e031(zfi_das) WITH mc_table_ecc_stat.
+      IF sy-subrc <> 0.
+        RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e031(zfi_das) WITH mc_table_ecc_stat.
+      ENDIF.
     ENDIF.
 
   ENDMETHOD.

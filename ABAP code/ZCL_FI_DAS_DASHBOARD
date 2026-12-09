@@ -4746,9 +4746,8 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
           lt_return TYPE STANDARD TABLE OF bapiret2 WITH EMPTY KEY,
           lt_stat   TYPE tt_ecc_stat.
 
-    zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp)
-                                                   e_date      = DATA(l_date)
-                                                   e_time      = DATA(l_time) ).
+    zcl_fi_das_utility=>get_current_utc( IMPORTING e_date = DATA(l_date)
+                                                   e_time = DATA(l_time) ).
 
     LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>) WHERE po_closure = mc_boolean_true.
 
@@ -4777,7 +4776,6 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
       APPEND VALUE #( ponumber   = <fs_item>-ponumber
                       lineitem   = <fs_item>-lineitem
-                      changed_on = l_timestamp
                       sentdate   = l_date
                       senttime   = l_time
                       flag       = abap_true

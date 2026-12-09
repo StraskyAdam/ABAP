@@ -64,11 +64,12 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
              user     TYPE string,
              message  TYPE string,
              statuspo TYPE zif_fi_das_dashboard=>tt_notify_item,
-           END OF ts_notify_request.
+           END OF ts_notify_request,
 
-    TYPES: BEGIN OF ts_review_request.
-             INCLUDE TYPE zif_fi_das_dashboard=>ts_review_result.
-    TYPES:   statuspo TYPE zif_fi_das_dashboard=>tt_review_item,
+           BEGIN OF ts_review_request,
+             ex_code   TYPE i,
+             ex_status TYPE string,
+             statuspo  TYPE zif_fi_das_dashboard=>tt_review_item,
            END OF ts_review_request.
 
     METHODS get_dashboard
@@ -134,7 +135,7 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
       RAISING
         /iwbep/cx_mgw_tech_exception.
 
-    METHODS mark_as_reviewed
+     METHODS mark_as_reviewed
       IMPORTING
         !io_data_provider TYPE REF TO /iwbep/if_mgw_entry_provider
       EXPORTING
@@ -150,7 +151,7 @@ CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
 
     CASE iv_entity_set_name.
 
-      WHEN mc_notify_po_owners.
+      WHEN  mc_notify_po_owners.
 
         notify_po_owners( EXPORTING io_data_provider = io_data_provider
                           IMPORTING er_data = er_deep_entity ).

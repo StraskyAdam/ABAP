@@ -1172,7 +1172,7 @@ CLASS zcl_fi_das_dashboard DEFINITION
       RETURNING
         VALUE(r_csv) TYPE string.
 
-    METHODS upsert_po_status
+    METHODS save_review
       IMPORTING
         it_items TYPE zif_fi_das_dashboard=>tt_status_item
       RAISING
@@ -4702,7 +4702,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    upsert_po_status( it_items ).
+    save_review( it_items ).
 
     close_pos( VALUE #( FOR <fs_closure> IN it_items
                         WHERE ( po_closure = mc_boolean_true )
@@ -4710,7 +4710,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD upsert_po_status.
+  METHOD save_review.
 
     zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp)
                                                    e_date      = DATA(l_date)

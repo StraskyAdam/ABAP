@@ -57,8 +57,8 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
     CONSTANTS mc_export_parameter_email TYPE string VALUE 'EMAIL' ##NO_TEXT.
     CONSTANTS mc_export_parameter_poowner TYPE string VALUE 'POOWNER' ##NO_TEXT.
     CONSTANTS mc_action_get_all_open_pos TYPE string VALUE 'getAllOpenPOs' ##NO_TEXT.
-    CONSTANTS mc_notify_entity_set TYPE string VALUE 'reviewPOLine' ##NO_TEXT.
-    CONSTANTS mc_status_entity_set TYPE string VALUE 'updateServPOStatus' ##NO_TEXT.
+    CONSTANTS mc_notify_po_owners TYPE string VALUE 'reviewPOLine' ##NO_TEXT.
+    CONSTANTS mc_mark_as_reviewed TYPE string VALUE 'updateServPOStatus' ##NO_TEXT.
 
     TYPES: BEGIN OF ts_notify_request,
              user     TYPE string,
@@ -151,12 +151,12 @@ CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
 
     CASE iv_entity_set_name.
 
-      WHEN mc_notify_entity_set.
+      WHEN mc_notify_po_owners.
 
         notify_po_owners( EXPORTING io_data_provider = io_data_provider
                           IMPORTING er_data = er_deep_entity ).
 
-      WHEN mc_status_entity_set.
+      WHEN mc_mark_as_reviewed.
 
         mark_as_reviewed( EXPORTING io_data_provider = io_data_provider
                           IMPORTING er_data = er_deep_entity ).

@@ -4737,8 +4737,6 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   ENDMETHOD.
 
-* Sets final invoice per line like Z_EDGE_ACCRUALS_PO_CLOSE (PODataSet).
-* Runs after the status is committed; the result is logged, not returned to the UI.
   METHOD close_po.
 
     DATA: lt_item   TYPE STANDARD TABLE OF bapimepoitem WITH EMPTY KEY,

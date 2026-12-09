@@ -28,7 +28,7 @@ CLASS zcl_fi_das_dashboard DEFINITION
 
 *   Replicates the XSA trigger CREATE_AUDIT_ENTRY (procedure handleAuditEntry)
 *   on ZT_EDGE_SERVICEPO_STATUS; call before ZFI_DAS_POSTATUS is written
-    CLASS-METHODS write_status_audit
+    METHODS write_status_audit
       IMPORTING
         it_old       TYPE tt_po_status_rows
         it_new       TYPE tt_po_status_rows
@@ -135,7 +135,6 @@ CLASS zcl_fi_das_dashboard DEFINITION
       mc_audit_closure            TYPE zfi_das_auditlog-fname VALUE 'Eligible for Closure',
       mc_audit_active             TYPE zfi_das_auditlog-activeflag VALUE 'X',
       mc_audit_inactive           TYPE zfi_das_auditlog-activeflag VALUE 'O',
-      mc_start_date_initial       TYPE c LENGTH 8 VALUE '00000000',
       mc_zero                     TYPE string VALUE '0',
 
       mc_config_cutoff_time       TYPE zfi_das_conf_val-config_name VALUE 'CUTOFF_TIME',
@@ -557,7 +556,7 @@ CLASS zcl_fi_das_dashboard DEFINITION
       RAISING
         zcx_fi_das_error.
 
-    CLASS-METHODS get_japan_brazil
+    METHODS get_japan_brazil
       RETURNING
         VALUE(rt_company_codes) TYPE tt_company_scope
       RAISING
@@ -4800,7 +4799,6 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(lt_japan_brazil) = get_japan_brazil( ).
     DATA(l_use_replication) = get_use_replication( ).
 
     SELECT ebeln, ebelp, bukrs, pstyp, zstart_date
@@ -4871,21 +4869,18 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       DATA(l_ekpo_found) = xsdbool( line_exists( lt_ekpo[ ebeln = <fs_new>-ponumber
                                                          ebelp = <fs_new>-lineitem ] ) ).
 
-      DATA(l_all_fields) = xsdbool(
-        l_ekpo_found = abap_false OR
-        ls_ekpo-pstyp = zif_fi_das_dashboard=>mc_pstype_service OR
-        ( ls_ekpo-pstyp = zif_fi_das_dashboard=>mc_pstype_material AND
-          ls_ekpo-zstart_date <> mc_start_date_initial AND
-          line_exists( lt_japan_brazil[ value = ls_ekpo-bukrs ] ) ) ).
-
+*     Effective material lines log only Status and Eligible for Closure
       DATA(l_material) = xsdbool( l_ekpo_found = abap_true AND
-                                  ls_ekpo-pstyp = zif_fi_das_dashboard=>mc_pstype_material ).
+                                  get_effective_pstype( i_pstype          = ls_ekpo-pstyp
+                                                        i_work_start_date = CONV d( ls_ekpo-zstart_date )
+                                                        i_company_code    = ls_ekpo-bukrs )
+                                    = zif_fi_das_dashboard=>mc_pstype_material ).
 
       LOOP AT lt_fields ASSIGNING FIELD-SYMBOL(<fs_field>).
 
-        IF l_all_fields = abap_false AND
-           NOT ( l_material = abap_true AND
-                 ( <fs_field>-fname = mc_audit_status OR <fs_field>-fname = mc_audit_closure ) ).
+        IF l_material = abap_true AND
+           <fs_field>-fname <> mc_audit_status AND
+           <fs_field>-fname <> mc_audit_closure.
           CONTINUE.
         ENDIF.
 

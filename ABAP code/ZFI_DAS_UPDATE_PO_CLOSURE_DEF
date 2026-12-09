@@ -103,9 +103,9 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
     zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp) ).
 
 *   XSA trigger CREATE_AUDIT_ENTRY logs 'Eligible for Closure' true -> false
-    zcl_fi_das_dashboard=>write_status_audit( it_old      = lt_old
-                                              it_new      = lt_new
-                                              i_timestamp = l_timestamp ).
+    NEW zcl_fi_das_dashboard( )->write_status_audit( it_old      = lt_old
+                                                     it_new      = lt_new
+                                                     i_timestamp = l_timestamp ).
 
     UPDATE zfi_das_postatus
        SET po_closure = @mc_closure_false

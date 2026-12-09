@@ -4763,15 +4763,15 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
           poitem        = lt_item
           poitemx       = lt_itemx.
 
-      DATA(l_error) = VALUE bapi_msg( lt_return[ type = mc_msg_type_error ]-message
-                                      DEFAULT VALUE #( lt_return[ type = mc_msg_type_abort ]-message OPTIONAL ) ).
+      DATA(l_failed) = xsdbool( line_exists( lt_return[ type = mc_msg_type_error ] ) OR
+                                line_exists( lt_return[ type = mc_msg_type_abort ] ) ).
 
-      IF l_error IS INITIAL.
+      IF l_failed = abap_true.
+        CALL FUNCTION 'BAPI_TRANSACTION_ROLLBACK'.
+      ELSE.
         CALL FUNCTION 'BAPI_TRANSACTION_COMMIT'
           EXPORTING
             wait = abap_true.
-      ELSE.
-        CALL FUNCTION 'BAPI_TRANSACTION_ROLLBACK'.
       ENDIF.
 
       APPEND VALUE #( ponumber   = <fs_item>-ponumber
@@ -4779,9 +4779,8 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
                       sentdate   = l_date
                       senttime   = l_time
                       flag       = abap_true
-                      status     = COND #( WHEN l_error IS INITIAL THEN mc_close_success
-                                           ELSE mc_close_fail )
-                      message    = l_error ) TO lt_stat.
+                      status     = COND #( WHEN l_failed = abap_true THEN mc_close_fail
+                                           ELSE mc_close_success ) ) TO lt_stat.
 
     ENDLOOP.
 

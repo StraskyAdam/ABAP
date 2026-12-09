@@ -4747,15 +4747,16 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     zcl_fi_das_utility=>get_current_utc( IMPORTING e_date = DATA(l_date)
                                                    e_time = DATA(l_time) ).
 
-    LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>) WHERE po_closure = mc_boolean_true.
+    LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>) WHERE po_closure = mc_boolean_true
+                     GROUP BY <fs_item>-ponumber ASSIGNING FIELD-SYMBOL(<fs_ponumber>).
 
-      lt_item  = VALUE #( ( po_item = <fs_item>-lineitem final_inv = abap_true ) ).
-      lt_itemx = VALUE #( ( po_item = <fs_item>-lineitem final_inv = abap_true ) ).
+      lt_item  = VALUE #( FOR <fs_line> IN GROUP <fs_ponumber> ( po_item = <fs_line>-lineitem final_inv = abap_true ) ).
+      lt_itemx = VALUE #( FOR <fs_line> IN GROUP <fs_ponumber> ( po_item = <fs_line>-lineitem final_inv = abap_true ) ).
       CLEAR lt_return.
 
       CALL FUNCTION 'BAPI_PO_CHANGE'
         EXPORTING
-          purchaseorder = <fs_item>-ponumber
+          purchaseorder = <fs_ponumber>
         TABLES
           return        = lt_return
           poitem        = lt_item
@@ -4772,19 +4773,20 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
             wait = abap_true.
       ENDIF.
 
-      APPEND VALUE #( ponumber   = <fs_item>-ponumber
-                      lineitem   = <fs_item>-lineitem
-                      sentdate   = l_date
-                      senttime   = l_time
-                      flag       = abap_true
-                      status     = COND #( WHEN l_failed = abap_true THEN mc_close_fail
-                                                                     ELSE mc_close_success ) ) TO lt_stat.
+      lt_stat = VALUE #( BASE lt_stat FOR <fs_line> IN GROUP <fs_ponumber>
+                         ( ponumber = <fs_line>-ponumber
+                           lineitem = <fs_line>-lineitem
+                           sentdate = l_date
+                           senttime = l_time
+                           flag     = abap_true
+                           status   = COND #( WHEN l_failed = abap_true THEN mc_close_fail
+                                                                       ELSE mc_close_success ) ) ).
 
     ENDLOOP.
 
     IF lt_stat IS NOT INITIAL.
 
-      INSERT zfi_das_ecc_stat FROM TABLE @lt_stat.
+      MODIFY zfi_das_ecc_stat FROM TABLE @lt_stat.
 
       IF sy-subrc <> 0.
         ROLLBACK WORK.

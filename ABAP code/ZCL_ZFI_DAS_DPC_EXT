@@ -135,7 +135,7 @@ CLASS zcl_zfi_das_dpc_ext DEFINITION
       RAISING
         /iwbep/cx_mgw_tech_exception.
 
-    METHODS update_po_status
+    METHODS mark_as_reviewed
       IMPORTING
         !io_data_provider TYPE REF TO /iwbep/if_mgw_entry_provider
       EXPORTING
@@ -158,7 +158,7 @@ CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
 
       WHEN mc_status_entity_set.
 
-        update_po_status( EXPORTING io_data_provider = io_data_provider
+        mark_as_reviewed( EXPORTING io_data_provider = io_data_provider
                           IMPORTING er_data = er_deep_entity ).
 
       WHEN OTHERS.
@@ -210,7 +210,7 @@ CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD update_po_status.
+  METHOD mark_as_reviewed.
 
     DATA ls_request TYPE ts_status_request.
 
@@ -218,10 +218,9 @@ CLASS zcl_zfi_das_dpc_ext IMPLEMENTATION.
 
     TRY.
 
-        DATA(ls_result) = get_dashboard( )->update_po_status( ls_request-statuspo ).
+        DATA(ls_result) = get_dashboard( )->mark_as_reviewed( ls_request-statuspo ).
 
-        ls_request-ex_code   = ls_result-code.
-        ls_request-ex_status = ls_result-status.
+        ls_request = CORRESPONDING #( BASE ( ls_request ) ls_result ).
 
         copy_data_to_ref(
           EXPORTING

@@ -12739,9 +12739,9 @@ CLASS ltc_po_status IMPLEMENTATION.
         accrualmethod = `WTD` reviwed_by = `reviewer@example.com`
         markasreviewed = abap_true po_closure = `true` ) ).
 
-    DATA(ls_result) = mo_dashboard->update_po_status( lt_items ).
+    DATA(ls_result) = mo_dashboard->mark_as_reviewed( lt_items ).
 
-    cl_abap_unit_assert=>assert_equals( act = ls_result-code exp = 1 ).
+    cl_abap_unit_assert=>assert_equals( act = ls_result-ex_code exp = 1 ).
 
     SELECT ponumber, lineitem, accrualmethod, straightlinemthd, amount_accured,
            reviewed_by, po_closure, changed_on
@@ -12772,7 +12772,7 @@ CLASS ltc_po_status IMPLEMENTATION.
         accrualmethod = `WTD` reviwed_by = `other@example.com`
         markasreviewed = abap_true po_closure = `false` ) ).
 
-    mo_dashboard->update_po_status( lt_update ).
+    mo_dashboard->mark_as_reviewed( lt_update ).
 
     SELECT SINGLE accrualmethod, straightlinemthd, amount_accured, reviewed_by
       FROM zfi_das_postatus

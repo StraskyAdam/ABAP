@@ -52,8 +52,8 @@ INTERFACE zif_fi_das_dashboard
          tt_status_item TYPE STANDARD TABLE OF ts_status_item WITH EMPTY KEY,
 
          BEGIN OF ts_status_result,
-           code   TYPE i,
-           status TYPE string,
+           ex_code   TYPE i,
+           ex_status TYPE string,
          END OF ts_status_result,
 
          BEGIN OF ts_orderby,
@@ -301,7 +301,7 @@ INTERFACE zif_fi_das_dashboard
       cx_sy_conversion_error
       cx_sy_codepage_converter_init.
 
-  METHODS update_po_status
+  METHODS mark_as_reviewed
     IMPORTING
       it_items           TYPE tt_status_item
     RETURNING

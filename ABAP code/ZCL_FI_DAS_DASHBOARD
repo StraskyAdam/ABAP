@@ -4791,7 +4791,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    INSERT zfi_das_ecc_stat FROM TABLE @lt_stat ACCEPTING DUPLICATE KEYS.
+    INSERT zfi_das_ecc_stat FROM TABLE @lt_stat.
 
     IF sy-subrc <> 0.
       ROLLBACK WORK.

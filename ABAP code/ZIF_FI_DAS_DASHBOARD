@@ -51,10 +51,10 @@ INTERFACE zif_fi_das_dashboard
 
          tt_review_item TYPE STANDARD TABLE OF ts_review_item WITH EMPTY KEY,
 
-         BEGIN OF ts_status_result,
+         BEGIN OF ts_review_result,
            ex_code   TYPE i,
            ex_status TYPE string,
-         END OF ts_status_result,
+         END OF ts_review_result,
 
          BEGIN OF ts_orderby,
            property   TYPE string,
@@ -305,7 +305,7 @@ INTERFACE zif_fi_das_dashboard
     IMPORTING
       it_items           TYPE tt_review_item
     RETURNING
-      VALUE(rs_result)   TYPE ts_status_result
+      VALUE(rs_result)   TYPE ts_review_result
     RAISING
       zcx_fi_das_error
       cx_sy_open_sql_db.

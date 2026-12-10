@@ -2258,7 +2258,6 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-*   Same user lookup as /user (case-insensitive e-mail match, as XSA ABAP_LOWER)
     DATA(lt_details) = VALUE tt_detail( ( poowner_email = l_email ) ).
 
     TRY.
@@ -2276,8 +2275,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
     ENDTRY.
 
-    READ TABLE lt_users ASSIGNING FIELD-SYMBOL(<fs_user>)
-      WITH TABLE KEY email = l_email.
+    READ TABLE lt_users ASSIGNING FIELD-SYMBOL(<fs_user>) WITH TABLE KEY email = l_email.
 
     IF sy-subrc = 0.
       r_decimal_format = <fs_user>-decimal_format.

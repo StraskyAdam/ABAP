@@ -4802,7 +4802,6 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       INTO CORRESPONDING FIELDS OF TABLE @lt_old.
 
     IF sy-subrc <> 0.
-*     No status rows yet: every line is new
       CLEAR lt_old.
     ENDIF.
 
@@ -4844,7 +4843,8 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   METHOD get_material_lines.
 
-*   Effective material lines log only Status and Eligible for Closure; lines missing in EKPO log all fields
+*   Effective material lines log only Status and Eligible for Closure
+*   Lines missing in EKPO log all fields
     DATA(l_use_replication) = get_use_replication( ).
 
     SELECT ebeln, ebelp, bukrs, pstyp, zstart_date
@@ -4858,7 +4858,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-*   Only material lines can stay material; service lines are skipped
+*   Only material lines can stay material, service lines are skipped
     LOOP AT lt_ekpo ASSIGNING FIELD-SYMBOL(<fs_ekpo>) WHERE pstyp = zif_fi_das_dashboard=>mc_pstype_material.
 
       IF get_effective_pstype( i_pstype          = <fs_ekpo>-pstyp
@@ -4875,19 +4875,20 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
   METHOD get_field_changes.
 
 *   Audited fields with their display names
-    DATA(lt_fields) = VALUE tt_audit_log( ponumber    = is_new-ponumber
-                                  lineitem    = is_new-lineitem
-                                  changedon   = i_timestamp
-                                  activeflag  = mc_audit_active
-                                  changedby   = is_new-reviewed_by
-                                  reviewed_by = is_new-reviewed_by
-                ( fname = mc_audit_status           oldvalue = is_old-status                  newvalue = is_new-status )
+    DATA(lt_fields) = VALUE tt_audit_log(
+        ponumber    = is_new-ponumber
+        lineitem    = is_new-lineitem
+        changedon   = i_timestamp
+        activeflag  = mc_audit_active
+        changedby   = is_new-reviewed_by
+        reviewed_by = is_new-reviewed_by
+                ( fname = mc_audit_status           oldvalue = is_old-status                     newvalue = is_new-status )
                 ( fname = mc_audit_amount_accrued   oldvalue = |{ is_old-amount_accured }|       newvalue = |{ is_new-amount_accured }| )
                 ( fname = mc_audit_services_amount  oldvalue = |{ is_old-totalworkcompltodate }| newvalue = |{ is_new-totalworkcompltodate }| )
-                ( fname = mc_audit_services_percent oldvalue = is_old-totalworkcomplpercent   newvalue = is_new-totalworkcomplpercent )
-                ( fname = mc_audit_straight_line    oldvalue = is_old-straightlinemthd        newvalue = is_new-straightlinemthd )
-                ( fname = mc_audit_accrual_method   oldvalue = is_old-accrualmethod           newvalue = is_new-accrualmethod )
-                ( fname = mc_audit_closure          oldvalue = is_old-po_closure              newvalue = is_new-po_closure ) ).
+                ( fname = mc_audit_services_percent oldvalue = is_old-totalworkcomplpercent      newvalue = is_new-totalworkcomplpercent )
+                ( fname = mc_audit_straight_line    oldvalue = is_old-straightlinemthd           newvalue = is_new-straightlinemthd )
+                ( fname = mc_audit_accrual_method   oldvalue = is_old-accrualmethod              newvalue = is_new-accrualmethod )
+                ( fname = mc_audit_closure          oldvalue = is_old-po_closure                 newvalue = is_new-po_closure ) ).
 
     LOOP AT lt_fields ASSIGNING FIELD-SYMBOL(<fs_field>).
 
@@ -4924,9 +4925,8 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
     lt_changed = it_changed.
 
-*   Range instead of FOR ALL ENTRIES: OLDVALUE/NEWVALUE are LOB columns
     lr_ponumber = VALUE #( FOR GROUPS l_ponumber OF ls_key IN it_keys GROUP BY ls_key-ponumber
-                           ( sign = 'I' option = 'EQ' low = l_ponumber ) ).
+                           ( sign = rsmds_c_sign-including option = rsmds_c_option-equal low = l_ponumber ) ).
 
     SELECT ponumber, lineitem, changedon, activeflag, fname, oldvalue, newvalue, changedby, reviewed_by
       FROM zfi_das_auditlog
@@ -4967,7 +4967,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     zcl_fi_das_utility=>get_current_utc( IMPORTING e_date = DATA(l_date)
                                                    e_time = DATA(l_time) ).
 
-    LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>) WHERE po_closure = mc_boolean_true 
+    LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>) WHERE po_closure = mc_boolean_true
                                                        GROUP BY <fs_item>-ponumber ASSIGNING FIELD-SYMBOL(<fs_ponumber>).
 
       lt_item  = VALUE #( FOR <fs_line> IN GROUP <fs_ponumber> ( po_item = <fs_line>-lineitem final_inv = abap_true ) ).

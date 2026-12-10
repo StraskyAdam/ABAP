@@ -4860,18 +4860,18 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
 *   Field order and names of the XSA trigger CREATE_AUDIT_ENTRY
     DATA(lt_fields) = VALUE tt_audit_log( ponumber    = is_new-ponumber
-                                lineitem    = is_new-lineitem
-                                changedon   = i_timestamp
-                                activeflag  = mc_audit_active
-                                changedby   = is_new-reviewed_by
-                                reviewed_by = is_new-reviewed_by
-              ( fname = mc_audit_status           oldvalue = is_old-status                  newvalue = is_new-status )
-              ( fname = mc_audit_amount_accrued   oldvalue = |{ is_old-amount_accured }|       newvalue = |{ is_new-amount_accured }| )
-              ( fname = mc_audit_services_amount  oldvalue = |{ is_old-totalworkcompltodate }| newvalue = |{ is_new-totalworkcompltodate }| )
-              ( fname = mc_audit_services_percent oldvalue = is_old-totalworkcomplpercent   newvalue = is_new-totalworkcomplpercent )
-              ( fname = mc_audit_straight_line    oldvalue = is_old-straightlinemthd        newvalue = is_new-straightlinemthd )
-              ( fname = mc_audit_accrual_method   oldvalue = is_old-accrualmethod           newvalue = is_new-accrualmethod )
-              ( fname = mc_audit_closure          oldvalue = is_old-po_closure              newvalue = is_new-po_closure ) ).
+                                  lineitem    = is_new-lineitem
+                                  changedon   = i_timestamp
+                                  activeflag  = mc_audit_active
+                                  changedby   = is_new-reviewed_by
+                                  reviewed_by = is_new-reviewed_by
+                ( fname = mc_audit_status           oldvalue = is_old-status                  newvalue = is_new-status )
+                ( fname = mc_audit_amount_accrued   oldvalue = |{ is_old-amount_accured }|       newvalue = |{ is_new-amount_accured }| )
+                ( fname = mc_audit_services_amount  oldvalue = |{ is_old-totalworkcompltodate }| newvalue = |{ is_new-totalworkcompltodate }| )
+                ( fname = mc_audit_services_percent oldvalue = is_old-totalworkcomplpercent   newvalue = is_new-totalworkcomplpercent )
+                ( fname = mc_audit_straight_line    oldvalue = is_old-straightlinemthd        newvalue = is_new-straightlinemthd )
+                ( fname = mc_audit_accrual_method   oldvalue = is_old-accrualmethod           newvalue = is_new-accrualmethod )
+                ( fname = mc_audit_closure          oldvalue = is_old-po_closure              newvalue = is_new-po_closure ) ).
 
     LOOP AT lt_fields ASSIGNING FIELD-SYMBOL(<fs_field>).
 

@@ -4783,7 +4783,8 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   METHOD zif_fi_das_dashboard~create_audit_entries.
 
-    DATA: lt_audit   TYPE tt_audit_log,
+    DATA: lt_old     TYPE zif_fi_das_dashboard=>tt_po_status,
+          lt_audit   TYPE tt_audit_log,
           lt_changed TYPE tt_audit_log.
 
     DATA(lt_keys) = get_unique_keys( CORRESPONDING #( it_new MAPPING itemno = lineitem ) ).
@@ -4792,12 +4793,13 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    SELECT *
+    SELECT ponumber, lineitem, status, amount_accured, totalworkcompltodate, totalworkcomplpercent,
+           straightlinemthd, accrualmethod, po_closure, reviewed_by
       FROM zfi_das_postatus
       FOR ALL ENTRIES IN @lt_keys
     WHERE ponumber = @lt_keys-ponumber AND
           lineitem = @lt_keys-itemno
-      INTO TABLE @DATA(lt_old).
+      INTO CORRESPONDING FIELDS OF TABLE @lt_old.
 
     IF sy-subrc <> 0.
 *     No status rows yet: every line is new
@@ -4913,6 +4915,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
 *   Previous active rows of the same user and field are set to 'O' (ACTIVEFLAG is a key field: delete + insert)
     DATA: lt_changed  TYPE SORTED TABLE OF zfi_das_auditlog WITH NON-UNIQUE KEY ponumber lineitem fname changedby,
+          lt_active   TYPE tt_audit_log,
           lr_ponumber TYPE RANGE OF zfi_das_auditlog-ponumber.
 
     IF it_changed IS INITIAL.
@@ -4925,11 +4928,11 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     lr_ponumber = VALUE #( FOR GROUPS l_ponumber OF ls_key IN it_keys GROUP BY ls_key-ponumber
                            ( sign = 'I' option = 'EQ' low = l_ponumber ) ).
 
-    SELECT *
+    SELECT ponumber, lineitem, changedon, activeflag, fname, oldvalue, newvalue, changedby, reviewed_by
       FROM zfi_das_auditlog
     WHERE ponumber   IN @lr_ponumber AND
           activeflag = @mc_audit_active
-      INTO TABLE @DATA(lt_active).
+      INTO CORRESPONDING FIELDS OF TABLE @lt_active.
 
     IF sy-subrc <> 0.
       RETURN.

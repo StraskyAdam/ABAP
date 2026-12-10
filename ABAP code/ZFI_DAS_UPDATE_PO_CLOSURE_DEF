@@ -82,14 +82,15 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
     DATA: lt_new       TYPE zif_fi_das_dashboard=>tt_po_status,
           lr_dashboard TYPE REF TO zif_fi_das_dashboard.
 
-    SELECT *
+    SELECT ponumber, lineitem, status, amount_accured, totalworkcompltodate, totalworkcomplpercent,
+           straightlinemthd, accrualmethod, po_closure, reviewed_by
       FROM zfi_das_postatus
      WHERE po_closure = @mc_closure_true
        AND NOT EXISTS ( SELECT ebeln
                           FROM zi_fi_das_ekpo( p_use_replication = @m_use_replication )
                          WHERE ebeln = zfi_das_postatus~ponumber AND
                                ebelp = zfi_das_postatus~lineitem )
-      INTO TABLE @lt_new.
+      INTO CORRESPONDING FIELDS OF TABLE @lt_new.
 
     IF sy-subrc <> 0.
       RETURN.

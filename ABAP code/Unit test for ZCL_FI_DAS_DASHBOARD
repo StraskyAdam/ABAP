@@ -11408,6 +11408,8 @@ CLASS ltc_user_role DEFINITION FINAL FOR TESTING
       FOR TESTING RAISING cx_static_check cx_dynamic_check.
     METHODS users_scoped_email
       FOR TESTING RAISING cx_static_check cx_dynamic_check.
+    METHODS decimal_format_like_user
+      FOR TESTING RAISING cx_static_check cx_dynamic_check.
 
     METHODS sql_literal
       IMPORTING
@@ -11822,6 +11824,54 @@ CLASS ltc_user_role IMPLEMENTATION.
         et_result = lt_result ).
 
     cl_abap_unit_assert=>assert_initial( lt_result ).
+
+  ENDMETHOD.
+
+  METHOD decimal_format_like_user.
+
+    mo_cut->zif_fi_das_dashboard~user_details(
+      EXPORTING
+        is_request = VALUE #( )
+      IMPORTING
+        et_result = DATA(lt_users) ).
+
+    cl_abap_unit_assert=>assert_not_initial( lt_users ).
+
+*   First user, first mixed-case ADR6 e-mail, first non-X format
+    DATA lt_cases LIKE lt_users.
+    APPEND lt_users[ 1 ] TO lt_cases.
+
+    LOOP AT lt_users ASSIGNING FIELD-SYMBOL(<fs_user>).
+      IF <fs_user>-emailaddr_sap <> <fs_user>-emailaddr.
+        APPEND <fs_user> TO lt_cases.
+        EXIT.
+      ENDIF.
+    ENDLOOP.
+
+    LOOP AT lt_users ASSIGNING <fs_user>
+      WHERE decimal_format <> 'X'.
+      APPEND <fs_user> TO lt_cases.
+      EXIT.
+    ENDLOOP.
+
+    DATA(l_use_replication) = zcl_fi_das_dashboard=>get_use_replication( ).
+
+    LOOP AT lt_cases ASSIGNING FIELD-SYMBOL(<fs_case>).
+
+      cl_abap_unit_assert=>assert_equals(
+        act = mo_cut->get_decimal_format( VALUE #(
+                parameter-email = <fs_case>-emailaddr
+                use_replication = l_use_replication ) )
+        exp = <fs_case>-decimal_format
+        msg = |{ <fs_case>-emailaddr_sap }| ).
+
+    ENDLOOP.
+
+    cl_abap_unit_assert=>assert_equals(
+      act = mo_cut->get_decimal_format( VALUE #(
+              parameter-email = mc_unknown_email
+              use_replication = l_use_replication ) )
+      exp = 'X' ).
 
   ENDMETHOD.
 

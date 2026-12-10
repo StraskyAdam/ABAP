@@ -12732,6 +12732,15 @@ CLASS ltc_po_status IMPLEMENTATION.
       act = l_exists
       msg = 'Test PO already exists; no changes were made' ).
 
+    SELECT SINGLE @abap_true
+      FROM zfi_das_auditlog
+      WHERE ponumber = @mc_ponumber
+      INTO @DATA(l_audit_exists).
+
+    cl_abap_unit_assert=>assert_initial(
+      act = l_audit_exists
+      msg = 'Audit entries for test PO already exist; no changes were made' ).
+
     mv_cleanup = abap_true.
 
     DATA(lt_items) = VALUE zif_fi_das_dashboard=>tt_review_item(

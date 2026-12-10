@@ -130,7 +130,7 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
 
     zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp) ).
 
-*   Eligible for Closure' true -> false
+*   Audit log: 'Eligible for Closure' true -> false
     lr_dashboard = NEW zcl_fi_das_dashboard( ).
     lr_dashboard->create_audit_entries(
       it_new      = VALUE #( FOR ls_new IN it_new ( VALUE #( BASE ls_new po_closure = mc_closure_false ) ) )

@@ -4909,11 +4909,13 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
   METHOD deactivate_previous.
 
 *   Previous active rows of the same user and field are set to 'O' (ACTIVEFLAG is a key field: delete + insert)
-    DATA lt_previous TYPE tt_audit_log.
+    DATA lt_changed TYPE SORTED TABLE OF zfi_das_auditlog WITH NON-UNIQUE KEY ponumber lineitem fname changedby.
 
     IF it_changed IS INITIAL.
       RETURN.
     ENDIF.
+
+    lt_changed = it_changed.
 
     SELECT *
       FROM zfi_das_auditlog
@@ -4927,29 +4929,22 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    LOOP AT lt_active ASSIGNING FIELD-SYMBOL(<fs_active>).
+    lt_active = FILTER #( lt_active IN lt_changed WHERE ponumber  = ponumber AND
+                                                        lineitem  = lineitem AND
+                                                        fname     = fname AND
+                                                        changedby = changedby ).
 
-      IF NOT line_exists( it_changed[ ponumber  = <fs_active>-ponumber
-                                      lineitem  = <fs_active>-lineitem
-                                      fname     = <fs_active>-fname
-                                      changedby = <fs_active>-changedby ] ).
-        CONTINUE.
-      ENDIF.
-
-      APPEND <fs_active> TO lt_previous.
-      APPEND VALUE #( BASE <fs_active> activeflag = mc_audit_inactive ) TO rt_inactive.
-
-    ENDLOOP.
-
-    IF lt_previous IS INITIAL.
+    IF lt_active IS INITIAL.
       RETURN.
     ENDIF.
 
-    DELETE zfi_das_auditlog FROM TABLE @lt_previous.
+    DELETE zfi_das_auditlog FROM TABLE @lt_active.
 
     IF sy-subrc <> 0.
       RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e030(zfi_das) WITH mc_table_auditlog.
     ENDIF.
+
+    rt_inactive = VALUE #( FOR ls_active IN lt_active ( VALUE #( BASE ls_active activeflag = mc_audit_inactive ) ) ).
 
   ENDMETHOD.
 

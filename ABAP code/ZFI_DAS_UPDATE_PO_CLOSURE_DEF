@@ -34,7 +34,9 @@ CLASS lcl_update_po_closure DEFINITION FINAL.
         RAISING
           zcx_fi_das_error,
 
-      update_closure,
+      update_closure
+        IMPORTING
+          it_new TYPE zif_fi_das_dashboard=>tt_po_status,
 
       summary
         IMPORTING
@@ -99,7 +101,7 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
 
     create_audit_entries( lt_new ).
 
-    update_closure( ).
+    update_closure( lt_new ).
 
   ENDMETHOD.
 
@@ -138,15 +140,18 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
 
   METHOD update_closure.
 
-    UPDATE zfi_das_postatus
-       SET po_closure = @mc_closure_false
-     WHERE po_closure = @mc_closure_true
-       AND NOT EXISTS ( SELECT ebeln
-                          FROM zi_fi_das_ekpo( p_use_replication = @m_use_replication )
-                         WHERE ebeln = zfi_das_postatus~ponumber AND
-                               ebelp = zfi_das_postatus~lineitem ).
+*   Only the selected candidates are released
+    LOOP AT it_new ASSIGNING FIELD-SYMBOL(<fs_new>).
 
-    m_released = sy-dbcnt.
+      UPDATE zfi_das_postatus
+         SET po_closure = @mc_closure_false
+       WHERE ponumber   = @<fs_new>-ponumber AND
+             lineitem   = @<fs_new>-lineitem AND
+             po_closure = @mc_closure_true.
+
+      m_released = m_released + sy-dbcnt.
+
+    ENDLOOP.
 
   ENDMETHOD.
 

@@ -313,7 +313,7 @@ INTERFACE zif_fi_das_dashboard
 
 * Replicates the XSA trigger CREATE_AUDIT_ENTRY (procedure handleAuditEntry)
 * on ZT_EDGE_SERVICEPO_STATUS; call before ZFI_DAS_POSTATUS is written
-  METHODS write_status_audit
+  METHODS create_audit_entries
     IMPORTING
       it_new      TYPE tt_po_status
       i_timestamp TYPE timestampl

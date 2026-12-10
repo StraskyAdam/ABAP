@@ -11,7 +11,7 @@
 " - ltc_dash_pure_branches: currency, mapping, context, validation/status
 " - ltc_audit: audit reads on Open SQL doubles, mapping and paging (SHORT)
 " - ltc_fi_das_notify: PO owner notification helpers and 24 hour audit window (SHORT)
-" - ltc_po_status: Mark as Reviewed upsert into ZFI_DAS_POSTATUS on a synthetic PO (SHORT)
+" - ltc_po_status: Mark as Reviewed upsert into ZFI_DAS_POSTATUS and ZFI_DAS_AUDITLOG on a synthetic PO (SHORT)
 " SHORT tests use in-memory values; MEDIUM/LONG tests call runtime services.
 
 CLASS ltc_fi_das_gateway_parity DEFINITION DEFERRED.
@@ -12687,6 +12687,7 @@ CLASS ltc_po_status DEFINITION FINAL FOR TESTING
     METHODS teardown.
 
     METHODS upsert_replaces_row FOR TESTING RAISING cx_static_check.
+    METHODS creates_audit_entries FOR TESTING RAISING cx_static_check.
 
 ENDCLASS.
 
@@ -12710,6 +12711,9 @@ CLASS ltc_po_status IMPLEMENTATION.
       DELETE FROM zfi_das_ecc_stat
         WHERE ponumber = @mc_ponumber.
 
+      DELETE FROM zfi_das_auditlog
+        WHERE ponumber = @mc_ponumber.
+
       COMMIT WORK AND WAIT.
 
     ENDIF.
@@ -12727,6 +12731,15 @@ CLASS ltc_po_status IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial(
       act = l_exists
       msg = 'Test PO already exists; no changes were made' ).
+
+    SELECT SINGLE @abap_true
+      FROM zfi_das_auditlog
+      WHERE ponumber = @mc_ponumber
+      INTO @DATA(l_audit_exists).
+
+    cl_abap_unit_assert=>assert_initial(
+      act = l_audit_exists
+      msg = 'Audit entries for test PO already exist; no changes were made' ).
 
     mv_cleanup = abap_true.
 
@@ -12783,6 +12796,91 @@ CLASS ltc_po_status IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( ls_updated-straightlinemthd ).
     cl_abap_unit_assert=>assert_initial( ls_updated-amount_accured ).
     cl_abap_unit_assert=>assert_equals( act = ls_updated-reviewed_by exp = `other@example.com` ).
+
+  ENDMETHOD.
+
+  METHOD creates_audit_entries.
+
+    SELECT SINGLE @abap_true
+      FROM zfi_das_postatus
+      WHERE ponumber = @mc_ponumber
+      INTO @DATA(l_exists).
+
+    cl_abap_unit_assert=>assert_initial(
+      act = l_exists
+      msg = 'Test PO already exists; no changes were made' ).
+
+    SELECT SINGLE @abap_true
+      FROM zfi_das_auditlog
+      WHERE ponumber = @mc_ponumber
+      INTO @DATA(l_audit_exists).
+
+    cl_abap_unit_assert=>assert_initial(
+      act = l_audit_exists
+      msg = 'Audit entries for test PO already exist; no changes were made' ).
+
+    mv_cleanup = abap_true.
+
+*   Test PO is not in EKPO, so every field is logged
+    mo_dashboard->mark_as_reviewed( VALUE #(
+      ( ponumber = mc_ponumber lineitem = '00010' status = `Reviewed`
+        accrualmethod = `STL` straightlinemthd = abap_true
+        amount_accured = '100.50' reviwed_by = `reviewer@example.com`
+        markasreviewed = abap_true po_closure = `false` ) ) ).
+
+    SELECT fname, oldvalue, newvalue, activeflag, changedby, reviewed_by
+      FROM zfi_das_auditlog
+      WHERE ponumber = @mc_ponumber
+      INTO TABLE @DATA(lt_insert).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_insert ) exp = 7 ).
+    cl_abap_unit_assert=>assert_equals( act = lt_insert[ fname = `Status` ]-oldvalue exp = `Pending` ).
+    cl_abap_unit_assert=>assert_equals( act = lt_insert[ fname = `Status` ]-newvalue exp = `Reviewed` ).
+    cl_abap_unit_assert=>assert_initial( lt_insert[ fname = `Amount to be Accrued` ]-oldvalue ).
+    cl_abap_unit_assert=>assert_equals( act = lt_insert[ fname = `Amount to be Accrued` ]-newvalue exp = `100.50` ).
+    cl_abap_unit_assert=>assert_equals( act = lt_insert[ fname = `Services Completed Amount` ]-newvalue exp = `0.00` ).
+    cl_abap_unit_assert=>assert_initial( lt_insert[ fname = `% of Services Completed` ]-newvalue ).
+    cl_abap_unit_assert=>assert_equals( act = lt_insert[ fname = `Straight Line Method` ]-newvalue exp = `X` ).
+    cl_abap_unit_assert=>assert_equals( act = lt_insert[ fname = `Accrual Method` ]-newvalue exp = `STL` ).
+    cl_abap_unit_assert=>assert_equals( act = lt_insert[ fname = `Eligible for Closure` ]-newvalue exp = `false` ).
+    cl_abap_unit_assert=>assert_equals( act = lt_insert[ 1 ]-activeflag exp = 'X' ).
+    cl_abap_unit_assert=>assert_equals( act = lt_insert[ 1 ]-changedby exp = `reviewer@example.com` ).
+    cl_abap_unit_assert=>assert_equals( act = lt_insert[ 1 ]-reviewed_by exp = `reviewer@example.com` ).
+
+*   Update logs only changed fields and deactivates the previous rows of the same user
+    mo_dashboard->mark_as_reviewed( VALUE #(
+      ( ponumber = mc_ponumber lineitem = '00010' status = `Reviewed`
+        accrualmethod = `WTD` reviwed_by = `reviewer@example.com`
+        markasreviewed = abap_true po_closure = `true` ) ) ).
+
+    SELECT fname, oldvalue, newvalue, activeflag
+      FROM zfi_das_auditlog
+      WHERE ponumber = @mc_ponumber
+      INTO TABLE @DATA(lt_update).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_update ) exp = 11 ).
+
+    DATA(lt_new) = VALUE string_table( FOR ls_row IN lt_update
+                                       WHERE ( activeflag = 'X' AND oldvalue IS NOT INITIAL AND fname <> `Status` )
+                                       ( |{ ls_row-fname }:{ ls_row-oldvalue }>{ ls_row-newvalue }| ) ).
+    SORT lt_new.
+
+    cl_abap_unit_assert=>assert_equals(
+      act = lt_new
+      exp = VALUE string_table( ( `Accrual Method:STL>WTD` )
+                                ( `Amount to be Accrued:100.50>0.00` )
+                                ( `Eligible for Closure:false>true` )
+                                ( `Straight Line Method:X>` ) ) ).
+
+    DATA(lt_inactive) = VALUE string_table( FOR ls_row IN lt_update WHERE ( activeflag = 'O' ) ( ls_row-fname ) ).
+    SORT lt_inactive.
+
+    cl_abap_unit_assert=>assert_equals(
+      act = lt_inactive
+      exp = VALUE string_table( ( `Accrual Method` )
+                                ( `Amount to be Accrued` )
+                                ( `Eligible for Closure` )
+                                ( `Straight Line Method` ) ) ).
 
   ENDMETHOD.
 

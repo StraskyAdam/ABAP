@@ -20,7 +20,23 @@ CLASS lcl_update_po_closure DEFINITION FINAL.
       m_use_replication TYPE abap_bool.
 
     METHODS:
-      release_closure,
+      release_closure
+        RAISING
+          zcx_fi_das_error,
+
+      get_closure_candidates
+        RETURNING
+          VALUE(rt_new) TYPE zif_fi_das_dashboard=>tt_po_status,
+
+      create_audit_entries
+        IMPORTING
+          it_new TYPE zif_fi_das_dashboard=>tt_po_status
+        RAISING
+          zcx_fi_das_error,
+
+      update_closure
+        IMPORTING
+          it_new TYPE zif_fi_das_dashboard=>tt_po_status,
 
       summary
         IMPORTING
@@ -77,15 +93,64 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
 
   METHOD release_closure.
 
-    UPDATE zfi_das_postatus
-       SET po_closure = @mc_closure_false
+    DATA(lt_new) = get_closure_candidates( ).
+
+    IF lt_new IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    create_audit_entries( lt_new ).
+
+    update_closure( lt_new ).
+
+  ENDMETHOD.
+
+  METHOD get_closure_candidates.
+
+*   Lines eligible for closure that are no longer open in EKPO
+    SELECT ponumber, lineitem, status, amount_accured, totalworkcompltodate, totalworkcomplpercent,
+           straightlinemthd, accrualmethod, po_closure, reviewed_by
+      FROM zfi_das_postatus
      WHERE po_closure = @mc_closure_true
        AND NOT EXISTS ( SELECT ebeln
                           FROM zi_fi_das_ekpo( p_use_replication = @m_use_replication )
                          WHERE ebeln = zfi_das_postatus~ponumber AND
-                               ebelp = zfi_das_postatus~lineitem ).
+                               ebelp = zfi_das_postatus~lineitem )
+      INTO CORRESPONDING FIELDS OF TABLE @rt_new.
 
-    m_released = sy-dbcnt.
+    IF sy-subrc <> 0.
+      CLEAR rt_new.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD create_audit_entries.
+
+    DATA lr_dashboard TYPE REF TO zif_fi_das_dashboard.
+
+    zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp) ).
+
+*   Audit log: 'Eligible for Closure' true -> false
+    lr_dashboard = NEW zcl_fi_das_dashboard( ).
+    lr_dashboard->create_audit_entries(
+      it_new      = VALUE #( FOR ls_new IN it_new ( VALUE #( BASE ls_new po_closure = mc_closure_false ) ) )
+      i_timestamp = l_timestamp ).
+
+  ENDMETHOD.
+
+  METHOD update_closure.
+
+    LOOP AT it_new ASSIGNING FIELD-SYMBOL(<fs_new>).
+
+      UPDATE zfi_das_postatus
+         SET po_closure = @mc_closure_false
+       WHERE ponumber   = @<fs_new>-ponumber AND
+             lineitem   = @<fs_new>-lineitem AND
+             po_closure = @mc_closure_true.
+
+      m_released = m_released + sy-dbcnt.
+
+    ENDLOOP.
 
   ENDMETHOD.
 

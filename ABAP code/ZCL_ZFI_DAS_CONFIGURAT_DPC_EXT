@@ -347,6 +347,13 @@ ENDMETHOD.
 
     et_entityset = CORRESPONDING #( zcl_fi_das_config_util=>get_userroles( ) ).
 
+    IF io_tech_request_context->has_inlinecount( ) = abap_true.
+      es_response_context-inlinecount = lines( et_entityset ).
+    ENDIF.
+
+    /iwbep/cl_mgw_data_util=>paging( EXPORTING is_paging = is_paging
+                                     CHANGING  ct_data   = et_entityset ).
+
   ENDMETHOD.
 
 

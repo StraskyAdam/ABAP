@@ -11838,8 +11838,8 @@ CLASS ltc_user_role IMPLEMENTATION.
     cl_abap_unit_assert=>assert_not_initial( lt_users ).
 
 *   First user, first mixed-case ADR6 e-mail, first non-X format
-    DATA(lt_cases) = VALUE zif_fi_das_dashboard=>tt_zfi_das_user_details(
-      ( lt_users[ 1 ] ) ).
+    DATA lt_cases LIKE lt_users.
+    APPEND lt_users[ 1 ] TO lt_cases.
 
     LOOP AT lt_users ASSIGNING FIELD-SYMBOL(<fs_user>).
       IF <fs_user>-emailaddr_sap <> <fs_user>-emailaddr.

@@ -4860,7 +4860,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     LOOP AT lt_ekpo ASSIGNING FIELD-SYMBOL(<fs_ekpo>) WHERE pstyp = zif_fi_das_dashboard=>mc_pstype_material.
 
       IF get_effective_pstype( i_pstype          = <fs_ekpo>-pstyp
-                               i_work_start_date = CONV d( <fs_ekpo>-zstart_date )
+                               i_work_start_date = <fs_ekpo>-zstart_date
                                i_company_code    = <fs_ekpo>-bukrs ) = zif_fi_das_dashboard=>mc_pstype_material.
         INSERT VALUE #( ponumber = <fs_ekpo>-ebeln
                         itemno   = <fs_ekpo>-ebelp ) INTO TABLE rt_material.
@@ -4912,7 +4912,8 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
   METHOD deactivate_previous.
 
 *   Previous active rows of the same user and field are set to 'O' (ACTIVEFLAG is a key field: delete + insert)
-    DATA lt_changed TYPE SORTED TABLE OF zfi_das_auditlog WITH NON-UNIQUE KEY ponumber lineitem fname changedby.
+    DATA: lt_changed  TYPE SORTED TABLE OF zfi_das_auditlog WITH NON-UNIQUE KEY ponumber lineitem fname changedby,
+          lr_ponumber TYPE RANGE OF zfi_das_auditlog-ponumber.
 
     IF it_changed IS INITIAL.
       RETURN.
@@ -4920,11 +4921,13 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
     lt_changed = it_changed.
 
+*   Range instead of FOR ALL ENTRIES: OLDVALUE/NEWVALUE are LOB columns
+    lr_ponumber = VALUE #( FOR GROUPS l_ponumber OF ls_key IN it_keys GROUP BY ls_key-ponumber
+                           ( sign = 'I' option = 'EQ' low = l_ponumber ) ).
+
     SELECT *
       FROM zfi_das_auditlog
-      FOR ALL ENTRIES IN @it_keys
-    WHERE ponumber   = @it_keys-ponumber AND
-          lineitem   = @it_keys-itemno AND
+    WHERE ponumber   IN @lr_ponumber AND
           activeflag = @mc_audit_active
       INTO TABLE @DATA(lt_active).
 

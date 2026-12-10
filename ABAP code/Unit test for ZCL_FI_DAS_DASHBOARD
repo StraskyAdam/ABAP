@@ -12863,7 +12863,7 @@ CLASS ltc_po_status IMPLEMENTATION.
                                 ( `Eligible for Closure:false>true` )
                                 ( `Straight Line Method:X>` ) ) ).
 
-    DATA(lt_inactive) = VALUE string_table( FOR ls_row IN lt_update WHERE ( activeflag = 'O' ) ( CONV #( ls_row-fname ) ) ).
+    DATA(lt_inactive) = VALUE string_table( FOR ls_row IN lt_update WHERE ( activeflag = 'O' ) ( ls_row-fname ) ).
     SORT lt_inactive.
 
     cl_abap_unit_assert=>assert_equals(

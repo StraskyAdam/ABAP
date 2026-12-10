@@ -4812,11 +4812,13 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
                      lineitem = <fs_new>-lineitem ] TO FIELD-SYMBOL(<fs_old>).
       DATA(l_exists) = xsdbool( sy-subrc = 0 ).
 
+      DATA(l_material) = xsdbool( line_exists( lt_material[ ponumber = <fs_new>-ponumber
+                                                            itemno   = <fs_new>-lineitem ] ) ).
+
       DATA(lt_fields) = get_field_changes( is_old      = COND #( WHEN l_exists = abap_true THEN <fs_old> )
                                            is_new      = <fs_new>
                                            i_exists    = l_exists
-                                           i_material  = xsdbool( line_exists( lt_material[ ponumber = <fs_new>-ponumber
-                                                                                            itemno   = <fs_new>-lineitem ] ) )
+                                           i_material  = l_material
                                            i_timestamp = i_timestamp ).
 
       APPEND LINES OF lt_fields TO lt_audit.
@@ -4854,7 +4856,8 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    LOOP AT lt_ekpo ASSIGNING FIELD-SYMBOL(<fs_ekpo>).
+*   Only material lines can stay material; service lines are skipped
+    LOOP AT lt_ekpo ASSIGNING FIELD-SYMBOL(<fs_ekpo>) WHERE pstyp = zif_fi_das_dashboard=>mc_pstype_material.
 
       IF get_effective_pstype( i_pstype          = <fs_ekpo>-pstyp
                                i_work_start_date = CONV d( <fs_ekpo>-zstart_date )

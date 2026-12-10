@@ -4799,17 +4799,17 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
     DATA(lt_material) = get_material_lines( lt_keys ).
 
-    LOOP AT it_new INTO DATA(ls_new).
+    LOOP AT it_new ASSIGNING FIELD-SYMBOL(<fs_new>).
 
-      READ TABLE lt_old INTO DATA(ls_old) WITH KEY ponumber = ls_new-ponumber
-                                                   lineitem = ls_new-lineitem.
+      ASSIGN lt_old[ ponumber = <fs_new>-ponumber
+                     lineitem = <fs_new>-lineitem ] TO FIELD-SYMBOL(<fs_old>).
       DATA(l_exists) = xsdbool( sy-subrc = 0 ).
 
-      DATA(lt_fields) = get_field_changes( is_old      = ls_old
-                                           is_new      = ls_new
+      DATA(lt_fields) = get_field_changes( is_old      = COND #( WHEN l_exists = abap_true THEN <fs_old> )
+                                           is_new      = <fs_new>
                                            i_exists    = l_exists
-                                           i_material  = xsdbool( line_exists( lt_material[ ponumber = ls_new-ponumber
-                                                                                            itemno   = ls_new-lineitem ] ) )
+                                           i_material  = xsdbool( line_exists( lt_material[ ponumber = <fs_new>-ponumber
+                                                                                            itemno   = <fs_new>-lineitem ] ) )
                                            i_timestamp = i_timestamp ).
 
       APPEND LINES OF lt_fields TO lt_audit.
@@ -4843,13 +4843,13 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
           ebelp = @it_keys-itemno
       INTO TABLE @DATA(lt_ekpo).
 
-    LOOP AT lt_ekpo INTO DATA(ls_ekpo).
+    LOOP AT lt_ekpo ASSIGNING FIELD-SYMBOL(<fs_ekpo>).
 
-      IF get_effective_pstype( i_pstype          = ls_ekpo-pstyp
-                               i_work_start_date = CONV d( ls_ekpo-zstart_date )
-                               i_company_code    = ls_ekpo-bukrs ) = zif_fi_das_dashboard=>mc_pstype_material.
-        INSERT VALUE #( ponumber = ls_ekpo-ebeln
-                        itemno   = ls_ekpo-ebelp ) INTO TABLE rt_material.
+      IF get_effective_pstype( i_pstype          = <fs_ekpo>-pstyp
+                               i_work_start_date = CONV d( <fs_ekpo>-zstart_date )
+                               i_company_code    = <fs_ekpo>-bukrs ) = zif_fi_das_dashboard=>mc_pstype_material.
+        INSERT VALUE #( ponumber = <fs_ekpo>-ebeln
+                        itemno   = <fs_ekpo>-ebelp ) INTO TABLE rt_material.
       ENDIF.
 
     ENDLOOP.
@@ -4859,7 +4859,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
   METHOD get_field_changes.
 
 *   Field order and names of the XSA trigger CREATE_AUDIT_ENTRY
-    LOOP AT VALUE tt_audit_log( ponumber    = is_new-ponumber
+    DATA(lt_fields) = VALUE tt_audit_log( ponumber    = is_new-ponumber
                                 lineitem    = is_new-lineitem
                                 changedon   = i_timestamp
                                 activeflag  = mc_audit_active
@@ -4871,24 +4871,25 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
               ( fname = mc_audit_services_percent oldvalue = is_old-totalworkcomplpercent   newvalue = is_new-totalworkcomplpercent )
               ( fname = mc_audit_straight_line    oldvalue = is_old-straightlinemthd        newvalue = is_new-straightlinemthd )
               ( fname = mc_audit_accrual_method   oldvalue = is_old-accrualmethod           newvalue = is_new-accrualmethod )
-              ( fname = mc_audit_closure          oldvalue = is_old-po_closure              newvalue = is_new-po_closure ) )
-         INTO DATA(ls_audit).
+              ( fname = mc_audit_closure          oldvalue = is_old-po_closure              newvalue = is_new-po_closure ) ).
+
+    LOOP AT lt_fields ASSIGNING FIELD-SYMBOL(<fs_field>).
 
 *     Inserted rows have no old values (NULL in HANA -> '')
       IF i_exists = abap_false.
-        CLEAR ls_audit-oldvalue.
+        CLEAR <fs_field>-oldvalue.
       ENDIF.
 
-      IF ls_audit-fname = mc_audit_status AND ls_audit-oldvalue IS INITIAL.
-        ls_audit-oldvalue = mc_status_pending.
+      IF <fs_field>-fname = mc_audit_status AND <fs_field>-oldvalue IS INITIAL.
+        <fs_field>-oldvalue = mc_status_pending.
       ENDIF.
 
-      IF ( i_material = abap_true AND ls_audit-fname <> mc_audit_status AND ls_audit-fname <> mc_audit_closure ) OR
-         ( i_exists = abap_true AND ls_audit-oldvalue = ls_audit-newvalue ).
+      IF ( i_material = abap_true AND <fs_field>-fname <> mc_audit_status AND <fs_field>-fname <> mc_audit_closure ) OR
+         ( i_exists = abap_true AND <fs_field>-oldvalue = <fs_field>-newvalue ).
         CONTINUE.
       ENDIF.
 
-      APPEND ls_audit TO rt_audit.
+      APPEND <fs_field> TO rt_audit.
 
     ENDLOOP.
 

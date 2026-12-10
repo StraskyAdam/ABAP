@@ -12687,7 +12687,7 @@ CLASS ltc_po_status DEFINITION FINAL FOR TESTING
     METHODS teardown.
 
     METHODS upsert_replaces_row FOR TESTING RAISING cx_static_check.
-    METHODS audit_log_like_trigger FOR TESTING RAISING cx_static_check.
+    METHODS creates_audit_entries FOR TESTING RAISING cx_static_check.
 
 ENDCLASS.
 
@@ -12790,7 +12790,7 @@ CLASS ltc_po_status IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD audit_log_like_trigger.
+  METHOD creates_audit_entries.
 
     SELECT SINGLE @abap_true
       FROM zfi_das_postatus
@@ -12803,7 +12803,7 @@ CLASS ltc_po_status IMPLEMENTATION.
 
     mv_cleanup = abap_true.
 
-*   Test PO is not in EKPO, so every field is logged (handleAuditEntry)
+*   Test PO is not in EKPO, so every field is logged
     mo_dashboard->mark_as_reviewed( VALUE #(
       ( ponumber = mc_ponumber lineitem = '00010' status = `Reviewed`
         accrualmethod = `STL` straightlinemthd = abap_true

@@ -1216,7 +1216,9 @@ CLASS zcl_fi_das_dashboard DEFINITION
         it_keys            TYPE tt_unique_key
         it_changed         TYPE tt_audit_log
       RETURNING
-        VALUE(rt_inactive) TYPE tt_audit_log.
+        VALUE(rt_inactive) TYPE tt_audit_log
+      RAISING
+        zcx_fi_das_error.
 
     DATA: mt_exchrt TYPE HASHED TABLE OF zfi_das_exchrt WITH UNIQUE KEY source_curr target_curr,
           ms_export TYPE ts_email_export.
@@ -4797,6 +4799,11 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
           lineitem = @lt_keys-itemno
       INTO TABLE @DATA(lt_old).
 
+    IF sy-subrc <> 0.
+*     No status rows yet: every line is new
+      CLEAR lt_old.
+    ENDIF.
+
     DATA(lt_material) = get_material_lines( lt_keys ).
 
     LOOP AT it_new ASSIGNING FIELD-SYMBOL(<fs_new>).
@@ -4833,7 +4840,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   METHOD get_material_lines.
 
-*   Effective material lines log only Status and Eligible for Closure; lines missing in EKPO log all
+*   Effective material lines log only Status and Eligible for Closure; lines missing in EKPO log all fields
     DATA(l_use_replication) = get_use_replication( ).
 
     SELECT ebeln, ebelp, bukrs, pstyp, zstart_date
@@ -4842,6 +4849,10 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     WHERE ebeln = @it_keys-ponumber AND
           ebelp = @it_keys-itemno
       INTO TABLE @DATA(lt_ekpo).
+
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
 
     LOOP AT lt_ekpo ASSIGNING FIELD-SYMBOL(<fs_ekpo>).
 
@@ -4858,7 +4869,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   METHOD get_field_changes.
 
-*   Field order and names of the XSA trigger CREATE_AUDIT_ENTRY
+*   Audited fields with their display names
     DATA(lt_fields) = VALUE tt_audit_log( ponumber    = is_new-ponumber
                                   lineitem    = is_new-lineitem
                                   changedon   = i_timestamp
@@ -4875,7 +4886,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
     LOOP AT lt_fields ASSIGNING FIELD-SYMBOL(<fs_field>).
 
-*     Inserted rows have no old values (NULL in HANA -> '')
+*     New status rows have no old values
       IF i_exists = abap_false.
         CLEAR <fs_field>-oldvalue.
       ENDIF.
@@ -4897,14 +4908,12 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   METHOD deactivate_previous.
 
-*   Previous active rows of the same user are set to 'O' (ACTIVEFLAG is a key field: delete + insert)
-    DATA lt_changed TYPE SORTED TABLE OF zfi_das_auditlog WITH NON-UNIQUE KEY ponumber lineitem fname changedby.
+*   Previous active rows of the same user and field are set to 'O' (ACTIVEFLAG is a key field: delete + insert)
+    DATA lt_previous TYPE tt_audit_log.
 
     IF it_changed IS INITIAL.
       RETURN.
     ENDIF.
-
-    lt_changed = it_changed.
 
     SELECT *
       FROM zfi_das_auditlog
@@ -4914,14 +4923,33 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
           activeflag = @mc_audit_active
       INTO TABLE @DATA(lt_active).
 
-    lt_active = FILTER #( lt_active IN lt_changed WHERE ponumber  = ponumber AND
-                                                        lineitem  = lineitem AND
-                                                        fname     = fname AND
-                                                        changedby = changedby ).
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
 
-    DELETE zfi_das_auditlog FROM TABLE @lt_active.
+    LOOP AT lt_active ASSIGNING FIELD-SYMBOL(<fs_active>).
 
-    rt_inactive = VALUE #( FOR ls_active IN lt_active ( VALUE #( BASE ls_active activeflag = mc_audit_inactive ) ) ).
+      IF NOT line_exists( it_changed[ ponumber  = <fs_active>-ponumber
+                                      lineitem  = <fs_active>-lineitem
+                                      fname     = <fs_active>-fname
+                                      changedby = <fs_active>-changedby ] ).
+        CONTINUE.
+      ENDIF.
+
+      APPEND <fs_active> TO lt_previous.
+      APPEND VALUE #( BASE <fs_active> activeflag = mc_audit_inactive ) TO rt_inactive.
+
+    ENDLOOP.
+
+    IF lt_previous IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    DELETE zfi_das_auditlog FROM TABLE @lt_previous.
+
+    IF sy-subrc <> 0.
+      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e030(zfi_das) WITH mc_table_auditlog.
+    ENDIF.
 
   ENDMETHOD.
 

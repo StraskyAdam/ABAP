@@ -97,7 +97,7 @@ CLASS lcl_update_po_closure IMPLEMENTATION.
 
     zcl_fi_das_utility=>get_current_utc( IMPORTING e_timestamp = DATA(l_timestamp) ).
 
-*   XSA trigger CREATE_AUDIT_ENTRY logs 'Eligible for Closure' true -> false
+*   Audit log: 'Eligible for Closure' true -> false
     lr_dashboard = NEW zcl_fi_das_dashboard( ).
     lr_dashboard->create_audit_entries( it_new      = lt_new
                                         i_timestamp = l_timestamp ).

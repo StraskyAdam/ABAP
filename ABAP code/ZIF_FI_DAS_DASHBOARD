@@ -51,6 +51,8 @@ INTERFACE zif_fi_das_dashboard
 
          tt_review_item TYPE STANDARD TABLE OF ts_review_item WITH EMPTY KEY,
 
+         tt_po_status   TYPE STANDARD TABLE OF zfi_das_postatus WITH EMPTY KEY,
+
          BEGIN OF ts_review_result,
            ex_code   TYPE i,
            ex_status TYPE string,
@@ -306,6 +308,15 @@ INTERFACE zif_fi_das_dashboard
       it_items           TYPE tt_review_item
     RETURNING
       VALUE(rs_result)   TYPE ts_review_result
+    RAISING
+      zcx_fi_das_error.
+
+* Replicates the XSA trigger CREATE_AUDIT_ENTRY (procedure handleAuditEntry)
+* on ZT_EDGE_SERVICEPO_STATUS; call before ZFI_DAS_POSTATUS is written
+  METHODS write_status_audit
+    IMPORTING
+      it_new      TYPE tt_po_status
+      i_timestamp TYPE timestampl
     RAISING
       zcx_fi_das_error.
 

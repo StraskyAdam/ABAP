@@ -24,17 +24,6 @@ CLASS zcl_fi_das_dashboard DEFINITION
       RAISING
         zcx_fi_das_error.
 
-    TYPES tt_po_status_rows TYPE STANDARD TABLE OF zfi_das_postatus WITH EMPTY KEY.
-
-*   Replicates the XSA trigger CREATE_AUDIT_ENTRY (procedure handleAuditEntry)
-*   on ZT_EDGE_SERVICEPO_STATUS; call before ZFI_DAS_POSTATUS is written
-    METHODS write_status_audit
-      IMPORTING
-        it_new      TYPE tt_po_status_rows
-        i_timestamp TYPE timestampl
-      RAISING
-        zcx_fi_das_error.
-
   PRIVATE SECTION.
 
     TYPES:
@@ -427,8 +416,6 @@ CLASS zcl_fi_das_dashboard DEFINITION
       ts_string_range      TYPE LINE OF tt_string_range,
 
       tt_po_audit          TYPE STANDARD TABLE OF zfi_das_po_audit WITH EMPTY KEY,
-
-      tt_po_status         TYPE STANDARD TABLE OF zfi_das_postatus WITH EMPTY KEY,
 
       tt_ecc_stat          TYPE STANDARD TABLE OF zfi_das_ecc_stat WITH EMPTY KEY,
 
@@ -4734,7 +4721,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
                                                    e_date      = DATA(l_date)
                                                    e_time      = DATA(l_time) ).
 
-    DATA(lt_status) = CORRESPONDING tt_po_status( it_items MAPPING reviewed_by = reviwed_by ).
+    DATA(lt_status) = CORRESPONDING zif_fi_das_dashboard=>tt_po_status( it_items MAPPING reviewed_by = reviwed_by ).
 
     LOOP AT lt_status ASSIGNING FIELD-SYMBOL(<fs_status>).
       <fs_status>-changeddate = l_date.
@@ -4743,8 +4730,8 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     ENDLOOP.
 
     TRY.
-        write_status_audit( it_new      = lt_status
-                            i_timestamp = l_timestamp ).
+        zif_fi_das_dashboard~write_status_audit( it_new      = lt_status
+                                                 i_timestamp = l_timestamp ).
       CATCH zcx_fi_das_error INTO DATA(lx_audit_error).
         ROLLBACK WORK.
         RAISE EXCEPTION lx_audit_error.
@@ -4765,7 +4752,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD write_status_audit.
+  METHOD zif_fi_das_dashboard~write_status_audit.
 
     TYPES tt_audit TYPE STANDARD TABLE OF zfi_das_auditlog WITH EMPTY KEY.
 

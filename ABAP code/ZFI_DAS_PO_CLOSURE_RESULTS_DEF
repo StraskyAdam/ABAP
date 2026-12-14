@@ -207,12 +207,12 @@ CLASS lcl_po_closure_results IMPLEMENTATION.
 
       CLEAR: l_date, l_time.
 
-*     XSA formats the sent date/time in Europe/Berlin ("dd Mon yyyy", "h:mm:ss am")
+*     Stored UTC date/time as "dd Mon yyyy", "h:mm:ss am" (XSA shifts the time by Berlin LMT +0:53:28)
       IF <fs_result>-sentdate IS NOT INITIAL.
         CONVERT DATE <fs_result>-sentdate TIME <fs_result>-senttime
           INTO TIME STAMP l_utc TIME ZONE zcl_fi_das_utility=>mc_timezone_utc.
 
-        DATA(l_formatted) = zcl_fi_das_utility=>format_timestamp( zcl_fi_das_utility=>utc_to_cet_timestamp( CONV #( l_utc ) ) ).
+        DATA(l_formatted) = zcl_fi_das_utility=>format_timestamp( CONV #( l_utc ) ).
 
         SPLIT l_formatted AT mc_timestamp_sep INTO l_date l_time.
       ENDIF.
@@ -249,7 +249,7 @@ CLASS lcl_po_closure_results IMPLEMENTATION.
 
     DATA(lo_email) = NEW zcl_fi_das_email( ).
 
-*   No BOM: Excel ignores the "sep=" line when a BOM is present
+*   UTF-8 without BOM like XSA ($.net.Mail ignores Part.encoding)
     DATA(ls_attachment) = VALUE zif_fi_das_email=>ts_attachment(
                             name          = get_filename( )
                             document_type = zcl_fi_das_utility=>mc_csv
@@ -279,6 +279,8 @@ CLASS lcl_po_closure_results IMPLEMENTATION.
          SET flag = @mc_flag_reported
        WHERE ponumber = @<fs_result>-ponumber AND
              lineitem = @<fs_result>-lineitem AND
+             sentdate = @<fs_result>-sentdate AND
+             senttime = @<fs_result>-senttime AND
              flag     = @mc_flag_pending.
 
       m_reported = m_reported + sy-dbcnt.

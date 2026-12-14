@@ -14,7 +14,7 @@ CLASS lcl_po_closure_result DEFINITION FINAL.
       BEGIN OF ts_result,
         ponumber    TYPE zfi_das_ecc_stat-ponumber,
         lineitem    TYPE zfi_das_ecc_stat-lineitem,
-        epnumber    TYPE unsez,
+        epnumber    TYPE zfi_das_ecc_stat-epnumber,
         sentdate    TYPE zfi_das_ecc_stat-sentdate,
         senttime    TYPE zfi_das_ecc_stat-senttime,
         status      TYPE zfi_das_ecc_stat-status,
@@ -36,9 +36,8 @@ CLASS lcl_po_closure_result DEFINITION FINAL.
       mc_timestamp_sep   TYPE string VALUE `, `.
 
     DATA:
-      m_reported        TYPE int8,
-      m_sent            TYPE int8,
-      m_use_replication TYPE abap_bool.
+      m_reported TYPE int8,
+      m_sent     TYPE int8.
 
     METHODS:
       report_results
@@ -88,8 +87,6 @@ CLASS lcl_po_closure_result IMPLEMENTATION.
     TRY.
 
         zcl_fi_das_utility=>check_table_authority( mc_target ).
-
-        m_use_replication = zcl_fi_das_dashboard=>get_use_replication( ).
 
         report_results( ).
 
@@ -146,11 +143,9 @@ CLASS lcl_po_closure_result IMPLEMENTATION.
   METHOD get_results.
 
 *   ECC closure results not yet reported (FLAG = 'X' is set by the BAPI_PO_CHANGE closure)
-    SELECT stat~ponumber, stat~lineitem, ekko~unsez AS epnumber, stat~sentdate, stat~senttime,
+    SELECT stat~ponumber, stat~lineitem, stat~epnumber, stat~sentdate, stat~senttime,
            stat~status, postatus~reviewed_by
       FROM zfi_das_ecc_stat AS stat
-      LEFT OUTER JOIN zi_fi_das_ekko( p_use_replication = @m_use_replication ) AS ekko
-        ON ekko~ebeln = stat~ponumber
       LEFT OUTER JOIN zfi_das_postatus AS postatus
         ON postatus~ponumber = stat~ponumber AND
            postatus~lineitem = stat~lineitem

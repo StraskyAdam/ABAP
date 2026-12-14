@@ -4958,6 +4958,16 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
     LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>) WHERE po_closure = mc_boolean_true
                                                        GROUP BY <fs_item>-ponumber ASSIGNING FIELD-SYMBOL(<fs_ponumber>).
 
+*     EP number for the closure log, read from live EKKO like XSA updateServPOStatus
+      SELECT SINGLE unsez
+        FROM zi_fi_das_ekko( p_use_replication = @abap_false )
+       WHERE ebeln = @<fs_ponumber>
+        INTO @DATA(l_epnumber).
+
+      IF sy-subrc <> 0.
+        CLEAR l_epnumber.
+      ENDIF.
+
       lt_item  = VALUE #( FOR <fs_line> IN GROUP <fs_ponumber> ( po_item = <fs_line>-lineitem final_inv = abap_true ) ).
       lt_itemx = VALUE #( FOR <fs_line> IN GROUP <fs_ponumber> ( po_item = <fs_line>-lineitem final_inv = abap_true ) ).
       CLEAR lt_return.
@@ -4984,6 +4994,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       lt_stat = VALUE #( BASE lt_stat FOR <fs_line> IN GROUP <fs_ponumber>
                          ( ponumber = <fs_line>-ponumber
                            lineitem = <fs_line>-lineitem
+                           epnumber = l_epnumber
                            sentdate = l_date
                            senttime = l_time
                            flag     = abap_true

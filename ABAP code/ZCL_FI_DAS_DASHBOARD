@@ -182,6 +182,7 @@ CLASS zcl_fi_das_dashboard DEFINITION
       mc_table_ecc_stat           TYPE tabname VALUE 'ZFI_DAS_ECC_STAT',
       mc_close_success            TYPE zfi_das_ecc_stat-status VALUE 'Success',
       mc_close_fail               TYPE zfi_das_ecc_stat-status VALUE 'Fail',
+      mc_replication_off          TYPE abap_bool VALUE abap_false,
       mc_msg_type_error           TYPE bapiret2-type VALUE 'E',
       mc_msg_type_abort           TYPE bapiret2-type VALUE 'A'.
 
@@ -414,6 +415,11 @@ CLASS zcl_fi_das_dashboard DEFINITION
       tt_po_audit          TYPE STANDARD TABLE OF zfi_das_po_audit WITH EMPTY KEY,
 
       tt_ecc_stat          TYPE STANDARD TABLE OF zfi_das_ecc_stat WITH EMPTY KEY,
+
+      BEGIN OF ts_epnumber,
+        ebeln TYPE ebeln,
+        unsez TYPE unsez,
+      END OF ts_epnumber,
 
       tt_audit_log         TYPE STANDARD TABLE OF zfi_das_auditlog WITH EMPTY KEY,
 
@@ -4947,26 +4953,37 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   METHOD close_po.
 
-    DATA: lt_item   TYPE bapimepoitem_tp,
-          lt_itemx  TYPE bapimepoitemx_tp,
-          lt_return TYPE bapirettab,
-          lt_stat   TYPE tt_ecc_stat.
+    DATA: lt_item     TYPE bapimepoitem_tp,
+          lt_itemx    TYPE bapimepoitemx_tp,
+          lt_return   TYPE bapirettab,
+          lt_stat     TYPE tt_ecc_stat,
+          lt_epnumber TYPE HASHED TABLE OF ts_epnumber WITH UNIQUE KEY ebeln,
+          lr_ponumber TYPE RANGE OF ebeln.
 
     zcl_fi_das_utility=>get_current_utc( IMPORTING e_date = DATA(l_date)
                                                    e_time = DATA(l_time) ).
 
+    lr_ponumber = VALUE #( FOR GROUPS l_ponumber OF ls_item IN it_items WHERE ( po_closure = mc_boolean_true ) GROUP BY ls_item-ponumber
+                           ( sign = rsmds_c_sign-including option = rsmds_c_option-equal low = l_ponumber ) ).
+
+    IF lr_ponumber IS INITIAL.
+      RETURN.
+    ENDIF.
+
+*   EP number for the closure log from live EKKO (XSA updateServPOStatus)
+    SELECT ebeln, unsez
+      FROM zi_fi_das_ekko( p_use_replication = @mc_replication_off )
+    WHERE ebeln IN @lr_ponumber
+      INTO TABLE @lt_epnumber.
+
+    IF sy-subrc <> 0.
+      CLEAR lt_epnumber.
+    ENDIF.
+
     LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>) WHERE po_closure = mc_boolean_true
                                                        GROUP BY <fs_item>-ponumber ASSIGNING FIELD-SYMBOL(<fs_ponumber>).
 
-*     EP number for the closure log, read from live EKKO like XSA updateServPOStatus
-      SELECT SINGLE unsez
-        FROM zi_fi_das_ekko( p_use_replication = @abap_false )
-       WHERE ebeln = @<fs_ponumber>
-        INTO @DATA(l_epnumber).
-
-      IF sy-subrc <> 0.
-        CLEAR l_epnumber.
-      ENDIF.
+      DATA(l_epnumber) = VALUE unsez( lt_epnumber[ ebeln = <fs_ponumber> ]-unsez OPTIONAL ).
 
       lt_item  = VALUE #( FOR <fs_line> IN GROUP <fs_ponumber> ( po_item = <fs_line>-lineitem final_inv = abap_true ) ).
       lt_itemx = VALUE #( FOR <fs_line> IN GROUP <fs_ponumber> ( po_item = <fs_line>-lineitem final_inv = abap_true ) ).

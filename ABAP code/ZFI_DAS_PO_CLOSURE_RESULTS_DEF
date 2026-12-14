@@ -1,4 +1,4 @@
-CLASS lcl_po_closure_result DEFINITION FINAL.
+CLASS lcl_po_closure_results DEFINITION FINAL.
 
   PUBLIC SECTION.
 
@@ -33,7 +33,14 @@ CLASS lcl_po_closure_result DEFINITION FINAL.
       mc_csv_sep_line    TYPE string VALUE `"sep=|"`,
       mc_filename_prefix TYPE string VALUE `WebService_PO_Success_Failure`,
       mc_filename_suffix TYPE string VALUE `.csv`,
-      mc_timestamp_sep   TYPE string VALUE `, `.
+      mc_timestamp_sep   TYPE string VALUE `, `,
+      mc_col_ponumber    TYPE string VALUE `PONUMBER`,
+      mc_col_lineitem    TYPE string VALUE `LINEITEM`,
+      mc_col_epnumber    TYPE string VALUE `EPNUMBER`,
+      mc_col_senddate    TYPE string VALUE `SENDDATE`,
+      mc_col_sendtime    TYPE string VALUE `SENDTIME(UTC)`,
+      mc_col_poclosedby  TYPE string VALUE `POCLOSEDBY`,
+      mc_col_status      TYPE string VALUE `STATUS`.
 
     DATA:
       m_reported TYPE int8,
@@ -80,7 +87,7 @@ CLASS lcl_po_closure_result DEFINITION FINAL.
 
 ENDCLASS.
 
-CLASS lcl_po_closure_result IMPLEMENTATION.
+CLASS lcl_po_closure_results IMPLEMENTATION.
 
   METHOD run.
 
@@ -185,7 +192,16 @@ CLASS lcl_po_closure_result IMPLEMENTATION.
           l_time   TYPE string.
 
     APPEND mc_csv_sep_line TO lt_lines.
-    APPEND `PONUMBER|LINEITEM|EPNUMBER|SENDDATE|SENDTIME(UTC)|POCLOSEDBY|STATUS|` TO lt_lines.
+*   XSA header row is unquoted with a trailing separator
+    APPEND concat_lines_of( table = VALUE zcl_fi_das_utility=>tt_string( ( mc_col_ponumber )
+                                                                         ( mc_col_lineitem )
+                                                                         ( mc_col_epnumber )
+                                                                         ( mc_col_senddate )
+                                                                         ( mc_col_sendtime )
+                                                                         ( mc_col_poclosedby )
+                                                                         ( mc_col_status )
+                                                                         ( ) )
+                            sep   = mc_separator ) TO lt_lines.
 
     LOOP AT it_results ASSIGNING FIELD-SYMBOL(<fs_result>).
 

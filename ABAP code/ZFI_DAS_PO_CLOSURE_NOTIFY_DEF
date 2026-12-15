@@ -1,0 +1,502 @@
+CLASS lcl_po_closure_notify DEFINITION FINAL.
+
+  PUBLIC SECTION.
+
+    METHODS run
+      IMPORTING
+        i_test_mode TYPE abap_bool DEFAULT abap_true
+      RAISING
+        zcx_fi_das_error.
+
+  PRIVATE SECTION.
+
+    TYPES:
+      BEGIN OF ts_result.
+        INCLUDE TYPE zfi_das_shared.
+    TYPES:
+        reviwed_by        TYPE zfi_das_over_under-reviwed_by,
+        amountaccrued     TYPE zfi_das_over_under-amountaccrued,
+        amountaccrued_usd TYPE zfi_das_over_under-amountaccrued_usd,
+        mode              TYPE zif_fi_das_dashboard=>t_mode,
+        section           TYPE string,
+      END OF ts_result,
+
+      tt_results TYPE STANDARD TABLE OF ts_result WITH EMPTY KEY.
+
+    CONSTANTS:
+      mc_template          TYPE string VALUE `POCLOSURE_EMAIL`,
+      mc_config_to         TYPE zfi_das_conf_val-config_name VALUE 'POCLOSURE_EMAIL_TO',
+      mc_asterisk          TYPE c LENGTH 1 VALUE '*',
+      mc_package_size      TYPE i VALUE 50000,
+      mc_separator         TYPE c LENGTH 1 VALUE '|',
+      mc_csv_sep_line      TYPE string VALUE `"sep=|"`,
+      mc_filename_prefix   TYPE string VALUE `Accruals_POClosure_`,
+      mc_filename_suffix   TYPE string VALUE `.csv`,
+      mc_en_dash           TYPE string VALUE `–`,
+      mc_hyphen            TYPE string VALUE `-`,
+      mc_over_service      TYPE string VALUE `Indirect Services`,
+      mc_over_material     TYPE string VALUE `Indirect Material`,
+      mc_under_service     TYPE string VALUE `Below Threshold PO Service`,
+      mc_under_material    TYPE string VALUE `Below Threshold PO Material`,
+      mc_exclude_service   TYPE string VALUE `Exclusion Indirect Service`,
+      mc_exclude_material  TYPE string VALUE `Exclusion Indirect Material`.
+
+    DATA:
+      mr_dashboard TYPE REF TO zif_fi_das_dashboard,
+      m_reported   TYPE int8,
+      m_sent       TYPE int8.
+
+    METHODS:
+      report_results
+        RAISING
+          zcx_fi_das_error
+          cx_sy_conversion_error
+          cx_sy_open_sql_db
+          cx_sy_codepage_converter_init,
+
+      get_results
+        RETURNING
+          VALUE(rt_results) TYPE tt_results
+        RAISING
+          zcx_fi_das_error
+          cx_sy_conversion_error,
+
+      get_section_results
+        IMPORTING
+          i_mode            TYPE zif_fi_das_dashboard=>t_mode
+          i_pstype          TYPE zif_fi_das_dashboard=>t_pstype
+        RETURNING
+          VALUE(rt_results) TYPE tt_results
+        RAISING
+          zcx_fi_das_error
+          cx_sy_conversion_error,
+
+      get_page
+        IMPORTING
+          i_mode        TYPE zif_fi_das_dashboard=>t_mode
+          is_request    TYPE zif_fi_das_dashboard=>ts_request
+        EXPORTING
+          et_results    TYPE tt_results
+          e_total_count TYPE int8
+        RAISING
+          zcx_fi_das_error
+          cx_sy_conversion_error,
+
+      set_sections
+        CHANGING
+          ct_results TYPE tt_results
+        RAISING
+          zcx_fi_das_error,
+
+      get_section
+        IMPORTING
+          is_result        TYPE ts_result
+        RETURNING
+          VALUE(r_section) TYPE string
+        RAISING
+          zcx_fi_das_error,
+
+      get_recipients
+        RETURNING
+          VALUE(rt_recipients) TYPE zcl_fi_das_utility=>tt_string
+        RAISING
+          zcx_fi_das_error,
+
+      get_csv
+        IMPORTING
+          it_results    TYPE tt_results
+        RETURNING
+          VALUE(r_text) TYPE string,
+
+      get_csv_header
+        RETURNING
+          VALUE(r_header) TYPE string,
+
+      get_csv_row
+        IMPORTING
+          is_result     TYPE ts_result
+        RETURNING
+          VALUE(r_row) TYPE string,
+
+      get_filename
+        RETURNING
+          VALUE(r_name) TYPE string,
+
+      send_emails
+        IMPORTING
+          it_results TYPE tt_results
+        RAISING
+          zcx_fi_das_error
+          cx_sy_codepage_converter_init,
+
+      summary
+        IMPORTING
+          i_test_mode TYPE abap_bool.
+
+ENDCLASS.
+
+CLASS lcl_po_closure_notify IMPLEMENTATION.
+
+  METHOD run.
+
+    TRY.
+
+        mr_dashboard = NEW zcl_fi_das_dashboard( ).
+
+        report_results( ).
+
+        IF i_test_mode = abap_true.
+          ROLLBACK WORK.
+        ELSE.
+          COMMIT WORK AND WAIT.
+        ENDIF.
+
+      CATCH zcx_fi_das_error INTO DATA(lx_das_error).
+
+        ROLLBACK WORK.
+
+        RAISE EXCEPTION lx_das_error.
+
+      CATCH cx_root INTO DATA(lx_unexpected_error).
+
+        ROLLBACK WORK.
+
+        RAISE EXCEPTION TYPE zcx_fi_das_error
+          EXPORTING
+            previous = lx_unexpected_error
+            i_text   = lx_unexpected_error->get_text( ).
+
+    ENDTRY.
+
+    summary( i_test_mode ).
+
+  ENDMETHOD.
+
+  METHOD report_results.
+
+    DATA(lt_results) = get_results( ).
+
+    m_reported = lines( lt_results ).
+
+    IF lt_results IS NOT INITIAL.
+      send_emails( lt_results ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD get_results.
+
+    APPEND LINES OF get_section_results( i_mode   = zif_fi_das_dashboard=>mc_over
+                                         i_pstype = zif_fi_das_dashboard=>mc_pstype_service ) TO rt_results.
+
+    APPEND LINES OF get_section_results( i_mode   = zif_fi_das_dashboard=>mc_over
+                                         i_pstype = zif_fi_das_dashboard=>mc_pstype_material ) TO rt_results.
+
+    APPEND LINES OF get_section_results( i_mode   = zif_fi_das_dashboard=>mc_under
+                                         i_pstype = zif_fi_das_dashboard=>mc_pstype_service ) TO rt_results.
+
+    APPEND LINES OF get_section_results( i_mode   = zif_fi_das_dashboard=>mc_under
+                                         i_pstype = zif_fi_das_dashboard=>mc_pstype_material ) TO rt_results.
+
+    APPEND LINES OF get_section_results( i_mode   = zif_fi_das_dashboard=>mc_exclude
+                                         i_pstype = zif_fi_das_dashboard=>mc_pstype_all ) TO rt_results.
+
+    set_sections( CHANGING ct_results = rt_results ).
+
+    SORT rt_results STABLE BY companycode.
+
+  ENDMETHOD.
+
+  METHOD get_section_results.
+
+    DATA(ls_request) = VALUE zif_fi_das_dashboard=>ts_request(
+      parameter = VALUE #( email   = mc_asterisk
+                           poowner = abap_false
+                           pstype  = i_pstype )
+      paging    = VALUE #( top             = mc_package_size
+                           top_requested   = abap_true
+                           count_requested = abap_true ) ).
+
+    DO.
+
+      get_page( EXPORTING i_mode        = i_mode
+                          is_request    = ls_request
+                IMPORTING et_results    = DATA(lt_page)
+                          e_total_count = DATA(l_total_count) ).
+
+      LOOP AT lt_page ASSIGNING FIELD-SYMBOL(<fs_page>) WHERE po_closure = zcl_fi_das_utility=>mc_boolean_true.
+        <fs_page>-mode = i_mode.
+        APPEND <fs_page> TO rt_results.
+      ENDLOOP.
+
+      FREE lt_page.
+
+      ls_request-paging-skip = ls_request-paging-skip + mc_package_size.
+
+      IF ls_request-paging-skip >= l_total_count.
+        EXIT.
+      ENDIF.
+
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD get_page.
+
+    DATA l_total_count TYPE string.
+
+    CASE i_mode.
+
+      WHEN zif_fi_das_dashboard=>mc_over.
+
+        mr_dashboard->over( EXPORTING is_request    = is_request
+                            IMPORTING et_result     = DATA(lt_over)
+                                      e_total_count = l_total_count ).
+
+        et_results = CORRESPONDING #( lt_over ).
+
+      WHEN zif_fi_das_dashboard=>mc_under.
+
+        mr_dashboard->under( EXPORTING is_request    = is_request
+                             IMPORTING et_result     = DATA(lt_under)
+                                       e_total_count = l_total_count ).
+
+        et_results = CORRESPONDING #( lt_under ).
+
+      WHEN zif_fi_das_dashboard=>mc_exclude.
+
+        mr_dashboard->exclude( EXPORTING is_request    = is_request
+                               IMPORTING et_result     = DATA(lt_exclude)
+                                         e_total_count = l_total_count ).
+
+        et_results = CORRESPONDING #( lt_exclude ).
+
+      WHEN OTHERS.
+
+        RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e005(zfi_das).
+
+    ENDCASE.
+
+    e_total_count = l_total_count.
+
+  ENDMETHOD.
+
+  METHOD set_sections.
+
+    LOOP AT ct_results ASSIGNING FIELD-SYMBOL(<fs_result>).
+      <fs_result>-section = get_section( <fs_result> ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD get_section.
+
+    DATA(l_service) = xsdbool( is_result-pstype = zif_fi_das_dashboard=>mc_pstype_service ).
+
+    CASE is_result-mode.
+
+      WHEN zif_fi_das_dashboard=>mc_over.
+        r_section = COND #( WHEN l_service = abap_true THEN mc_over_service
+                            ELSE mc_over_material ).
+
+      WHEN zif_fi_das_dashboard=>mc_under.
+        r_section = COND #( WHEN l_service = abap_true THEN mc_under_service
+                            ELSE mc_under_material ).
+
+      WHEN zif_fi_das_dashboard=>mc_exclude.
+        r_section = COND #( WHEN l_service = abap_true THEN mc_exclude_service
+                            ELSE mc_exclude_material ).
+
+      WHEN OTHERS.
+        RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e005(zfi_das).
+
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD get_recipients.
+
+    SELECT SINGLE config_value
+      FROM zfi_das_conf_val
+    WHERE config_name = @mc_config_to
+      INTO @DATA(l_value).
+
+    IF sy-subrc <> 0.
+      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e036(zfi_das) WITH mc_config_to.
+    ENDIF.
+
+    rt_recipients = zcl_fi_das_utility=>split_list( translate( val  = CONV string( l_value )
+                                                               from = zcl_fi_das_utility=>mc_space
+                                                               to   = zcl_fi_das_utility=>mc_comma ) ).
+
+    IF rt_recipients IS INITIAL.
+      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e036(zfi_das) WITH mc_config_to.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD get_csv.
+
+    DATA(lt_lines) = VALUE zcl_fi_das_utility=>tt_string( ( mc_csv_sep_line )
+                                                          ( get_csv_header( ) ) ).
+
+    LOOP AT it_results ASSIGNING FIELD-SYMBOL(<fs_result>).
+      APPEND get_csv_row( <fs_result> ) TO lt_lines.
+    ENDLOOP.
+
+    r_text = zcl_fi_das_utility=>to_csv( lt_lines ).
+
+  ENDMETHOD.
+
+  METHOD get_csv_header.
+
+    CONSTANTS:
+      lc_section              TYPE string VALUE `PO Dashboard Section`,
+      lc_company_code         TYPE string VALUE `Company Code`,
+      lc_po_number            TYPE string VALUE `PO Number`,
+      lc_line_item            TYPE string VALUE `Line Item`,
+      lc_line_description     TYPE string VALUE `PO line Description`,
+      lc_supplier_code        TYPE string VALUE `Supplier Code`,
+      lc_supplier_name        TYPE string VALUE `Supplier Name`,
+      lc_currency             TYPE string VALUE `Document Currency`,
+      lc_po_value             TYPE string VALUE `PO Value`,
+      lc_po_value_usd         TYPE string VALUE `PO Value(USD)`,
+      lc_status               TYPE string VALUE `Status`,
+      lc_service_start_date   TYPE string VALUE `Service Start Date`,
+      lc_service_end_date     TYPE string VALUE `Service End Date`,
+      lc_completed_amount     TYPE string VALUE `Services Completed Amount`,
+      lc_completed_amount_usd TYPE string VALUE `Services Completed Amount(USD)`,
+      lc_completed_percent    TYPE string VALUE `% of Services Completed`,
+      lc_goods_receipt        TYPE string VALUE `Goods Reciept to date`,
+      lc_goods_receipt_usd    TYPE string VALUE `Goods Reciept to date(USD)`,
+      lc_invoice_amount       TYPE string VALUE `Invoice Amount to Date`,
+      lc_invoice_amount_usd   TYPE string VALUE `Invoice Amount to Date(USD)`,
+      lc_accrued_amount       TYPE string VALUE `Amount to be Accrued`,
+      lc_accrued_amount_usd   TYPE string VALUE `Amount to be Accrued(USD)`,
+      lc_straight_line        TYPE string VALUE `Straight Line Method`,
+      lc_accrual_method       TYPE string VALUE `Accrual Method`,
+      lc_po_owner             TYPE string VALUE `PO Owner`,
+      lc_po_preparer          TYPE string VALUE `PO Preparer`,
+      lc_reviewed_by          TYPE string VALUE `Reviewed By`,
+      lc_last_update          TYPE string VALUE `Last Update On`,
+      lc_gl_account           TYPE string VALUE `GL Account`,
+      lc_cost_center          TYPE string VALUE `Cost Center`,
+      lc_management_unit      TYPE string VALUE `Management Unit`,
+      lc_internal_order       TYPE string VALUE `Internal Order`,
+      lc_profit_center        TYPE string VALUE `Profit Center`.
+
+    DATA(lt_headers) = VALUE zcl_fi_das_utility=>tt_string(
+      ( lc_section ) ( lc_company_code ) ( lc_po_number ) ( lc_line_item )
+      ( lc_line_description ) ( lc_supplier_code ) ( lc_supplier_name ) ( lc_currency )
+      ( lc_po_value ) ( lc_po_value_usd ) ( lc_status ) ( lc_service_start_date )
+      ( lc_service_end_date ) ( lc_completed_amount ) ( lc_completed_amount_usd )
+      ( lc_completed_percent ) ( lc_goods_receipt ) ( lc_goods_receipt_usd )
+      ( lc_invoice_amount ) ( lc_invoice_amount_usd ) ( lc_accrued_amount )
+      ( lc_accrued_amount_usd ) ( lc_straight_line ) ( lc_accrual_method )
+      ( lc_po_owner ) ( lc_po_preparer ) ( lc_reviewed_by ) ( lc_last_update )
+      ( lc_gl_account ) ( lc_cost_center ) ( lc_management_unit ) ( lc_internal_order )
+      ( lc_profit_center ) ).
+
+    r_header = concat_lines_of( table = lt_headers sep = mc_separator ) && mc_separator.
+
+  ENDMETHOD.
+
+  METHOD get_csv_row.
+
+    DATA(l_description) = CONV string( is_result-polinedesc ).
+
+    REPLACE ALL OCCURRENCES OF mc_en_dash IN l_description WITH mc_hyphen.
+
+    DATA(l_straight_line) = COND string(
+      WHEN is_result-mode = zif_fi_das_dashboard=>mc_exclude
+        THEN is_result-straightlinemthd
+      WHEN is_result-straightlinemthd = abap_true OR is_result-straightlinemthd = zcl_fi_das_utility=>mc_boolean_true
+        THEN zcl_fi_das_utility=>mc_boolean_true
+        ELSE zcl_fi_das_utility=>mc_boolean_false ).
+
+    r_row = zcl_fi_das_utility=>to_csv_row(
+              it_values            = VALUE #( ( zcl_fi_das_utility=>format_text( is_result-section ) )
+                                              ( zcl_fi_das_utility=>format_text( is_result-companycode ) )
+                                              ( zcl_fi_das_utility=>format_text( is_result-ponumber ) )
+                                              ( zcl_fi_das_utility=>format_text( is_result-itemno ) )
+                                              ( zcl_fi_das_utility=>format_text( l_description ) )
+                                              ( zcl_fi_das_utility=>format_text( is_result-supplierid ) )
+                                              ( zcl_fi_das_utility=>format_text( is_result-suppliername ) )
+                                              ( zcl_fi_das_utility=>format_text( is_result-pocurrency ) )
+                                              ( |{ is_result-povalue NUMBER = RAW }| )
+                                              ( |{ is_result-povalue_usd NUMBER = RAW }| )
+                                              ( zcl_fi_das_utility=>format_text( is_result-status ) )
+                                              ( zcl_fi_das_utility=>format_date( is_result-wrkstrtdate ) )
+                                              ( zcl_fi_das_utility=>format_date( is_result-wrkenddate ) )
+                                              ( |{ is_result-totwrkcompamt NUMBER = RAW }| )
+                                              ( |{ is_result-totwrkcompamt_usd NUMBER = RAW }| )
+                                              ( |{ is_result-totwrkcompper NUMBER = RAW }| )
+                                              ( |{ is_result-grvalue NUMBER = RAW }| )
+                                              ( |{ is_result-grvalue_usd NUMBER = RAW }| )
+                                              ( |{ is_result-invvalue NUMBER = RAW }| )
+                                              ( |{ is_result-invvalue_usd NUMBER = RAW }| )
+                                              ( zcl_fi_das_utility=>format_amount( is_result-amountaccrued ) )
+                                              ( zcl_fi_das_utility=>format_amount( is_result-amountaccrued_usd ) )
+                                              ( l_straight_line )
+                                              ( zcl_fi_das_utility=>format_text( is_result-accrualmethod ) )
+                                              ( zcl_fi_das_utility=>format_text( is_result-poowner_email ) )
+                                              ( zcl_fi_das_utility=>format_text( is_result-po_preparer ) )
+                                              ( zcl_fi_das_utility=>format_text( is_result-reviwed_by ) )
+                                              ( zcl_fi_das_utility=>format_timestamp( is_result-changed_on ) )
+                                              ( zcl_fi_das_utility=>format_text( is_result-glaccount ) )
+                                              ( CONV #( is_result-costcenter ) )
+                                              ( zcl_fi_das_utility=>format_text( is_result-manageunit ) )
+                                              ( CONV #( is_result-internalorder ) )
+                                              ( zcl_fi_das_utility=>format_text( is_result-profitcenter ) ) )
+              i_separator          = mc_separator
+              i_trailing_separator = abap_true ).
+
+  ENDMETHOD.
+
+  METHOD get_filename.
+
+    zcl_fi_das_utility=>get_current_utc( IMPORTING e_date = DATA(l_date)
+                                                   e_time = DATA(l_time) ).
+
+    r_name = |{ mc_filename_prefix }{ l_date DATE = RAW }{ l_time TIME = RAW }{ mc_filename_suffix }|.
+
+  ENDMETHOD.
+
+  METHOD send_emails.
+
+    DATA(lo_email) = NEW zcl_fi_das_email( ).
+
+    DATA(ls_attachment) = VALUE zif_fi_das_email=>ts_attachment(
+                            name          = get_filename( )
+                            document_type = zcl_fi_das_utility=>mc_csv
+                            content       = zcl_fi_das_utility=>encode_utf8( get_csv( it_results ) ) ).
+
+    LOOP AT get_recipients( ) ASSIGNING FIELD-SYMBOL(<f_recipient>).
+
+      lo_email->zif_fi_das_email~send(
+        i_template       = mc_template
+        i_language       = CONV #( lo_email->zif_fi_das_email~get_language( <f_recipient> ) )
+        i_require_active = abap_false
+        it_recipients    = VALUE #( ( email = <f_recipient> kind = zif_fi_das_email=>mc_to ) )
+        it_attachments   = VALUE #( ( ls_attachment ) ) ).
+
+      m_sent = m_sent + 1.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD summary.
+
+    IF i_test_mode = abap_true.
+      WRITE / TEXT-001.
+    ELSE.
+      WRITE / TEXT-002.
+    ENDIF.
+
+    WRITE / |{ TEXT-003 } { m_reported NUMBER = USER }|.
+    WRITE / |{ TEXT-004 } { m_sent NUMBER = USER }|.
+
+  ENDMETHOD.
+
+ENDCLASS.

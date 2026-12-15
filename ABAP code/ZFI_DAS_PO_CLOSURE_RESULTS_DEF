@@ -150,6 +150,7 @@ CLASS lcl_po_closure_results IMPLEMENTATION.
   METHOD get_results.
 
 *   ECC closure results not yet reported (FLAG = 'X' is set by the BAPI_PO_CHANGE closure)
+*   Chronological like the XSA output (no ORDER BY there, rows come in insertion order)
     SELECT stat~ponumber, stat~lineitem, stat~epnumber, stat~sentdate, stat~senttime,
            stat~status, postatus~reviewed_by
       FROM zfi_das_ecc_stat AS stat
@@ -157,7 +158,7 @@ CLASS lcl_po_closure_results IMPLEMENTATION.
         ON postatus~ponumber = stat~ponumber AND
            postatus~lineitem = stat~lineitem
      WHERE stat~flag = @mc_flag_pending
-     ORDER BY stat~ponumber, stat~lineitem
+     ORDER BY stat~sentdate, stat~senttime, stat~ponumber, stat~lineitem
       INTO CORRESPONDING FIELDS OF TABLE @rt_results.
 
     IF sy-subrc <> 0.

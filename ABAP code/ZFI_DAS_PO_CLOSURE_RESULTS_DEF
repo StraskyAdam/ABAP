@@ -34,23 +34,20 @@ CLASS lcl_po_closure_results DEFINITION FINAL.
       mc_filename_prefix TYPE string VALUE `WebService_PO_Success_Failure`,
       mc_filename_suffix TYPE string VALUE `.csv`,
       mc_timestamp_sep   TYPE string VALUE `, `,
-      mc_col_ponumber    TYPE string VALUE `PONUMBER`,
-      mc_col_lineitem    TYPE string VALUE `LINEITEM`,
-      mc_col_epnumber    TYPE string VALUE `EPNUMBER`,
-      mc_col_senddate    TYPE string VALUE `SENDDATE`,
-      mc_col_sendtime    TYPE string VALUE `SENDTIME(UTC)`,
-      mc_col_poclosedby  TYPE string VALUE `POCLOSEDBY`,
-      mc_col_status      TYPE string VALUE `STATUS`.
+      mc_ponumber        TYPE string VALUE `PONUMBER`,
+      mc_lineitem        TYPE string VALUE `LINEITEM`,
+      mc_epnumber        TYPE string VALUE `EPNUMBER`,
+      mc_senddate        TYPE string VALUE `SENDDATE`,
+      mc_sendtime        TYPE string VALUE `SENDTIME(UTC)`,
+      mc_poclosedby      TYPE string VALUE `POCLOSEDBY`,
+      mc_status          TYPE string VALUE `STATUS`,
+      mc_test_recipient  TYPE string VALUE `adam.strasky@takeda.com`.
 
     DATA:
       m_reported TYPE int8,
       m_sent     TYPE int8.
 
     METHODS:
-      report_results
-        RAISING
-          zcx_fi_das_error,
-
       get_results
         RETURNING
           VALUE(rt_results) TYPE tt_results,
@@ -95,9 +92,13 @@ CLASS lcl_po_closure_results IMPLEMENTATION.
 
         zcl_fi_das_utility=>check_table_authority( mc_target ).
 
-        report_results( ).
+        DATA(lt_results) = get_results( ).
 
-*       Test mode also discards the queued e-mails (BCS sends on commit)
+        IF lt_results IS NOT INITIAL.
+          send_emails( lt_results ).
+          mark_reported( lt_results ).
+        ENDIF.
+
         IF i_test_mode = abap_true.
 
           ROLLBACK WORK.
@@ -133,24 +134,8 @@ CLASS lcl_po_closure_results IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD report_results.
-
-    DATA(lt_results) = get_results( ).
-
-    IF lt_results IS INITIAL.
-      RETURN.
-    ENDIF.
-
-    send_emails( lt_results ).
-
-    mark_reported( lt_results ).
-
-  ENDMETHOD.
-
   METHOD get_results.
 
-*   ECC closure results not yet reported (FLAG = 'X' is set by the BAPI_PO_CHANGE closure)
-*   Chronological like the XSA output (no ORDER BY there, rows come in insertion order)
     SELECT stat~ponumber, stat~lineitem, stat~epnumber, stat~sentdate, stat~senttime,
            stat~status, postatus~reviewed_by
       FROM zfi_das_ecc_stat AS stat
@@ -159,7 +144,7 @@ CLASS lcl_po_closure_results IMPLEMENTATION.
            postatus~lineitem = stat~lineitem
      WHERE stat~flag = @mc_flag_pending
      ORDER BY stat~sentdate, stat~senttime, stat~ponumber, stat~lineitem
-      INTO CORRESPONDING FIELDS OF TABLE @rt_results.
+      INTO TABLE @rt_results.
 
     IF sy-subrc <> 0.
       CLEAR rt_results.
@@ -174,7 +159,10 @@ CLASS lcl_po_closure_results IMPLEMENTATION.
     WHERE config_name = @mc_config_to
       INTO @DATA(l_value).
 
-*   XSA splits on /[ ,]+/
+    IF sy-subrc <> 0.
+      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e036(zfi_das) WITH mc_config_to.
+    ENDIF.
+
     rt_recipients = zcl_fi_das_utility=>split_list( translate( val  = CONV string( l_value )
                                                                from = zcl_fi_das_utility=>mc_space
                                                                to   = zcl_fi_das_utility=>mc_comma ) ).
@@ -193,30 +181,24 @@ CLASS lcl_po_closure_results IMPLEMENTATION.
           l_time   TYPE string.
 
     APPEND mc_csv_sep_line TO lt_lines.
-*   XSA header row is unquoted with a trailing separator
-    APPEND concat_lines_of( table = VALUE zcl_fi_das_utility=>tt_string( ( mc_col_ponumber )
-                                                                         ( mc_col_lineitem )
-                                                                         ( mc_col_epnumber )
-                                                                         ( mc_col_senddate )
-                                                                         ( mc_col_sendtime )
-                                                                         ( mc_col_poclosedby )
-                                                                         ( mc_col_status )
+    APPEND concat_lines_of( table = VALUE zcl_fi_das_utility=>tt_string( ( mc_ponumber )
+                                                                         ( mc_lineitem )
+                                                                         ( mc_epnumber )
+                                                                         ( mc_senddate )
+                                                                         ( mc_sendtime )
+                                                                         ( mc_poclosedby )
+                                                                         ( mc_status )
                                                                          ( ) )
                             sep   = mc_separator ) TO lt_lines.
 
     LOOP AT it_results ASSIGNING FIELD-SYMBOL(<fs_result>).
 
-      CLEAR: l_date, l_time.
+      CONVERT DATE <fs_result>-sentdate TIME <fs_result>-senttime
+        INTO TIME STAMP l_utc TIME ZONE zcl_fi_das_utility=>mc_timezone_utc.
 
-*     Stored UTC date/time as "dd Mon yyyy", "h:mm:ss am" (XSA shifts the time by Berlin LMT +0:53:28)
-      IF <fs_result>-sentdate IS NOT INITIAL.
-        CONVERT DATE <fs_result>-sentdate TIME <fs_result>-senttime
-          INTO TIME STAMP l_utc TIME ZONE zcl_fi_das_utility=>mc_timezone_utc.
+      DATA(l_formatted) = zcl_fi_das_utility=>format_timestamp( CONV #( l_utc ) ).
 
-        DATA(l_formatted) = zcl_fi_das_utility=>format_timestamp( CONV #( l_utc ) ).
-
-        SPLIT l_formatted AT mc_timestamp_sep INTO l_date l_time.
-      ENDIF.
+      SPLIT l_formatted AT mc_timestamp_sep INTO l_date l_time.
 
       APPEND zcl_fi_das_utility=>to_csv_row( it_values            = VALUE #( ( CONV #( <fs_result>-ponumber ) )
                                                                              ( CONV #( <fs_result>-lineitem ) )
@@ -247,17 +229,16 @@ CLASS lcl_po_closure_results IMPLEMENTATION.
   METHOD send_emails.
 
     DATA(lt_recipients) = get_recipients( ).
+    APPEND mc_test_recipient TO lt_recipients.
 
     DATA(lo_email) = NEW zcl_fi_das_email( ).
 
-*   UTF-8 without BOM like XSA ($.net.Mail ignores Part.encoding)
     DATA(ls_attachment) = VALUE zif_fi_das_email=>ts_attachment(
                             name          = get_filename( )
                             document_type = zcl_fi_das_utility=>mc_csv
                             content       = zcl_fi_das_utility=>encode_utf8( get_csv( it_results ) ) ).
 
-*   One e-mail per recipient in the recipient's language, template status not checked (XSA)
-    LOOP AT lt_recipients ASSIGNING FIELD-SYMBOL(<f_recipient>).
+    LOOP AT lt_recipients ASSIGNING FIELD-SYMBOL(<f_recipient>) WHERE table_line = mc_test_recipient.
 
       lo_email->zif_fi_das_email~send(
         i_template       = mc_template

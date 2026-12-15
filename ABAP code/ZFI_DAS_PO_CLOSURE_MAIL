@@ -1,6 +1,6 @@
-REPORT zfi_das_po_closure_results.
+REPORT zfi_das_po_closure_mail.
 
-INCLUDE zfi_das_po_closure_results_def.
+INCLUDE zfi_das_po_closure_mail_def.
 
 PARAMETERS p_test AS CHECKBOX DEFAULT abap_true.
 
@@ -8,7 +8,7 @@ START-OF-SELECTION.
 
   TRY.
 
-      NEW lcl_po_closure_results( )->run( p_test ).
+      NEW lcl_po_closure_mail( )->run( p_test ).
 
     CATCH zcx_fi_das_error INTO DATA(lx_error).
 

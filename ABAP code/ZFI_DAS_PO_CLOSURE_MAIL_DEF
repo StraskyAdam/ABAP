@@ -1,4 +1,4 @@
-CLASS lcl_po_closure_results DEFINITION FINAL.
+CLASS lcl_po_closure_mail DEFINITION FINAL.
 
   PUBLIC SECTION.
 
@@ -89,7 +89,7 @@ CLASS lcl_po_closure_results DEFINITION FINAL.
 
 ENDCLASS.
 
-CLASS lcl_po_closure_results IMPLEMENTATION.
+CLASS lcl_po_closure_mail IMPLEMENTATION.
 
   METHOD run.
 

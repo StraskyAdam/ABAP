@@ -59,7 +59,8 @@ CLASS lcl_po_closure_notify DEFINITION FINAL.
           VALUE(rt_results) TYPE tt_results
         RAISING
           zcx_fi_das_error
-          cx_sy_conversion_error,
+          cx_sy_conversion_error
+          cx_sy_open_sql_db,
 
       get_section_results
         IMPORTING
@@ -69,7 +70,8 @@ CLASS lcl_po_closure_notify DEFINITION FINAL.
           VALUE(rt_results) TYPE tt_results
         RAISING
           zcx_fi_das_error
-          cx_sy_conversion_error,
+          cx_sy_conversion_error
+          cx_sy_open_sql_db,
 
       get_page
         IMPORTING
@@ -80,7 +82,8 @@ CLASS lcl_po_closure_notify DEFINITION FINAL.
           e_total_count TYPE int8
         RAISING
           zcx_fi_das_error
-          cx_sy_conversion_error,
+          cx_sy_conversion_error
+          cx_sy_open_sql_db,
 
       set_sections
         CHANGING

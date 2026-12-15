@@ -12392,6 +12392,7 @@ CLASS ltc_fi_das_email_report DEFINITION FINAL FOR TESTING
     METHODS description_normalizes_en_dash FOR TESTING.
     METHODS numeric_values_use_raw_decimal FOR TESTING.
     METHODS date_uses_xsa_format FOR TESTING.
+    METHODS time_uses_xsa_format FOR TESTING.
     METHODS report_formats_match_xsa FOR TESTING.
     METHODS report_straight_line_by_mode FOR TESTING RAISING cx_static_check.
     METHODS report_timestamp_is_local FOR TESTING.
@@ -12472,6 +12473,27 @@ CLASS ltc_fi_das_email_report IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
       act = zcl_fi_das_utility=>format_text( CONV ebelp( '00010' ) )
       exp = `00010` ).
+  ENDMETHOD.
+
+  METHOD time_uses_xsa_format.
+    cl_abap_unit_assert=>assert_equals(
+      act = zcl_fi_das_utility=>format_time( '000000' )
+      exp = `12:00:00 am` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = zcl_fi_das_utility=>format_time( '091204' )
+      exp = `9:12:04 am` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = zcl_fi_das_utility=>format_time( '115959' )
+      exp = `11:59:59 am` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = zcl_fi_das_utility=>format_time( '120000' )
+      exp = `12:00:00 pm` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = zcl_fi_das_utility=>format_time( '131839' )
+      exp = `1:18:39 pm` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = zcl_fi_das_utility=>format_time( '235959' )
+      exp = `11:59:59 pm` ).
   ENDMETHOD.
 
   METHOD report_straight_line_by_mode.
@@ -12819,7 +12841,7 @@ CLASS ltc_po_status IMPLEMENTATION.
     cl_abap_unit_assert=>assert_not_initial( lt_saved[ 1 ]-changed_on ).
 
 *   Only the closure line goes to BAPI_PO_CHANGE; the test PO does not exist, so it fails
-    SELECT lineitem, status
+    SELECT lineitem, status, epnumber, flag
       FROM zfi_das_ecc_stat
       WHERE ponumber = @mc_ponumber
       INTO TABLE @DATA(lt_stat).
@@ -12827,6 +12849,8 @@ CLASS ltc_po_status IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( act = lines( lt_stat ) exp = 1 ).
     cl_abap_unit_assert=>assert_equals( act = lt_stat[ 1 ]-lineitem exp = '00020' ).
     cl_abap_unit_assert=>assert_equals( act = lt_stat[ 1 ]-status exp = 'Fail' ).
+    cl_abap_unit_assert=>assert_equals( act = lt_stat[ 1 ]-flag exp = abap_true ).
+    cl_abap_unit_assert=>assert_initial( lt_stat[ 1 ]-epnumber ).
 
 *   Second save replaces the whole row like the XSA UPSERT
     DATA(lt_update) = VALUE zif_fi_das_dashboard=>tt_review_item(

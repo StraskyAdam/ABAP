@@ -209,7 +209,7 @@ CLASS lcl_po_closure_mail IMPLEMENTATION.
                                                ( CONV #( <fs_result>-epnumber ) )
                                                ( zcl_fi_das_utility=>format_date( <fs_result>-sentdate ) )
                                                ( zcl_fi_das_utility=>format_time( <fs_result>-senttime ) )
-                                               ( CONV #( <fs_result>-reviewed_by ) )
+                                               ( <fs_result>-reviewed_by )
                                                ( CONV #( <fs_result>-status ) ) )
                i_separator          = mc_separator
                i_empty_value        = zcl_fi_das_utility=>mc_space

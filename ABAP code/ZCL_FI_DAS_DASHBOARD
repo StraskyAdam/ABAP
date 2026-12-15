@@ -4969,7 +4969,6 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-*   EP number for the closure log (XSA updateServPOStatus)
     DATA(l_use_replication) = get_use_replication( ).
 
     SELECT ebeln, unsez

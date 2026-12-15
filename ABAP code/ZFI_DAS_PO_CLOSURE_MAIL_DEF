@@ -1,0 +1,289 @@
+CLASS lcl_po_closure_mail DEFINITION FINAL.
+
+  PUBLIC SECTION.
+
+    METHODS run
+      IMPORTING
+        i_test_mode TYPE abap_bool DEFAULT abap_true
+      RAISING
+        zcx_fi_das_error.
+
+  PRIVATE SECTION.
+
+    TYPES:
+      BEGIN OF ts_result,
+        ponumber    TYPE zfi_das_ecc_stat-ponumber,
+        lineitem    TYPE zfi_das_ecc_stat-lineitem,
+        epnumber    TYPE zfi_das_ecc_stat-epnumber,
+        sentdate    TYPE zfi_das_ecc_stat-sentdate,
+        senttime    TYPE zfi_das_ecc_stat-senttime,
+        status      TYPE zfi_das_ecc_stat-status,
+        reviewed_by TYPE zfi_das_postatus-reviewed_by,
+      END OF ts_result,
+
+      tt_results TYPE STANDARD TABLE OF ts_result WITH EMPTY KEY.
+
+    CONSTANTS:
+      mc_target          TYPE tabname VALUE 'ZFI_DAS_ECC_STAT',
+      mc_template        TYPE string VALUE `WEBSERVICE_EMAIL`,
+      mc_config_to       TYPE zfi_das_conf_val-config_name VALUE 'WEBSERVICE_EMAIL_TO',
+      mc_flag_pending    TYPE zfi_das_ecc_stat-flag VALUE 'X',
+      mc_flag_reported   TYPE zfi_das_ecc_stat-flag VALUE ' ',
+      mc_separator       TYPE c LENGTH 1 VALUE '|',
+      mc_csv_sep_line    TYPE string VALUE `"sep=|"`,
+      mc_filename_prefix TYPE string VALUE `WebService_PO_Success_Failure`,
+      mc_filename_suffix TYPE string VALUE `.csv`,
+      mc_ponumber        TYPE string VALUE `PONUMBER`,
+      mc_lineitem        TYPE string VALUE `LINEITEM`,
+      mc_epnumber        TYPE string VALUE `EPNUMBER`,
+      mc_senddate        TYPE string VALUE `SENDDATE`,
+      mc_sendtime        TYPE string VALUE `SENDTIME(UTC)`,
+      mc_poclosedby      TYPE string VALUE `POCLOSEDBY`,
+      mc_status          TYPE string VALUE `STATUS`.
+
+    DATA:
+      m_reported TYPE int8,
+      m_sent     TYPE int8.
+
+    METHODS:
+      report_results
+        RETURNING
+          VALUE(rt_results) TYPE tt_results
+        RAISING
+          zcx_fi_das_error,
+
+      get_results
+        RETURNING
+          VALUE(rt_results) TYPE tt_results,
+
+      get_recipients
+        RETURNING
+          VALUE(rt_recipients) TYPE zcl_fi_das_utility=>tt_string
+        RAISING
+          zcx_fi_das_error,
+
+      get_csv
+        IMPORTING
+          it_results    TYPE tt_results
+        RETURNING
+          VALUE(r_text) TYPE string,
+
+      get_filename
+        RETURNING
+          VALUE(r_name) TYPE string,
+
+      send_emails
+        IMPORTING
+          it_results TYPE tt_results
+        RAISING
+          zcx_fi_das_error,
+
+      mark_reported
+        IMPORTING
+          it_results TYPE tt_results,
+
+      summary
+        IMPORTING
+          i_test_mode TYPE abap_bool.
+
+ENDCLASS.
+
+CLASS lcl_po_closure_mail IMPLEMENTATION.
+
+  METHOD run.
+
+    TRY.
+
+        zcl_fi_das_utility=>check_table_authority( mc_target ).
+
+        report_results( ).
+
+        IF i_test_mode = abap_true.
+
+          ROLLBACK WORK.
+
+        ELSE.
+
+          COMMIT WORK AND WAIT.
+
+          IF sy-subrc <> 0.
+            RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e031(zfi_das) WITH mc_target.
+          ENDIF.
+
+        ENDIF.
+
+      CATCH zcx_fi_das_error INTO DATA(lx_das_error).
+
+        ROLLBACK WORK.
+
+        RAISE EXCEPTION lx_das_error.
+
+      CATCH cx_root INTO DATA(lx_unexpected_error).
+
+        ROLLBACK WORK.
+
+        RAISE EXCEPTION TYPE zcx_fi_das_error
+          EXPORTING
+            previous = lx_unexpected_error
+            i_text   = lx_unexpected_error->get_text( ).
+
+    ENDTRY.
+
+    summary( i_test_mode ).
+
+  ENDMETHOD.
+
+  METHOD report_results.
+
+    rt_results = get_results( ).
+
+    IF rt_results IS NOT INITIAL.
+
+      send_emails( rt_results ).
+
+      mark_reported( rt_results ).
+
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD get_results.
+
+    SELECT stat~ponumber, stat~lineitem, stat~epnumber, stat~sentdate, stat~senttime,
+           stat~status, postatus~reviewed_by
+      FROM zfi_das_ecc_stat AS stat
+      LEFT OUTER JOIN zfi_das_postatus AS postatus
+        ON postatus~ponumber = stat~ponumber AND
+           postatus~lineitem = stat~lineitem
+     WHERE stat~flag = @mc_flag_pending
+     ORDER BY stat~sentdate, stat~senttime, stat~ponumber, stat~lineitem
+      INTO TABLE @rt_results.
+
+    IF sy-subrc <> 0.
+      CLEAR rt_results.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD get_recipients.
+
+    SELECT SINGLE config_value
+      FROM zfi_das_conf_val
+    WHERE config_name = @mc_config_to
+      INTO @DATA(l_value).
+
+    IF sy-subrc <> 0.
+      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e036(zfi_das) WITH mc_config_to.
+    ENDIF.
+
+    rt_recipients = zcl_fi_das_utility=>split_list( translate( val  = CONV string( l_value )
+                                                               from = zcl_fi_das_utility=>mc_space
+                                                               to   = zcl_fi_das_utility=>mc_comma ) ).
+
+    IF rt_recipients IS INITIAL.
+      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e036(zfi_das) WITH mc_config_to.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD get_csv.
+
+    DATA lt_lines TYPE zcl_fi_das_utility=>tt_string.
+
+    APPEND mc_csv_sep_line TO lt_lines.
+    APPEND concat_lines_of( table = VALUE zcl_fi_das_utility=>tt_string( ( mc_ponumber )
+                                                                         ( mc_lineitem )
+                                                                         ( mc_epnumber )
+                                                                         ( mc_senddate )
+                                                                         ( mc_sendtime )
+                                                                         ( mc_poclosedby )
+                                                                         ( mc_status )
+                                                                         ( ) )
+                            sep   = mc_separator ) TO lt_lines.
+
+    LOOP AT it_results ASSIGNING FIELD-SYMBOL(<fs_result>).
+
+      APPEND zcl_fi_das_utility=>to_csv_row(
+               it_values            = VALUE #( ( CONV #( <fs_result>-ponumber ) )
+                                               ( CONV #( <fs_result>-lineitem ) )
+                                               ( CONV #( <fs_result>-epnumber ) )
+                                               ( zcl_fi_das_utility=>format_date( <fs_result>-sentdate ) )
+                                               ( zcl_fi_das_utility=>format_time( <fs_result>-senttime ) )
+                                               ( <fs_result>-reviewed_by )
+                                               ( CONV #( <fs_result>-status ) ) )
+               i_separator          = mc_separator
+               i_empty_value        = zcl_fi_das_utility=>mc_space
+               i_trailing_separator = abap_true ) TO lt_lines.
+
+    ENDLOOP.
+
+    r_text = zcl_fi_das_utility=>to_csv( it_lines               = lt_lines
+                                         i_final_line_separator = abap_false ).
+
+  ENDMETHOD.
+
+  METHOD get_filename.
+
+    zcl_fi_das_utility=>get_current_utc( IMPORTING e_date = DATA(l_date)
+                                                   e_time = DATA(l_time) ).
+
+    r_name = |{ mc_filename_prefix }{ l_date DATE = RAW }{ l_time TIME = RAW }{ mc_filename_suffix }|.
+
+  ENDMETHOD.
+
+  METHOD send_emails.
+
+    DATA(lo_email) = NEW zcl_fi_das_email( ).
+
+    DATA(ls_attachment) = VALUE zif_fi_das_email=>ts_attachment(
+                            name          = get_filename( )
+                            document_type = zcl_fi_das_utility=>mc_csv
+                            content       = zcl_fi_das_utility=>encode_utf8( get_csv( it_results ) ) ).
+
+    LOOP AT get_recipients( ) ASSIGNING FIELD-SYMBOL(<f_recipient>).
+
+      lo_email->zif_fi_das_email~send(
+        i_template       = mc_template
+        i_language       = CONV #( lo_email->zif_fi_das_email~get_language( <f_recipient> ) )
+        i_require_active = abap_false
+        it_recipients    = VALUE #( ( email = <f_recipient> kind = zif_fi_das_email=>mc_to ) )
+        it_attachments   = VALUE #( ( ls_attachment ) ) ).
+
+      m_sent = m_sent + 1.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD mark_reported.
+
+    LOOP AT it_results ASSIGNING FIELD-SYMBOL(<fs_result>).
+
+      UPDATE zfi_das_ecc_stat
+         SET flag = @mc_flag_reported
+       WHERE ponumber = @<fs_result>-ponumber AND
+             lineitem = @<fs_result>-lineitem AND
+             sentdate = @<fs_result>-sentdate AND
+             senttime = @<fs_result>-senttime AND
+             flag     = @mc_flag_pending.
+
+      m_reported = m_reported + sy-dbcnt.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD summary.
+
+    IF i_test_mode = abap_true.
+      WRITE / TEXT-001.
+    ELSE.
+      WRITE / TEXT-002.
+    ENDIF.
+
+    WRITE / |{ TEXT-003 } { m_reported NUMBER = USER }|.
+    WRITE / |{ TEXT-004 } { m_sent NUMBER = USER }|.
+
+  ENDMETHOD.
+
+ENDCLASS.

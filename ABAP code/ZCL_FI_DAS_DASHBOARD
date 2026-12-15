@@ -415,6 +415,11 @@ CLASS zcl_fi_das_dashboard DEFINITION
 
       tt_ecc_stat          TYPE STANDARD TABLE OF zfi_das_ecc_stat WITH EMPTY KEY,
 
+      BEGIN OF ts_epnumber,
+        ebeln TYPE ebeln,
+        unsez TYPE unsez,
+      END OF ts_epnumber,
+
       tt_audit_log         TYPE STANDARD TABLE OF zfi_das_auditlog WITH EMPTY KEY,
 
       tt_notify_recipients TYPE zcl_fi_das_utility=>tt_string,
@@ -4947,16 +4952,38 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
 
   METHOD close_po.
 
-    DATA: lt_item   TYPE bapimepoitem_tp,
-          lt_itemx  TYPE bapimepoitemx_tp,
-          lt_return TYPE bapirettab,
-          lt_stat   TYPE tt_ecc_stat.
+    DATA: lt_item     TYPE bapimepoitem_tp,
+          lt_itemx    TYPE bapimepoitemx_tp,
+          lt_return   TYPE bapirettab,
+          lt_stat     TYPE tt_ecc_stat,
+          lt_epnumber TYPE HASHED TABLE OF ts_epnumber WITH UNIQUE KEY ebeln,
+          lr_ponumber TYPE RANGE OF ebeln.
 
     zcl_fi_das_utility=>get_current_utc( IMPORTING e_date = DATA(l_date)
                                                    e_time = DATA(l_time) ).
 
+    lr_ponumber = VALUE #( FOR GROUPS l_ponumber OF ls_item IN it_items WHERE ( po_closure = mc_boolean_true ) GROUP BY ls_item-ponumber
+                           ( sign = rsmds_c_sign-including option = rsmds_c_option-equal low = l_ponumber ) ).
+
+    IF lr_ponumber IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    DATA(l_use_replication) = get_use_replication( ).
+
+    SELECT ebeln, unsez
+      FROM zi_fi_das_ekko( p_use_replication = @l_use_replication )
+    WHERE ebeln IN @lr_ponumber
+      INTO TABLE @lt_epnumber.
+
+    IF sy-subrc <> 0.
+      CLEAR lt_epnumber.
+    ENDIF.
+
     LOOP AT it_items ASSIGNING FIELD-SYMBOL(<fs_item>) WHERE po_closure = mc_boolean_true
                                                        GROUP BY <fs_item>-ponumber ASSIGNING FIELD-SYMBOL(<fs_ponumber>).
+
+      DATA(l_epnumber) = VALUE unsez( lt_epnumber[ ebeln = <fs_ponumber> ]-unsez OPTIONAL ).
 
       lt_item  = VALUE #( FOR <fs_line> IN GROUP <fs_ponumber> ( po_item = <fs_line>-lineitem final_inv = abap_true ) ).
       lt_itemx = VALUE #( FOR <fs_line> IN GROUP <fs_ponumber> ( po_item = <fs_line>-lineitem final_inv = abap_true ) ).
@@ -4984,6 +5011,7 @@ CLASS zcl_fi_das_dashboard IMPLEMENTATION.
       lt_stat = VALUE #( BASE lt_stat FOR <fs_line> IN GROUP <fs_ponumber>
                          ( ponumber = <fs_line>-ponumber
                            lineitem = <fs_line>-lineitem
+                           epnumber = l_epnumber
                            sentdate = l_date
                            senttime = l_time
                            flag     = abap_true

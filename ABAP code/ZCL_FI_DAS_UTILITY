@@ -282,6 +282,12 @@ CLASS zcl_fi_das_utility DEFINITION
       RETURNING
         VALUE(r_date) TYPE string.
 
+    CLASS-METHODS format_time
+      IMPORTING
+        i_time        TYPE t
+      RETURNING
+        VALUE(r_time) TYPE string.
+
     CLASS-METHODS format_timestamp
       IMPORTING
         i_timestamp        TYPE timestampl
@@ -922,18 +928,22 @@ CLASS zcl_fi_das_utility IMPLEMENTATION.
 
     DATA(l_timestamp) = |{ CONV timestamp( trunc( i_timestamp ) ) NUMBER = RAW }|.
 
-    DATA(l_date) = CONV d( l_timestamp(8) ).
-    DATA(l_time) = CONV t( l_timestamp+8(6) ).
-    DATA(l_hour) = CONV i( l_time(2) ).
+    r_timestamp = |{ format_date( CONV d( l_timestamp(8) ) ) }, { format_time( CONV t( l_timestamp+8(6) ) ) }|.
+
+  ENDMETHOD.
+
+  METHOD format_time.
+
+    DATA(l_hour) = CONV i( i_time(2) ).
 
     DATA(l_hour_12) = l_hour MOD mc_half_day.
     IF l_hour_12 = 0.
       l_hour_12 = mc_half_day.
     ENDIF.
 
-    r_timestamp = |{ format_date( l_date ) }, |
-               && |{ l_hour_12 }:{ l_time+2(2) }:{ l_time+4(2) } |
-               && COND string( WHEN l_hour < mc_half_day THEN mc_am ELSE mc_pm ).
+    r_time = |{ l_hour_12 }:{ i_time+2(2) }:{ i_time+4(2) } |
+          && COND string( WHEN l_hour < mc_half_day THEN mc_am ELSE mc_pm ).
+
   ENDMETHOD.
 
   METHOD get_month_name.

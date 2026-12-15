@@ -39,8 +39,7 @@ CLASS lcl_po_closure_mail DEFINITION FINAL.
       mc_senddate        TYPE string VALUE `SENDDATE`,
       mc_sendtime        TYPE string VALUE `SENDTIME(UTC)`,
       mc_poclosedby      TYPE string VALUE `POCLOSEDBY`,
-      mc_status          TYPE string VALUE `STATUS`,
-      mc_test_recipient  TYPE string VALUE `adam.strasky@takeda.com`.
+      mc_status          TYPE string VALUE `STATUS`.
 
     DATA:
       m_reported TYPE int8,
@@ -185,8 +184,6 @@ CLASS lcl_po_closure_mail IMPLEMENTATION.
       RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e036(zfi_das) WITH mc_config_to.
     ENDIF.
 
-    APPEND mc_test_recipient TO rt_recipients.
-
   ENDMETHOD.
 
   METHOD get_csv.
@@ -243,7 +240,7 @@ CLASS lcl_po_closure_mail IMPLEMENTATION.
                             document_type = zcl_fi_das_utility=>mc_csv
                             content       = zcl_fi_das_utility=>encode_utf8( get_csv( it_results ) ) ).
 
-    LOOP AT get_recipients( ) ASSIGNING FIELD-SYMBOL(<f_recipient>) WHERE table_line = mc_test_recipient.
+    LOOP AT get_recipients( ) ASSIGNING FIELD-SYMBOL(<f_recipient>).
 
       lo_email->zif_fi_das_email~send(
         i_template       = mc_template

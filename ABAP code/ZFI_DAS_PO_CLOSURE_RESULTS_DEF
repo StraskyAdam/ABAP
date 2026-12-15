@@ -47,6 +47,12 @@ CLASS lcl_po_closure_results DEFINITION FINAL.
       m_sent     TYPE int8.
 
     METHODS:
+      report_results
+        RETURNING
+          VALUE(rt_results) TYPE tt_results
+        RAISING
+          zcx_fi_das_error,
+
       get_results
         RETURNING
           VALUE(rt_results) TYPE tt_results,
@@ -91,11 +97,7 @@ CLASS lcl_po_closure_results IMPLEMENTATION.
 
         zcl_fi_das_utility=>check_table_authority( mc_target ).
 
-        DATA(lt_results) = get_results( ).
-
-        send_emails( lt_results ).
-
-        mark_reported( lt_results ).
+        report_results( ).
 
         IF i_test_mode = abap_true.
 
@@ -129,6 +131,16 @@ CLASS lcl_po_closure_results IMPLEMENTATION.
     ENDTRY.
 
     summary( i_test_mode ).
+
+  ENDMETHOD.
+
+  METHOD report_results.
+
+    rt_results = get_results( ).
+
+    send_emails( rt_results ).
+
+    mark_reported( rt_results ).
 
   ENDMETHOD.
 

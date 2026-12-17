@@ -331,7 +331,7 @@ body{background:#fff}
         <h3>P2 · Dashboard load — Over / Under / For Information Only</h3>
         <div class="obj">thresholdParameters · openPOParameters · exclusionPOParameters → ZCL_FI_DAS_DASHBOARD</div>
         <div class="kv"><span>Trigger</span><span>User opens a tab, changes the PO type (Service / Material) or a filter; OData paging ($skip / $top).</span></div>
-        <div class="kv"><span>Steps</span><span><ol><li><b>get_use_replication</b>: live ECC or snapshot (P10).</li><li><b>get_keys</b> (AMDP): open PO lines in the user's scope, split by the USD threshold from ZFI_DAS_THRESH (Over ≥ threshold, Under &lt; threshold); excluded lines (ZFI_DAS_PO_EXCL) go only to For Information Only.</li><li>Enrichment: PO header and item, account assignment with distribution %, cost center text, supplier, GR and invoice values up to the cutoff date.</li><li>Merge of saved reviewer values from ZFI_DAS_POSTATUS (Services Completed Amount / %, Straight Line flag, Eligible for Closure, review date).</li><li><b>calculate_accrual</b>: Work To Date or Straight Line → Amount to be Accrued in PO currency and USD (ZFI_DAS_EXCHRT).</li><li><b>determine_status</b>: Pending / Reviewed for the current month (P4).</li><li><b>apply_odata_format</b>: amounts in the user's decimal format (USR01).</li></ol></span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>get_use_replication</b>: live ECC or snapshot (P10).</li><li><b>get_keys</b> (AMDP): open PO lines in the user's scope, split by the USD threshold from ZFI_DAS_THRESH (Over &gt; threshold, Under ≤ threshold); excluded lines (ZFI_DAS_PO_EXCL) go only to For Information Only.</li><li>Enrichment: PO header and item, account assignment with distribution %, cost center text, supplier, GR and invoice values up to the cutoff date.</li><li>Merge of saved reviewer values from ZFI_DAS_POSTATUS (Services Completed Amount / %, Straight Line flag, Eligible for Closure, review date).</li><li><b>calculate_accrual</b>: Work To Date or Straight Line → Amount to be Accrued in PO currency and USD (ZFI_DAS_EXCHRT).</li><li><b>determine_status</b>: Pending / Reviewed for the current month (P4).</li><li><b>apply_odata_format</b>: amounts in the user's decimal format (USR01).</li></ol></span></div>
         <div class="kv"><span>Reads</span><span>CDS ZI_FI_DAS_* (EKKO · EKPO · EKKN · EKBE · T001 · LFA1 · CSKS · CSKT) · ZFI_DAS_POSTATUS · ZFI_DAS_THRESH · ZFI_DAS_PO_EXCL · ZFI_DAS_EXCHRT · ZFI_DAS_AUDITLOG (last month work completed)</span></div>
         <div class="kv"><span>Writes</span><span>—</span></div>
         <div class="kv"><span>Output</span><span>One row per open PO line with all dashboard columns. Technical call tree in ⑥.</span></div>
@@ -506,7 +506,7 @@ body{background:#fff}
         <h3>P18 · Configuration</h3>
         <div class="obj">ZFI_DAS_CONFIGURATION_SRV → ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT → ZCL_FI_DAS_CONFIG_UTIL</div>
         <div class="kv"><span>Trigger</span><span>Admin works in the Configuration app.</span></div>
-        <div class="kv"><span>Steps</span><span><ol><li>Every entity supports read, create / change and delete (threshold and userRole also update). Each call is a direct single-table access.</li><li><b>threshold</b> → ZFI_DAS_THRESH → Over / Under split (P2).</li><li><b>userRole</b> → ZFI_DAS_ROLES → role and scope (P1).</li><li><b>configValues</b> → ZFI_DAS_CONF_VAL → review day, reminder days, cutoff time, replication day, e-mail recipients, links.</li><li><b>emailTemplate</b> → ZFI_DAS_EMAIL → all e-mails.</li><li><b>configLang</b> / <b>lang</b> → ZFI_DAS_LANG · <b>ctryConfigPO</b> → ZFI_DAS_COUNTRY.</li><li><b>helpLinks</b> / <b>videoLinks</b> → ZFI_DAS_HELPLINK / ZFI_DAS_VIDEOLNK → shown in the dashboard by language.</li></ol></span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Every entity supports read, create and delete (threshold and userRole also update; lang is read-only). Each call is a direct single-table access.</li><li><b>threshold</b> → ZFI_DAS_THRESH → Over / Under split (P2).</li><li><b>userRole</b> → ZFI_DAS_ROLES → role and scope (P1).</li><li><b>configValues</b> → ZFI_DAS_CONF_VAL → review day, reminder days, cutoff time, replication day, e-mail recipients, links.</li><li><b>emailTemplate</b> → ZFI_DAS_EMAIL → all e-mails.</li><li><b>configLang</b> / <b>lang</b> → ZFI_DAS_LANG · <b>ctryConfigPO</b> → ZFI_DAS_COUNTRY.</li><li><b>helpLinks</b> / <b>videoLinks</b> → ZFI_DAS_HELPLINK / ZFI_DAS_VIDEOLNK → shown in the dashboard by language.</li></ol></span></div>
         <div class="kv"><span>Reads</span><span>Z-config tables</span></div>
         <div class="kv"><span>Writes</span><span>Z-config tables</span></div>
         <div class="kv"><span>Output</span><span>Settings used immediately by dashboard and jobs.</span></div>
@@ -1651,7 +1651,16 @@ body{background:#fff}
 "ep": "threshold",
 "method": "POST",
 "xsa": "insertThreshold.xsjs",
-"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->threshold_create_entity / threshold_update_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->threshold_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "threshold(...)",
+"method": "PUT",
+"xsa": "insertThreshold.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->threshold_update_entity / ZCL_FI_DAS_CONFIG_UTIL",
 "status": "Migrated"
 },
 {
@@ -1678,7 +1687,16 @@ body{background:#fff}
 "ep": "userRole",
 "method": "POST",
 "xsa": "insertUserRole.xsjs",
-"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->userrole_create_entity / userrole_update_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->userrole_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "userRole(...)",
+"method": "PUT",
+"xsa": "insertUserRole.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->userrole_update_entity / ZCL_FI_DAS_CONFIG_UTIL",
 "status": "Migrated"
 },
 {
@@ -3078,8 +3096,8 @@ body{background:#fff}
 {
 "type": "Calc view",
 "obj": "CV_getOpenThresholdPOReport",
-"abap": "—",
-"status": "Obsolete"
+"abap": "ZFI_DAS_RECONCILIATION; ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"status": "Migrated"
 },
 {
 "type": "View",
@@ -3290,7 +3308,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "POVALUE converted via SF_ConvertCurrency using ZT_EDGE_EXCHANGERATE.",
 "abap": "apply_currency: convert_to_usd(GROSSVALUE) with the rate from get_exchange_rate (ZFI_DAS_EXCHRT, loaded by get_exchrt).",
-"business": "PO line value converted to USD with the monthly rate from ZFI_DAS_EXCHRT – makes POs in different currencies comparable.",
+"business": "PO line value converted to USD with the yearly rate from ZFI_DAS_EXCHRT – makes POs in different currencies comparable.",
 "note": ""
 },
 {
@@ -3312,7 +3330,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKPO.ZSTART_DATE. Mandatory for the regular Service PO selection.",
 "abap": "ZI_FI_DAS_PO_BASE-WRKSTRTDATE (EKPO.ZSTART_DATE) → get_details / apply_detail.",
-"business": "Start of the service period (EKPO-ZSTART_DATE). Start point of the Straight Line calculation; Service lines without start and end date are not shown.",
+"business": "Start of the service period (EKPO-ZSTART_DATE). Start point of the Straight Line calculation; Service lines without start date are not shown.",
 "note": ""
 },
 {
@@ -3532,7 +3550,7 @@ body{background:#fff}
 "processing": "Synthetic",
 "xsa": "Final Open/Threshold functions return literal false; the UI state changes interactively.",
 "abap": "apply_status clears the flag; apply_odata_format maps it to false via zcl_fi_das_utility=>bool_to_text.",
-"business": "Checkbox the reviewer ticks to confirm the line. Always unticked when the data is loaded; the save writes Status = Reviewed.",
+"business": "Checkbox the reviewer ticks to confirm the line. Always unticked when the data is loaded; on save the UI sends Status = Reviewed.",
 "note": ""
 },
 {
@@ -3578,17 +3596,6 @@ body{background:#fff}
 "abap": "apply_closure: 1 if PO_CLOSURE is true, otherwise 0.",
 "business": "1 when the line is marked Eligible for Closure – the UI then locks all editable fields of the row.",
 "note": ""
-},
-{
-"ui": "Local Closure Flag",
-"technical": "POCLOSURE_FLAG_LOCAL",
-"sections": "Over, Under",
-"poTypes": "All",
-"processing": "Synthetic",
-"xsa": "TF_getOpenPOFinal returns blank, but the final calculation views / OData entities do not expose the field; the UI sets it locally.",
-"abap": "Not part of the ABAP output (ZFI_DAS_OVER / ZFI_DAS_UNDER); UI-only field.",
-"business": "UI-only helper for the closure confirmation popup; not delivered by the backend.",
-"note": "Field exists in neither OData contract (XSA CV_getOpenPOFinal/CV_getThresholdPOFinal nor ABAP structures); UI-local only."
 },
 {
 "ui": "PO Owner",
@@ -3778,17 +3785,6 @@ body{background:#fff}
 "note": ""
 },
 {
-"ui": "Information ID",
-"technical": "ID",
-"sections": "Information",
-"poTypes": "All",
-"processing": "Synthetic",
-"xsa": "exclusionPO.xsodata generates a local key \"ID\".",
-"abap": "Not present in ABAP exclusionPOType; the entity key is PONUMBER + ITEMNO.",
-"business": "Not used by ABAP; the row is identified by PO Number + Line Item.",
-"note": "ABAP Information entity has no ID property; consumers must use PONUMBER + ITEMNO as key."
-},
-{
 "ui": "PO Value (Company Code)",
 "technical": "POVALUE_COCO",
 "sections": "Over, Under, Information",
@@ -3904,7 +3900,7 @@ body{background:#fff}
 "sections": "Over, Under",
 "poTypes": "All",
 "processing": "Read",
-"xsa": "User master data of the logged-in user via CV_getUserDetails (TF_getSingleUserDetails).",
+"xsa": "SAP user of the PO Owner via CV_getUserDetails (joined on POOWNER_EMAIL).",
 "abap": "get_users (AMDP on USR21/ADRP/ADR6/USR01/USR02) → apply_user.",
 "business": "SAP user ID of the PO Owner.",
 "note": ""
@@ -3915,7 +3911,7 @@ body{background:#fff}
 "sections": "Over, Under",
 "poTypes": "All",
 "processing": "Read",
-"xsa": "Full name of the logged-in user via CV_getUserDetails.",
+"xsa": "Full name of the PO Owner via CV_getUserDetails (joined on POOWNER_EMAIL).",
 "abap": "get_users (ADRP) → apply_user.",
 "business": "Full name of the PO Owner from the SAP user master.",
 "note": ""
@@ -3926,7 +3922,7 @@ body{background:#fff}
 "sections": "Over, Under",
 "poTypes": "All",
 "processing": "Read",
-"xsa": "User decimal notation via CV_getUserDetails; drives the number masks.",
+"xsa": "Decimal notation of the PO Owner via CV_getUserDetails (joined on POOWNER_EMAIL).",
 "abap": "get_users (USR01) → apply_user; also used by get_decimal_format (default X).",
 "business": "Decimal notation of the PO Owner's SAP user (USR01-DCPFM). The formatting of the *_CHAR amounts uses the notation of the logged-in user.",
 "note": ""
@@ -3937,7 +3933,7 @@ body{background:#fff}
 "sections": "Over, Under",
 "poTypes": "All",
 "processing": "Read",
-"xsa": "User date format via CV_getUserDetails.",
+"xsa": "Date format of the PO Owner via CV_getUserDetails (joined on POOWNER_EMAIL).",
 "abap": "get_users (USR01) → apply_user.",
 "business": "Date format of the PO Owner's SAP user (USR01-DATFM).",
 "note": ""

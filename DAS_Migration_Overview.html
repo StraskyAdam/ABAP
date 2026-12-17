@@ -51,6 +51,7 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 @media print{.hbtns,nav,.tools,.cards,#editbar,.rowbtn{display:none!important}header{padding:16px 20px}.wrap{margin-top:10px}.panel{display:block!important;box-shadow:none;page-break-before:always}th{position:static}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .stsel{font-size:12px;padding:2px 4px;border:1px solid #b9c6da;border-radius:5px;background:#fffbe6;cursor:pointer}
 #p-mapping td:first-child{min-width:300px;max-width:360px}
+.nw,#p-mapping th{white-space:nowrap}
 </style></head><body>
 <header><h1>Migration Overview for DAS</h1>
 <div class="hbtns"><button id="bSave">💾 Save</button><button id="bEdit">✎ Edit</button></div></header>
@@ -3941,7 +3942,7 @@ xsa:{title:'XSA objects',desc:'XSA development objects relevant for the migratio
  cols:[['XSA object','obj','code'],['','','arrow'],['ABAP replacement','abap',''],['Status','status','badge']]},
 flow:{title:'Data flow',html:true},
 mapping:{title:'Dashboard fields',desc:'',sections:true,
- cols:[['UI field','ui','b'],['Technical field','technical','code'],['PO type','poTypes','small'],['Processing','processing','small'],['XSA','xsa','small'],['ABAP','abap','small']]}
+ cols:[['UI field','ui','b'],['Technical field','technical','code'],['PO type','poTypes','small nw'],['Processing','processing','small'],['XSA','xsa','small'],['ABAP','abap','small']]}
 };
 const ed=(r,k,cls)=>`<span data-f="${k}" class="${cls}">${esc(r[k])}</span>`;
 function cell(r,[h,k,s]){
@@ -3951,7 +3952,7 @@ function cell(r,[h,k,s]){
  if(s==='method')return `<td><span data-f="${k}" class="m m-${esc(r[k])}">${esc(r[k])}</span></td>`;
  if(k==='ui')return `<td><b>${ed(r,'ui','t')}</b><div class="note">${ed(r,'business','')}</div></td>`;
  if(k==='abap'&&r.note!==undefined)return `<td class="small">${ed(r,'abap','')}${r.note||document.body.classList.contains('edit')?`<div class="note">ℹ ${ed(r,'note','')}</div>`:''}</td>`;
- return `<td class="${s==='small code'?'small':s==='small'?'small':''}">${s==='b'?'<b>':''}${ed(r,k,s.includes('code')?'code':'')}${s==='b'?'</b>':''}</td>`}
+ return `<td class="${s==='small code'?'small':s.startsWith('small')?s:''}">${s==='b'?'<b>':''}${ed(r,k,s.includes('code')?'code':'')}${s==='b'?'</b>':''}</td>`}
 const F={};Object.keys(S).forEach(k=>F[k]={q:'',st:new Set(),sec:'All',po:''});
 const sk='status';
 function cards(){let ch='';['tables','endpoints','jobs','xsa'].forEach(k=>{const R=D[k],c=R.reduce((a,r)=>(a[r.status]=(a[r.status]||0)+1,a),{}),n=R.length,act=n-(c['Obsolete']||0)-(c['Not needed']||0),done=(c['Migrated']||0)+(c['New']||0);

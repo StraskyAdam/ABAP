@@ -256,6 +256,14 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
       <div class="tl-d c"><b class="day">Last day</b>Dashboard closes after CUTOFF_TIME 23:31 CET (P5). 23:48 reconciliation snapshot (P14).</div>
       <div class="tl-d m"><b class="day">Every day</b>07:30 closure file · 23:45 accrual files to RISE (P16) · 23:50 SOX e-mail (P15) · 23:55 closure results (P8).</div>
     </div>
+    <div class="tl-rec">
+      <div><b>Every 30 min</b> — exclusion staging (P9)</div>
+      <div><b>Hourly</b> — release closed lines (P8) · WTD discrepancy (P17)</div>
+      <div><b>Friday 05:00</b> — weekly closure e-mail to POCLOSURE_EMAIL_TO (P8)</div>
+      <div><b>Monthly</b> — replication snapshot (P10)</div>
+      <div><b>Yearly, April</b> — exchange rates (P11)</div>
+      <div><b>On demand</b> — configuration (P18)</div>
+    </div>
   </div>
 
   <!-- ═══ ② PROCESSES ═══ -->
@@ -345,10 +353,10 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
         <h3>P8 · PO closure</h3>
         <div class="obj">close_po · ZFI_DAS_PO_CLOSURE_MAIL · ZFI_DAS_UPDATE_PO_CLOSURE · ZFI_DAS_PO_CLOSURE_EXPORT · ZFI_DAS_NOTIFY_CLOSURE</div>
         <div class="kv"><span>Trigger</span><span>Reviewer ticks "Eligible for Closure" and saves (P3).</span></div>
-        <div class="kv"><span>Steps</span><span><ol><li><b>close_po</b> (immediately, in the save): per PO <code>BAPI_PO_CHANGE</code> sets the final invoice indicator on the selected lines; commit on success, rollback on error.</li><li>Result per line → ZFI_DAS_ECC_STAT: Ariba number (EKKO.UNSEZ), UTC date / time, Success / Fail, FLAG = 'X'.</li><li>Final invoice indicator set → the line no longer meets the open-PO selection and leaves the dashboard.</li><li><b>ZFI_DAS_PO_CLOSURE_MAIL</b> (daily 23:55): all results with FLAG = 'X' → CSV WebService_PO_Success_Failure → template WEBSERVICE_EMAIL to WEBSERVICE_EMAIL_TO → FLAG cleared.</li><li><b>ZFI_DAS_UPDATE_PO_CLOSURE</b> (hourly): lines with Eligible for Closure = true that are no longer open in EKPO → set to false in ZFI_DAS_POSTATUS + audit entry.</li><li><b>ZFI_DAS_PO_CLOSURE_EXPORT</b> (daily 07:30): all Over / Under / For Information lines with Eligible for Closure = true, sorted by company code → CSV &lt;prefix&gt;_&lt;timestamp&gt;.csv (PO Number, Line Item; default prefix Accrual_US) in the target directory.</li><li><b>ZFI_DAS_NOTIFY_CLOSURE</b> (Friday 05:00): e-mail to PO owners listing their lines marked for closure, template POCLOSURE_EMAIL, CSV attachment.</li></ol></span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>close_po</b> (immediately, in the save): per PO <code>BAPI_PO_CHANGE</code> sets the final invoice indicator on the selected lines; commit on success, rollback on error.</li><li>Result per line → ZFI_DAS_ECC_STAT: Ariba number (EKKO.UNSEZ), UTC date / time, Success / Fail, FLAG = 'X'.</li><li>Final invoice indicator set → the line no longer meets the open-PO selection and leaves the dashboard.</li><li><b>ZFI_DAS_PO_CLOSURE_MAIL</b> (daily 23:55): all results with FLAG = 'X' → CSV WebService_PO_Success_Failure → template WEBSERVICE_EMAIL to WEBSERVICE_EMAIL_TO → FLAG cleared.</li><li><b>ZFI_DAS_UPDATE_PO_CLOSURE</b> (hourly): lines with Eligible for Closure = true that are no longer open in EKPO → set to false in ZFI_DAS_POSTATUS + audit entry.</li><li><b>ZFI_DAS_PO_CLOSURE_EXPORT</b> (daily 07:30): all Over / Under / For Information lines with Eligible for Closure = true, sorted by company code → CSV &lt;prefix&gt;_&lt;timestamp&gt;.csv (PO Number, Line Item; default prefix Accrual_US) in the target directory.</li><li><b>ZFI_DAS_NOTIFY_CLOSURE</b> (Friday 05:00): the same lines as the closure file with full dashboard data (33 columns: section, company, PO, line, supplier, values in PO currency and USD, status, service dates, work completed, GR, invoices, Amount to be Accrued, method, owner, preparer, reviewer, last update, account assignment) → pipe CSV Accruals_POClosure_&lt;timestamp&gt;.csv → one e-mail per address in POCLOSURE_EMAIL_TO, template POCLOSURE_EMAIL in the recipient's language. Nothing is sent when there are no lines.</li></ol></span></div>
         <div class="kv"><span>Reads</span><span>ZFI_DAS_POSTATUS · EKKO / EKPO (CDS) · ZFI_DAS_CONF_VAL</span></div>
         <div class="kv"><span>Writes</span><span>EKPO (via BAPI) · ZFI_DAS_ECC_STAT · ZFI_DAS_POSTATUS · ZFI_DAS_AUDITLOG</span></div>
-        <div class="kv"><span>Output</span><span>Closed PO lines in ECC, result e-mail to Finance, closure file, weekly owner e-mail.</span></div>
+        <div class="kv"><span>Output</span><span>Closed PO lines in ECC, daily result e-mail, daily closure file, weekly closure e-mail to Finance.</span></div>
         <div class="biz">💼 Fully consumed POs are closed directly from the dashboard and stop producing accruals.</div>
       </div>
     </div>
@@ -401,8 +409,8 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
         <h3>P13 · Manager escalation</h3>
         <div class="obj">ZFI_DAS_NOTIFY_MANAGER</div>
         <div class="kv"><span>Trigger</span><span>Daily job; sends only on MANAGER_REMINDER_DATE (currently 2, default 24).</span></div>
-        <div class="kv"><span>Steps</span><span><ol><li>Reads all Under and Over lines for all users (pages of 2 000) and keeps lines with status Pending and a @takeda.com owner.</li><li>Assigns a dashboard section: Indirect Services / Material, Below $50k Indirect Service / Material.</li><li>Finds the line manager of every PO owner (Workday ZMD_CONTACT_INFO / ZMD_POSITN_INFO); owners without a @takeda.com manager are skipped.</li><li>One e-mail per manager: TO manager, CC all his PO owners, template NOTIFY_POMANAGER in the manager's language (fallback EN).</li><li>Attachment POOwners_Consolidated_Pending_PO.csv (separator ~): owner, PO, line, description, value USD, last update, section, supplier, PO date, accrual method, service dates.</li><li>Log per owner in ZFI_DAS_MAIL_LOG; test run and force on the selection screen.</li></ol></span></div>
-        <div class="kv"><span>Reads</span><span>Dashboard over / under · Workday tables · ZFI_DAS_CONF_VAL · ZFI_DAS_EMAIL</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Reads all Under and Over lines for all users (pages of 2 000) and keeps lines with status Pending and a @takeda.com owner.</li><li>Assigns a dashboard section: Indirect Services / Material, Below $50k Indirect Service / Material.</li><li>Finds the line manager of every PO owner (MDG tables ZMD_CONTACT_INFO / ZMD_POSITN_INFO); owners without a @takeda.com manager are skipped.</li><li>One e-mail per manager: TO manager, CC all his PO owners, template NOTIFY_POMANAGER in the manager's language (fallback EN).</li><li>Attachment POOwners_Consolidated_Pending_PO.csv (separator ~): owner, PO, line, description, value USD, last update, section, supplier, PO date, accrual method, service dates.</li><li>Log per owner in ZFI_DAS_MAIL_LOG; test run and force on the selection screen.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Dashboard over / under · MDG tables · ZFI_DAS_CONF_VAL · ZFI_DAS_EMAIL</span></div>
         <div class="kv"><span>Writes</span><span>ZFI_DAS_MAIL_LOG</span></div>
         <div class="kv"><span>Output</span><span>Escalation e-mail with the consolidated pending list.</span></div>
         <div class="biz">💼 Managers see which of their people still have unreviewed POs.</div>

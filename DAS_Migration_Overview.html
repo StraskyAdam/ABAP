@@ -50,6 +50,7 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 #editbar{display:none;background:#fff8e1;border:1px solid #f1d58a;border-radius:8px;padding:8px 14px;margin-bottom:12px;font-size:13px}body.edit #editbar{display:block}
 @media print{.hbtns,nav,.tools,.cards,#editbar,.rowbtn{display:none!important}header{padding:16px 20px}.wrap{margin-top:10px}.panel{display:block!important;box-shadow:none;page-break-before:always}th{position:static}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .stsel{font-size:12px;padding:2px 4px;border:1px solid #b9c6da;border-radius:5px;background:#fffbe6;cursor:pointer}
+#p-mapping td:first-child{min-width:300px;max-width:360px}
 </style></head><body>
 <header><h1>Migration Overview for DAS</h1>
 <div class="hbtns"><button id="bSave">💾 Save</button><button id="bEdit">✎ Edit</button></div></header>
@@ -778,6 +779,34 @@ body{background:#fff}
     </div>
 
 
+
+    <div class="shared-title" style="margin-top:32px;">─────── Configuration app — ZFI_DAS_CONFIGURATION_SRV ───────</div>
+
+    <div class="write-grid">
+      <div class="node-step st-facade">
+        <div class="tag tag-fn">OData → Utility class</div>
+        <div class="s-name">ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT → ZCL_FI_DAS_CONFIG_UTIL</div>
+        <div class="s-what">
+          Admin UI for all settings the dashboard and jobs read. Every entity has GET / POST (MODIFY) / DELETE; threshold and userRole also UPDATE. Each call is a direct single-table access in ZCL_FI_DAS_CONFIG_UTIL — no business logic.
+        </div>
+        <div class="s-biz">💼 Business: Admins change thresholds, access, texts and dates without a transport.</div>
+      </div>
+
+      <div class="node-step st-z">
+        <div class="tag tag-z">Entity → Z-Table → used by</div>
+        <div class="s-what">
+          <b>threshold</b> → ZFI_DAS_THRESH → get_keys (Over / Under split)<br>
+          <b>userRole</b> → ZFI_DAS_ROLES → user_role, get_access_scope<br>
+          <b>configValues</b> → ZFI_DAS_CONF_VAL → review day, reminder days, Japan/Brazil, replication, cutoff, e-mail sender / recipients, links<br>
+          <b>emailTemplate</b> → ZFI_DAS_EMAIL → all e-mails (ZCL_FI_DAS_EMAIL)<br>
+          <b>configLang</b> / <b>lang</b> → ZFI_DAS_LANG → languages offered for e-mails<br>
+          <b>ctryConfigPO</b> → ZFI_DAS_COUNTRY → country settings<br>
+          <b>helpLinks</b> / <b>link</b> → ZFI_DAS_HELPLINK → help links in the dashboard (helpLinksParameters by language)<br>
+          <b>videoLinks</b> → ZFI_DAS_VIDEOLNK → training videos (videoLinksParameters by language)
+        </div>
+      </div>
+    </div>
+
     <div class="shared-title" style="margin-top:32px;">─────── Write path — reviewers and background jobs ───────</div>
 
     <div class="write-grid">
@@ -873,14 +902,44 @@ body{background:#fff}
       </div>
 
       <div class="node-step st-report">
-        <div class="tag tag-rep">Background Job — Reconciliation &amp; Export</div>
-        <div class="s-name">ZFI_DAS_RECONCILIATION · _ARCHIVE · exports</div>
+        <div class="tag tag-rep">Background Job — Reconciliation</div>
+        <div class="s-name">ZFI_DAS_RECONCILIATION · ZFI_DAS_RECONCILIATION_ARCHIVE</div>
         <div class="s-what">
-          <b>ZFI_DAS_RECONCILIATION</b>: monthly snapshot of all sections → ZFI_DAS_RECON<br>
-          <b>ZFI_DAS_RECONCILIATION_ARCHIVE</b>: ARCHIVE_FLAG = 'Yes'<br>
-          <b>ZFI_DAS_FILE_EXPORT · ZFI_DAS_PO_CLOSURE_EXPORT</b>: file exports (code not yet in repo)
+          <b>ZFI_DAS_RECONCILIATION</b> (last day of month): reads all dashboard sections (Over / Under / Exclusion, Service / Material) and stores a snapshot of every line with its amounts and review status → ZFI_DAS_RECON<br><br>
+          <b>ZFI_DAS_RECONCILIATION_ARCHIVE</b> (25th): marks all not yet archived snapshot rows in ZFI_DAS_RECON with ARCHIVE_FLAG = 'Yes'
         </div>
-        <div class="s-biz">💼 Business: Month-end evidence and files for the accrual posting.</div>
+        <div class="s-biz">💼 Business: Month-end evidence of what was accrued and who reviewed it.</div>
+      </div>
+
+      <div class="node-step st-report">
+        <div class="tag tag-rep">Background Job — Files (In progress)</div>
+        <div class="s-name">ZFI_DAS_FILE_EXPORT · ZFI_DAS_PO_CLOSURE_EXPORT</div>
+        <div class="s-what">
+          <b>ZFI_DAS_FILE_EXPORT</b> (daily): accrual file per target system (US1, US2, US3, EUC) with the open PO lines and Amount to be Accrued, written to AL11 for the RISE pickup. Data via <code>ZCL_FI_DAS_ACCRUAL_PROVIDER</code> (planned).<br><br>
+          <b>ZFI_DAS_PO_CLOSURE_EXPORT</b> (daily 07:30): file with lines marked Eligible for Closure, written to AL11.
+        </div>
+        <div class="s-note">Code is not in the repo yet — description is the target behaviour.</div>
+        <div class="s-biz">💼 Business: Accrual postings in the target ledgers are created from these files.</div>
+      </div>
+
+      <div class="node-step st-report">
+        <div class="tag tag-rep">Background Job — SOX Point in Time (In progress)</div>
+        <div class="s-name">ZFI_DAS_NOTIFY_SOX</div>
+        <div class="s-what">
+          Monthly snapshot of all open PO lines as of the last day of the month (company code, PO, line, account assignment, supplier, service dates, PO value, invoiced amount, Amount to be Accrued split by distribution %, review status, PO owner, activity number).<br>
+          Sent as CSV by e-mail with template <b>SOX_TEMPLATE</b>.
+        </div>
+        <div class="s-note">Code is not in the repo yet — description is the target behaviour.</div>
+        <div class="s-biz">💼 Business: SOX evidence of the accrual population at month end.</div>
+      </div>
+
+      <div class="node-step st-report" style="border-color:#fc8181;background:#fff5f5;">
+        <div class="tag tag-rep">Background Job — Blocked</div>
+        <div class="s-name">ZFI_DAS_NOTIFY_CLOSURE · WTD Discrepancy</div>
+        <div class="s-what">
+          <b>ZFI_DAS_NOTIFY_CLOSURE</b> (Friday): e-mail to PO owners with their lines marked Eligible for Closure, CSV attachment, template POCLOSURE_EMAIL. Waiting for confirmation of the new PO closure process.<br><br>
+          <b>WTD Discrepancy report</b>: would list Service lines where the saved Services Completed Amount differs from the PO (ZSERV_AMT) and mail them to DISCREPANCY_TO. No ABAP object — waiting for a business decision whether it is still needed.
+        </div>
       </div>
 
     </div><!-- /write-grid -->
@@ -1263,78 +1322,6 @@ body{background:#fff}
 },
 {
 "app": "Dashboard",
-"service": "ZFI_DAS_SRV",
-"ep": "—",
-"method": "—",
-"xsa": "updateThresholdPOClosure.xsjs",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Dashboard",
-"service": "ZFI_DAS_SRV",
-"ep": "—",
-"method": "—",
-"xsa": "dailypoClosureEmail.xsjs",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Dashboard",
-"service": "ZFI_DAS_SRV",
-"ep": "—",
-"method": "—",
-"xsa": "notifyOpenPO.xsjs",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Dashboard",
-"service": "ZFI_DAS_SRV",
-"ep": "—",
-"method": "—",
-"xsa": "cutOffTime.xsodata",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Dashboard",
-"service": "ZFI_DAS_SRV",
-"ep": "—",
-"method": "—",
-"xsa": "dashboard.xsodata",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Dashboard",
-"service": "ZFI_DAS_SRV",
-"ep": "—",
-"method": "—",
-"xsa": "revPendCount.xsodata",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Dashboard",
-"service": "ZFI_DAS_SRV",
-"ep": "—",
-"method": "—",
-"xsa": "service.xsodata",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Dashboard",
-"service": "ZFI_DAS_SRV",
-"ep": "—",
-"method": "—",
-"xsa": "test.xsodata",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Dashboard",
 "service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "helpLinksParameters(IP_LANG='EN')/Results",
 "method": "GET",
@@ -1368,6 +1355,78 @@ body{background:#fff}
 "xsa": "readCtryConfig.xsodata/ctryConfigPO",
 "abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->ctryconfigpo_get_entityset",
 "status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "updateThresholdPOClosure.xsjs",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "dailypoClosureEmail.xsjs",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "notifyOpenPO.xsjs",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "cutOffTime.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "dashboard.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "revPendCount.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "service.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "test.xsodata",
+"abap": "—",
+"status": "Obsolete"
 },
 {
 "app": "Configuration",
@@ -1744,9 +1803,9 @@ body{background:#fff}
 "status": "In progress"
 },
 {
-"job": "SDI Replication",
+"job": "Replication",
 "sched": "—",
-"xsa": "SDI Replication",
+"xsa": "Replication",
 "abap": "ZFI_DAS_REPLICATION",
 "status": "Migrated"
 }
@@ -2944,7 +3003,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKKO.BUKRS, read via the shared PO enrichment functions (TF_getPODetail) and returned by the final dashboard functions.",
 "abap": "ZI_FI_DAS_PO_BASE-COMPANYCODE (EKKO.BUKRS) → get_details / apply_detail.",
-"business": "Legal company the PO is assigned to; also used for user scope and the Japan/Brazil rule.",
+"business": "SAP company code (EKKO-BUKRS) the PO belongs to. Drives the user's access scope (ZFI_DAS_ROLES), the Japan/Brazil service rule and the company code currency.",
 "note": ""
 },
 {
@@ -2955,7 +3014,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "T001.BUTXT joined on EKKO.BUKRS = T001.BUKRS.",
 "abap": "ZI_FI_DAS_PO_BASE-PURCHASINGUNIT (T001.BUTXT) → get_details / apply_detail.",
-"business": "Company name for user-readable output.",
+"business": "Name of the company code (T001-BUTXT), shown next to the code so reviewers recognise the legal entity.",
 "note": ""
 },
 {
@@ -2966,7 +3025,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "T001.LAND1.",
 "abap": "ZI_FI_DAS_PO_BASE-REGION (T001.LAND1) → get_details / apply_detail.",
-"business": "Country/region of the company code.",
+"business": "Country key of the company code (T001-LAND1). Used for grouping and filtering POs by country.",
 "note": ""
 },
 {
@@ -2977,7 +3036,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "T001.WAERS.",
 "abap": "ZI_FI_DAS_PO_BASE-COCDECURR (T001.WAERS) → get_details / apply_detail.",
-"business": "Local accounting currency of the company code.",
+"business": "Local currency of the company code (T001-WAERS) – the currency in which the books of the entity are kept.",
 "note": ""
 },
 {
@@ -2988,7 +3047,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKPO.EBELN / EKKO.EBELN; key of the candidate PO selection.",
 "abap": "ZI_FI_DAS_PO_BASE-PONUMBER (EKPO.EBELN); candidate keys from get_keys (AMDP on ZI_FI_DAS_PO_BASE) → get_details / apply_detail.",
-"business": "Unique purchase order number.",
+"business": "Purchase order number (EKPO-EBELN, range 80xxxxxxxx). Together with Line Item it identifies the row; it is the key for review status, audit log and notifications.",
 "note": ""
 },
 {
@@ -2999,7 +3058,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKPO.EBELP.",
 "abap": "ZI_FI_DAS_PO_BASE-ITEMNO (EKPO.EBELP) → get_details / apply_detail.",
-"business": "Specific purchase order line item.",
+"business": "PO line item (EKPO-EBELP). Every line is reviewed and accrued separately.",
 "note": ""
 },
 {
@@ -3010,7 +3069,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKPO.TXZ01.",
 "abap": "ZI_FI_DAS_PO_BASE-POLINEDESC (EKPO.TXZ01) → get_details / apply_detail.",
-"business": "Short description of the service or material ordered on the PO line.",
+"business": "Short text of the PO line (EKPO-TXZ01) – what was ordered. Helps the reviewer recognise the service or material.",
 "note": ""
 },
 {
@@ -3021,7 +3080,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "EKPO.PSTYP. Japan/Brazil material items with a service start date are reclassified from 0 to 9. Text: 9 = Service, 0 = Material.",
 "abap": "ZI_FI_DAS_PO_BASE-PSTYPE (EKPO.PSTYP); effective type (Japan/Brazil reclassification via get_japan_brazil) computed in get_keys → apply_detail; text via get_pstype_text in apply_odata_format.",
-"business": "Determines whether the item is processed as Service or Material and which accrual calculation applies.",
+"business": "Service or Material. Taken from the item category (EKPO-PSTYP: 9 = Service, 0 = Material); in Japan/Brazil a Material line with a service start date is treated as Service. Decides whether the accrual is based on services completed or on goods received.",
 "note": ""
 },
 {
@@ -3032,7 +3091,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKKO.AEDAT.",
 "abap": "ZI_FI_DAS_PO_BASE-POCREATEDAT (EKKO.AEDAT) → get_details / apply_detail.",
-"business": "PO creation date; the UI also uses it for the New PO indicator.",
+"business": "Date the PO was created/changed (EKKO-AEDAT). The UI uses it to highlight new POs.",
 "note": ""
 },
 {
@@ -3043,7 +3102,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKKO.BEDAT.",
 "abap": "ZI_FI_DAS_PO_BASE-DOCUMENTDATE (EKKO.BEDAT) → get_details / apply_detail; converted to char8 in apply_odata_format.",
-"business": "Purchasing document date.",
+"business": "Purchasing document date (EKKO-BEDAT) as entered on the PO.",
 "note": ""
 },
 {
@@ -3054,7 +3113,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKKO.EKORG.",
 "abap": "ZI_FI_DAS_PO_BASE-PURCHASINGORGANIZATION (EKKO.EKORG) → get_details / apply_detail.",
-"business": "Purchasing organization responsible for the PO.",
+"business": "Purchasing organisation that issued the PO (EKKO-EKORG).",
 "note": ""
 },
 {
@@ -3065,7 +3124,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKKO.UNSEZ.",
 "abap": "ZI_FI_DAS_PO_BASE-EPNUMBER (EKKO.UNSEZ) → get_details / apply_detail.",
-"business": "Reference EP/PR number; also used for the closure integration with Ariba.",
+"business": "Reference number of the purchase requisition / EP (EKKO-UNSEZ). Shown to identify the original request and written to the PO closure log (ZFI_DAS_ECC_STAT).",
 "note": ""
 },
 {
@@ -3076,7 +3135,7 @@ body{background:#fff}
 "processing": "Formatted",
 "xsa": "EKKO.LIFNR; XSA removes leading zeros with LTRIM.",
 "abap": "ZI_FI_DAS_PO_BASE-SUPPLIERID (EKKO.LIFNR) → get_details / apply_detail (ALPHA = OUT).",
-"business": "Technical supplier identifier in SAP.",
+"business": "Vendor number (EKKO-LIFNR) without leading zeros.",
 "note": ""
 },
 {
@@ -3087,7 +3146,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "LFA1.NAME1 via LEFT JOIN on EKKO.LIFNR.",
 "abap": "ZI_FI_DAS_PO_BASE-SUPPLIERNAME (LFA1.NAME1) → get_details / apply_detail.",
-"business": "Supplier business name.",
+"business": "Vendor name (LFA1-NAME1). Can be used as search filter.",
 "note": ""
 },
 {
@@ -3098,7 +3157,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKKO.WAERS.",
 "abap": "ZI_FI_DAS_PO_BASE-POCURRENCY (EKKO.WAERS) → get_details / apply_detail.",
-"business": "Currency in which the PO is issued.",
+"business": "Currency of the PO (EKKO-WAERS). All amounts without (USD) are in this currency.",
 "note": ""
 },
 {
@@ -3109,7 +3168,7 @@ body{background:#fff}
 "processing": "Synthetic",
 "xsa": "Final XSA output returns a blank literal.",
 "abap": "Not read from any source; apply_odata_format sets a space when initial.",
-"business": "Reserved invoice currency field; not populated by the active dashboard.",
+"business": "Not used – always empty. Kept only because the UI model contains it.",
 "note": ""
 },
 {
@@ -3120,7 +3179,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "EKPO.BRTWR. For JPY/VND the historical ×100 factor is applied in the dashboard output.",
 "abap": "ZI_FI_DAS_PO_BASE-GROSSVALUE (EKPO.BRTWR) × get_currency_factor (×100 for JPY/VND) → get_details / apply_detail.",
-"business": "Gross value of the PO line in PO currency.",
+"business": "Gross value of the PO line (EKPO-BRTWR) in PO currency. Upper limit for the Straight Line amount. JPY/VND values are multiplied by 100 to show the real amount.",
 "note": ""
 },
 {
@@ -3131,7 +3190,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "POVALUE converted via SF_ConvertCurrency using ZT_EDGE_EXCHANGERATE.",
 "abap": "apply_currency: convert_to_usd(GROSSVALUE) with the rate from get_exchange_rate (ZFI_DAS_EXCHRT, loaded by get_exchrt).",
-"business": "USD equivalent of the PO value for cross-country comparison.",
+"business": "PO line value converted to USD with the monthly rate from ZFI_DAS_EXCHRT – makes POs in different currencies comparable.",
 "note": ""
 },
 {
@@ -3142,7 +3201,7 @@ body{background:#fff}
 "processing": "Formatted",
 "xsa": "Rate taken from ZT_EDGE_EXCHANGERATE. The text field is formatted with mask 0.000000 according to the user decimal format.",
 "abap": "ZFI_DAS_EXCHRT (loaded by get_exchrt) → get_exchange_rate / apply_currency; EXCHANGERATE text via zcl_fi_das_utility=>format_odata_amount (6 decimals, user decimal format) in apply_odata_format.",
-"business": "Rate used to convert document currency to USD.",
+"business": "Rate PO currency → USD used for all USD columns on the row (ZFI_DAS_EXCHRT, rate type NYB2, loaded by ZFI_DAS_EXCHANGE_RATE).",
 "note": ""
 },
 {
@@ -3153,7 +3212,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKPO.ZSTART_DATE. Mandatory for the regular Service PO selection.",
 "abap": "ZI_FI_DAS_PO_BASE-WRKSTRTDATE (EKPO.ZSTART_DATE) → get_details / apply_detail.",
-"business": "Start of the service period; input to the Straight Line calculation.",
+"business": "Start of the service period (EKPO-ZSTART_DATE). Start point of the Straight Line calculation; Service lines without start and end date are not shown.",
 "note": ""
 },
 {
@@ -3164,7 +3223,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKPO.ZEND_DATE.",
 "abap": "ZI_FI_DAS_PO_BASE-WRKENDDATE (EKPO.ZEND_DATE) → get_details / apply_detail.",
-"business": "End of the service period; input to the Straight Line calculation.",
+"business": "End of the service period (EKPO-ZEND_DATE). Together with the start date it defines how many months the PO value is spread over.",
 "note": ""
 },
 {
@@ -3175,7 +3234,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "SF_accrualMethod selects the WTD value or the STL result based on the persisted method and ZSERV_AMT availability.",
 "abap": "apply_calculation → calculate_accrual: WTD = ZI_FI_DAS_PO_BASE-SERVICEAMOUNT (EKPO.ZSERV_AMT), otherwise calculate_straight_line (get_stl_periods, calculate_stl_result).",
-"business": "Value of work completed up to the current accounting period.",
+"business": "Value of services delivered up to now. Work To Date: amount entered on the PO (EKPO-ZSERV_AMT). Straight Line: PO value × elapsed months / total months. Base for Amount to be Accrued on Service lines.",
 "note": ""
 },
 {
@@ -3186,7 +3245,7 @@ body{background:#fff}
 "processing": "Formatted",
 "xsa": "Final functions use TO_NVARCHAR with mask 0.00 or 0,0.00 and the user decimal format.",
 "abap": "apply_odata_format: zcl_fi_das_utility=>format_odata_amount (2 decimals, grouping, decimal format from get_decimal_format).",
-"business": "Text value of completed work prepared for UI display.",
+"business": "Services Completed Amount as text in the user's decimal notation (e.g. 1.234,56 or 1,234.56) – what the grid actually displays.",
 "note": ""
 },
 {
@@ -3197,7 +3256,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "SF_accrualMethod returns the manual WTD percentage or the STL percentage rounded to one decimal.",
 "abap": "calculate_accrual: WTD = zcl_fi_das_utility=>parse_percentage(ZI_FI_DAS_PO_BASE-SERVICEPERCENTAGE), otherwise calculate_straight_line (rounded to 1 decimal).",
-"business": "Completion percentage of the service contract.",
+"business": "Services completed as % of PO value. Work To Date: percentage from the PO (EKPO-ZSERV_PERC); Straight Line: elapsed share of the service period (1 decimal).",
 "note": ""
 },
 {
@@ -3208,7 +3267,7 @@ body{background:#fff}
 "processing": "Formatted",
 "xsa": "Final XSA wrappers format the text field with mask 0.00 / 0,0.00.",
 "abap": "apply_odata_format: zcl_fi_das_utility=>format_odata_amount (2 decimals, no grouping).",
-"business": "Text UI variant of the percentage, e.g. 25.0 is shown as 25.00.",
+"business": "% of Services Completed as display text (2 decimals).",
 "note": "ABAP does not group thousands; irrelevant because percentages are below 1000."
 },
 {
@@ -3219,7 +3278,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "SF_ConvertCurrency on the resulting TOTWRKCOMPAMT using ZT_EDGE_EXCHANGERATE; for JPY/VND the call-site /100 cancels the internal factor.",
 "abap": "calculate_accrual / calculate_straight_line: convert_to_usd(amount / get_currency_factor) with the rate from get_exchange_rate (ZFI_DAS_EXCHRT).",
-"business": "USD equivalent of completed work.",
+"business": "Services Completed Amount converted to USD.",
 "note": ""
 },
 {
@@ -3230,7 +3289,7 @@ body{background:#fff}
 "processing": "Formatted",
 "xsa": "Final XSA wrapper formats the value with two decimals.",
 "abap": "apply_odata_format: zcl_fi_das_utility=>format_odata_amount (2 decimals, grouping).",
-"business": "Text USD variant of completed work prepared for the UI.",
+"business": "Services Completed Amount (USD) as display text in the user's decimal notation.",
 "note": ""
 },
 {
@@ -3241,7 +3300,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "Over reads the latest Services Completed Amount entry for the previous month from ZT_EDGE_AUDITLOG; Under and Information use WORKCOMPLASTMONTHAMT from ZT_EDGE_SERVICEPO_STATUS.",
 "abap": "apply_status: Over from get_services_completed (AMDP on ZFI_DAS_AUDITLOG, previous month); Under/Information from ZFI_DAS_POSTATUS-WORKCOMPLASTMONTHAMT (get_status).",
-"business": "Completed work reference value from the previous month.",
+"business": "Services Completed Amount confirmed in the previous month – lets the reviewer compare progress month over month. Over: last value from the audit log of the previous month; Under: value stored on the status record.",
 "note": "Only Over uses the audit log; Under/Information use the status table value (same in both systems)."
 },
 {
@@ -3252,7 +3311,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "SF_accrualMethod returns technical X or blank; final Open/Under wrappers map it to true/false text.",
 "abap": "calculate_accrual / calculate_straight_line set X; apply_odata_format maps to true/false via zcl_fi_das_utility=>bool_to_text (Over/Under).",
-"business": "Indicates whether services are spread over time using the Straight Line method.",
+"business": "Checkbox: spread the PO value evenly over the service period. Ticking/unticking recalculates the amounts immediately (methodParameters); the choice is saved with Mark as Reviewed.",
 "note": ""
 },
 {
@@ -3263,7 +3322,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "SF_accrualMethod chooses between WTD and STL (material always STL). The active Under path (TF_getOpenAllThresholdPO → TF_getPODetail) does not force STL.",
 "abap": "ZFI_DAS_POSTATUS-ACCRUALMETHOD (get_status / apply_status) → calculate_accrual; text via zcl_fi_das_utility=>get_accrual_method_text in apply_odata_format.",
-"business": "Method used to calculate completed work and the resulting accrual.",
+"business": "How completed services are determined: Work To Date (amount entered on the PO) or Straight Line (time-based). Material lines are always Straight Line without amounts. Stored per line in ZFI_DAS_POSTATUS.",
 "note": "The forced STL for Under exists only in TF_getOpenAllPO with threshold 2, which is not used by the active Under flow."
 },
 {
@@ -3274,7 +3333,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "TF_getPOGRValue uses material PSTYPE 0 and EKBE.BEWTP = E; MENGE × NETPR / PEINH with SHKZG sign and JPY/VND factor.",
 "abap": "ZI_FI_DAS_EKBE (BEWTP E, BUDAT ≤ get_history_cutoff_date) → get_history / apply_history (truncated to 2 decimals).",
-"business": "Value of material physically received up to the cutoff date.",
+"business": "Value of goods received on the PO line up to the cutoff date (GR postings in EKBE, quantity × price; reversals subtract). Base for Amount to be Accrued on Material lines. Cutoff = end of previous month on days 1–6, else end of current month.",
 "note": ""
 },
 {
@@ -3285,7 +3344,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "Each GR history row is converted to USD, rounded and then summed; NULL when no GR exists (left join, no IFNULL).",
 "abap": "get_history: per-row convert_to_usd (rate from ZFI_DAS_EXCHRT), summed → apply_history.",
-"business": "USD equivalent of received material.",
+"business": "Goods Received to Date converted to USD.",
 "note": "ABAP returns 0 when there is no GR history, XSA returns NULL; displayed value is the same, filtering/sorting on empty values differs."
 },
 {
@@ -3296,7 +3355,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "TF_getPOInvValue aggregates EKBE invoice history for BEWTP Q/N and VGABE 2/3 with SHKZG sign; IFNULL to 0 in CV_getOpenPO.",
 "abap": "ZI_FI_DAS_EKBE (BEWTP Q/N, VGABE 2/3, WRBTR) → get_history / apply_history.",
-"business": "Total invoices posted to the PO line up to the cutoff date.",
+"business": "Invoices posted to the PO line up to the cutoff date (EKBE invoice postings, document currency). Already invoiced amounts are not accrued again.",
 "note": ""
 },
 {
@@ -3307,7 +3366,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "Individual invoice history rows are converted to USD before aggregation; NULL when no invoice exists.",
 "abap": "get_history: per-row convert_to_usd of WRBTR (rate from ZFI_DAS_EXCHRT), summed → apply_history.",
-"business": "USD equivalent of invoices posted so far.",
+"business": "Invoice Amount to Date converted to USD.",
 "note": "ABAP returns 0 when there is no invoice history, XSA returns NULL; displayed value is the same, filtering/sorting on empty values differs."
 },
 {
@@ -3318,7 +3377,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "The calculation view maps a negative or zero invoice amount to zero.",
 "abap": "apply_calculation → calculate_invoice_value (max(0, INVVALUE)).",
-"business": "Normalized invoice value used for the accrual calculation.",
+"business": "Invoice value used in the calculation – negative totals (credit memos above invoices) are treated as 0.",
 "note": ""
 },
 {
@@ -3329,7 +3388,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "Service: MAX(0, TOTWRKCOMPAMT − INVVALUE_CAL). Material: MAX(0, GRVALUE − INVVALUE_CAL).",
 "abap": "apply_calculation → calculate_accrued_amount (service TOTWRKCOMPAMT, material GRVALUE, minus INVVALUE_CAL, floored at 0).",
-"business": "Amount Finance should accrue without double-counting invoices.",
+"business": "The result of the review: amount Finance accrues this month. Service: Services Completed − invoiced; Material: Goods Received − invoiced; never below 0.",
 "note": ""
 },
 {
@@ -3340,7 +3399,7 @@ body{background:#fff}
 "processing": "Formatted",
 "xsa": "Final wrapper formats the value with two decimals according to the user decimal format.",
 "abap": "apply_odata_format: zcl_fi_das_utility=>format_odata_amount (2 decimals, grouping).",
-"business": "Text local accrual amount for the UI.",
+"business": "Amount to be Accrued as display text in the user's decimal notation.",
 "note": ""
 },
 {
@@ -3351,7 +3410,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "ROUND(EXCHANGERATE × AMOUNTACCRUED, 2) in CV_getOpenPO; rate from ZT_EDGE_EXCHANGERATE.",
 "abap": "apply_currency: round(AMOUNTACCRUED × EXCHANGERATE, 2) half-up; rate from get_exchange_rate (ZFI_DAS_EXCHRT).",
-"business": "USD equivalent of the amount to be accrued.",
+"business": "Amount to be Accrued in USD (rounded to 2 decimals) – used for reporting and the accrual files.",
 "note": ""
 },
 {
@@ -3362,7 +3421,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "ZT_EDGE_SERVICEPO_STATUS.STATUS with read-time CASE logic (review day). PO_CLOSURE = true always gives Reviewed; old Reviewed entries may be shown as Pending.",
 "abap": "ZFI_DAS_POSTATUS-STATUS (get_status / apply_status) → determine_status (get_review_action, get_review_day); Pending when no status row.",
-"business": "Shows whether the user confirmed the monthly PO review.",
+"business": "Pending or Reviewed for the current month. Reviewed is valid only for the current review cycle and turns back to Pending automatically in the next month after the review day (ACCRUAL_REVIEW_DATE); lines marked Eligible for Closure stay Reviewed.",
 "note": ""
 },
 {
@@ -3373,7 +3432,7 @@ body{background:#fff}
 "processing": "Synthetic",
 "xsa": "Final Open/Threshold functions return literal false; the UI state changes interactively.",
 "abap": "apply_status clears the flag; apply_odata_format maps it to false via zcl_fi_das_utility=>bool_to_text.",
-"business": "Temporary UI state of the Mark as Reviewed action.",
+"business": "Checkbox the reviewer ticks to confirm the line. Always unticked when the data is loaded; the save writes Status = Reviewed.",
 "note": ""
 },
 {
@@ -3384,7 +3443,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "ZT_EDGE_SERVICEPO_STATUS.REVIWED_BY (historical typo in the column name).",
 "abap": "ZFI_DAS_POSTATUS-REVIEWED_BY → get_status / apply_status, exposed as output field REVIWED_BY (ZFI_DAS_OVER_UNDER).",
-"business": "E-mail or ID of the user who last reviewed the PO.",
+"business": "E-mail of the user who last saved the review.",
 "note": "Only the DB column is renamed (ZFI_DAS_POSTATUS-REVIEWED_BY); the OData field keeps the name REVIWED_BY, so the contract is unchanged."
 },
 {
@@ -3395,7 +3454,7 @@ body{background:#fff}
 "processing": "Formatted",
 "xsa": "ZT_EDGE_SERVICEPO_STATUS.CHANGED_ON; XSA uses UTCTOLOCAL(..., CET).",
 "abap": "ZFI_DAS_POSTATUS-CHANGED_ON → get_status / apply_status via zcl_fi_das_utility=>utc_to_cet_timestamp.",
-"business": "Time of the last change of the status record.",
+"business": "When the review was last saved (CET).",
 "note": ""
 },
 {
@@ -3406,7 +3465,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "ZT_EDGE_SERVICEPO_STATUS.PO_CLOSURE; a missing value is mapped to false in the final wrappers.",
 "abap": "ZFI_DAS_POSTATUS-PO_CLOSURE → apply_status (is_closed); text via zcl_fi_das_utility=>bool_to_text in apply_odata_format.",
-"business": "Marks fully completed POs ready to be closed in Ariba.",
+"business": "Reviewer confirms that the PO line is fully delivered and can be closed. On save the line is closed in ECC (final invoice flag via BAPI_PO_CHANGE) and Finance is informed by e-mail.",
 "note": ""
 },
 {
@@ -3417,7 +3476,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "Derived from PO_CLOSURE: true = 1, otherwise 0.",
 "abap": "apply_closure: 1 if PO_CLOSURE is true, otherwise 0.",
-"business": "Technical flag used by the UI to disable editable fields of a closed PO.",
+"business": "1 when the line is marked Eligible for Closure – the UI then locks all editable fields of the row.",
 "note": ""
 },
 {
@@ -3428,7 +3487,7 @@ body{background:#fff}
 "processing": "Synthetic",
 "xsa": "TF_getOpenPOFinal returns blank, but the final calculation views / OData entities do not expose the field; the UI sets it locally.",
 "abap": "Not part of the ABAP output (ZFI_DAS_OVER / ZFI_DAS_UNDER); UI-only field.",
-"business": "Temporary UI state after an interactive closure action.",
+"business": "UI-only helper for the closure confirmation popup; not delivered by the backend.",
 "note": "Field exists in neither OData contract (XSA CV_getOpenPOFinal/CV_getThresholdPOFinal nor ABAP structures); UI-local only."
 },
 {
@@ -3439,7 +3498,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "Derived from EKPO.PO_REQUESTOR in the PO Owner flow; selection also matches on EKPO.PO_PREPARER.",
 "abap": "ZI_FI_DAS_PO_BASE-POREQUESTOR (EKPO.PO_REQUESTOR) lowercased in get_keys (owner filter on requestor or preparer) → apply_detail (zcl_fi_das_utility=>normalize_email).",
-"business": "User responsible for reviewing the PO.",
+"business": "PO Owner (requestor on the PO, EKPO-PO_REQUESTOR) – the person responsible for reviewing the line and the recipient of notifications. PO Owners see only their own lines.",
 "note": ""
 },
 {
@@ -3450,7 +3509,7 @@ body{background:#fff}
 "processing": "Formatted",
 "xsa": "LOWER(EKPO.PO_PREPARER).",
 "abap": "ZI_FI_DAS_PO_BASE-POPREPARER (EKPO.PO_PREPARER) → get_details / apply_detail (zcl_fi_das_utility=>normalize_email).",
-"business": "User who prepared the PO; may have the same access as the PO Owner.",
+"business": "Person who created the PO (EKPO-PO_PREPARER). Sees the same lines as the PO Owner and also receives reminders.",
 "note": ""
 },
 {
@@ -3461,7 +3520,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "EKKN.SAKTO; LTRIM of leading zeros and STRING_AGG with delimiter ;.",
 "abap": "ZI_FI_DAS_EKKN-SAKTO → get_accounts / apply_account (zcl_fi_das_utility=>alpha_output, append_delimited with ;).",
-"business": "GL account assigned to the PO line.",
+"business": "GL account(s) of the account assignment (EKKN-SAKTO). Several assignments are separated by ';'.",
 "note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
 },
 {
@@ -3472,7 +3531,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "EKKN.KOSTL; LTRIM of leading zeros and STRING_AGG.",
 "abap": "ZI_FI_DAS_EKKN-KOSTL → get_accounts / apply_account (alpha_output, append_delimited with ;).",
-"business": "Cost center funding the PO line.",
+"business": "Cost center(s) charged by the PO line (EKKN-KOSTL), ';'-separated. Used for the access scope of TBS/Finance users.",
 "note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
 },
 {
@@ -3483,7 +3542,7 @@ body{background:#fff}
 "processing": "Synthetic",
 "xsa": "TF_getExclusionPOs explicitly returns NULL AS COSTCENTERDESC.",
 "abap": "apply_exclusion clears the field (ZFI_DAS_EXCLUDE).",
-"business": "Part of the Information contract but not populated by the active flow.",
+"business": "Not used – always empty.",
 "note": ""
 },
 {
@@ -3494,7 +3553,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "CSKS.ZZRPTUN via the EKKN cost-center assignment; STRING_AGG.",
 "abap": "ZI_FI_DAS_CSKS-ZZRPTUN (valid on today) → get_accounts / apply_account (append_delimited with ;).",
-"business": "Reporting/management unit, also used for access scope.",
+"business": "Management unit of the cost center (CSKS-ZZRPTUN). Used for the access scope of TBS/Finance users.",
 "note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
 },
 {
@@ -3505,7 +3564,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "EKKN.AUFNR; LTRIM of leading zeros and STRING_AGG.",
 "abap": "ZI_FI_DAS_EKKN-AUFNR → get_accounts / apply_account (alpha_output, append_delimited with ;).",
-"business": "Internal order used for cost assignment.",
+"business": "Internal order(s) of the account assignment (EKKN-AUFNR).",
 "note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
 },
 {
@@ -3516,7 +3575,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "EKKN.PRCTR; STRING_AGG.",
 "abap": "ZI_FI_DAS_EKKN-PRCTR → get_accounts / apply_account (append_delimited with ;).",
-"business": "Profit center assigned to the PO line cost.",
+"business": "Profit center(s) of the account assignment (EKKN-PRCTR).",
 "note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
 },
 {
@@ -3527,7 +3586,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "EKKN.ANLN1; LTRIM of leading zeros and STRING_AGG (blank values skipped).",
 "abap": "ZI_FI_DAS_EKKN-ANLN1 → get_accounts / apply_account (alpha_output, append_delimited, trim_delimiters).",
-"business": "Asset number when the PO is posted to an asset.",
+"business": "Asset number when the line is capitalised on an asset (EKKN-ANLN1).",
 "note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
 },
 {
@@ -3538,7 +3597,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "EKKN.VPROZ; STRING_AGG for multiple account assignments.",
 "abap": "ZI_FI_DAS_EKKN-VPROZ → get_accounts / apply_account (NUMBER = RAW, append_delimited with ;).",
-"business": "Percentage split of the PO line across account assignments.",
+"business": "Share of the line per account assignment in % (EKKN-VPROZ), in the same order as GL account / cost center.",
 "note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
 },
 {
@@ -3549,7 +3608,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKPO.MENGE.",
 "abap": "ZI_FI_DAS_PO_BASE-ORDERQUANTITY (EKPO.MENGE) → get_details / apply_detail (zcl_fi_das_utility=>truncate_decimal, 2 decimals).",
-"business": "Ordered quantity of material or service.",
+"business": "Ordered quantity of the PO line (EKPO-MENGE).",
 "note": ""
 },
 {
@@ -3560,7 +3619,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "EKPO.ZACTIVITYNBR.",
 "abap": "ZI_FI_DAS_PO_BASE-ZACTIVITYNBR (EKPO.ZACTIVITYNBR) → get_details / apply_detail.",
-"business": "Additional business activity identifier linked to the PO.",
+"business": "Activity number from the PO line (EKPO-ZACTIVITYNBR).",
 "note": ""
 },
 {
@@ -3571,7 +3630,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "MAX(ZT_POLINE_AUDIT.CHANGEDON) per PONUMBER + LINEITEM, UTCTOLOCAL(..., CET).",
 "abap": "ZFI_DAS_PO_AUDIT MAX(CHANGEDON) → get_notifications / apply_notification (zcl_fi_das_utility=>utc_to_cet_timestamp).",
-"business": "Time of the last notification to the PO Owner.",
+"business": "When TBS/Finance last sent \"Notify PO Owner\" for this line (CET). Over tab only.",
 "note": ""
 },
 {
@@ -3582,7 +3641,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "DAYS_BETWEEN(CURRENT_UTCTIMESTAMP, MAX(CHANGEDON)) = 0.",
 "abap": "get_notifications / apply_notification: zcl_fi_das_utility=>is_current_utc_day(MAX CHANGEDON).",
-"business": "Anti-spam flag preventing repeated notification on the same UTC day.",
+"business": "True when the owner was already notified today – the UI blocks another notification.",
 "note": ""
 },
 {
@@ -3593,7 +3652,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "ZT_EDGE_EXCLUSIONPO.RULETYPE; one PO item may have several rules aggregated with ;.",
 "abap": "ZFI_DAS_PO_EXCL-RULETYPE → get_exclusions (sorted, aggregated with ;) / apply_exclusion.",
-"business": "Technical code of the rule that excluded the PO from the accrual process.",
+"business": "Code(s) of the exclusion rule(s) that removed the line from accrual: GL, CC, PC, PO, VD, IV.",
 "note": "XSA STRING_AGG has no ORDER BY (nondeterministic order); ABAP sorts rule types. Same set of values and delimiter."
 },
 {
@@ -3604,7 +3663,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "CASE mapping of GL, CC, PC, PO, VD and IV to user text, aggregated with ;.",
 "abap": "get_exclusions with get_rule_text (GL/CC/PC/PO/VD/IV texts) / apply_exclusion.",
-"business": "User-readable reason why the PO was excluded.",
+"business": "Readable reason for the exclusion, e.g. \"Cost Element (GL/BL)\", \"Cost Center\", \"Vendor\".",
 "note": "Texts identical; aggregation order follows RULETYPE (see RULETYPE ordering note)."
 },
 {
@@ -3615,7 +3674,7 @@ body{background:#fff}
 "processing": "Synthetic",
 "xsa": "Technical field of the final contract with no active business value (blank literal).",
 "abap": "apply_odata_format clears the field.",
-"business": "Reserved technical flag.",
+"business": "Not used – always empty.",
 "note": ""
 },
 {
@@ -3626,7 +3685,7 @@ body{background:#fff}
 "processing": "Synthetic",
 "xsa": "exclusionPO.xsodata generates a local key \"ID\".",
 "abap": "Not present in ABAP exclusionPOType; the entity key is PONUMBER + ITEMNO.",
-"business": "Technical row identifier for the result consumer.",
+"business": "Not used by ABAP; the row is identified by PO Number + Line Item.",
 "note": "ABAP Information entity has no ID property; consumers must use PONUMBER + ITEMNO as key."
 },
 {
@@ -3637,7 +3696,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "EKPO.BRTWR ×100 for JPY/VND (TF_getPODetailQuery), i.e. same value as POVALUE.",
 "abap": "apply_currency: POVALUE_COCO = POVALUE.",
-"business": "PO value used in company-code context.",
+"business": "Same value as PO Value; kept for the UI.",
 "note": ""
 },
 {
@@ -3648,7 +3707,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "totWrkCompAmt_cocdecurr = SF_accrualMethod totWrkCompAmt_usd_out (USD value despite the name).",
 "abap": "apply_currency: convert_to_usd(TOTWRKCOMPAMT).",
-"business": "Completed work amount in the cocdecurr field (USD-converted).",
+"business": "Services Completed Amount in USD, delivered in the company code field for the UI.",
 "note": "Both systems fill it with the USD conversion despite the field name."
 },
 {
@@ -3659,7 +3718,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "TOTWRKCOMPAMT_COCDECURR − INVVALUE_COCDECURR in CV_getOpenPO.",
 "abap": "apply_currency: TOTWRKCOMPAMT_COCDECURR − INVVALUE_COCDECURR.",
-"business": "Accrual amount in the cocdecurr field.",
+"business": "Amount to be Accrued in the company code field (Services Completed − invoices in local currency).",
 "note": ""
 },
 {
@@ -3670,7 +3729,7 @@ body{background:#fff}
 "processing": "Formatted",
 "xsa": "Final wrapper formats AMOUNTACCRUED_USD with two decimals and the user decimal format.",
 "abap": "apply_odata_format: zcl_fi_das_utility=>format_odata_amount (2 decimals, grouping).",
-"business": "Text USD accrual amount for the UI.",
+"business": "Amount to be Accrued (USD) as display text.",
 "note": ""
 },
 {
@@ -3681,7 +3740,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "TF_getPOGRValue grvalue_cocdecurr (same formula as GRVALUE), IFNULL to 0.",
 "abap": "apply_history: GRVALUE_COCDECURR = GRVALUE.",
-"business": "GR value in the cocdecurr field.",
+"business": "Same value as Goods Received to Date; kept for the UI.",
 "note": ""
 },
 {
@@ -3692,7 +3751,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "TF_getPOInvValue sum of DMBTR with SHKZG sign and JPY/VND factor, IFNULL to 0.",
 "abap": "ZI_FI_DAS_EKBE-DMBTR → get_history / apply_history.",
-"business": "Invoices posted so far in company code currency.",
+"business": "Invoices posted so far in company code currency (EKBE-DMBTR).",
 "note": ""
 },
 {
@@ -3703,7 +3762,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "ZT_EDGE_SERVICEPO_STATUS.TOTALWORKCOMPLTODATE.",
 "abap": "ZFI_DAS_POSTATUS-TOTALWORKCOMPLTODATE → get_status / apply_status.",
-"business": "Persisted work-to-date amount from the status table.",
+"business": "Services Completed Amount last saved by the reviewer (ZFI_DAS_POSTATUS).",
 "note": ""
 },
 {
@@ -3714,7 +3773,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "ZT_EDGE_SERVICEPO_STATUS.CHANGEDDATE with review-day CASE logic in TF_getPODetail.",
 "abap": "ZFI_DAS_POSTATUS → apply_status / determine_review.",
-"business": "Date of the last review change.",
+"business": "Date of the last review save (UTC) – used to decide whether Reviewed is still valid this month.",
 "note": ""
 },
 {
@@ -3725,7 +3784,7 @@ body{background:#fff}
 "processing": "Calculated",
 "xsa": "ZT_EDGE_SERVICEPO_STATUS.CHANGEDTIME with review-day CASE logic in TF_getPODetail.",
 "abap": "ZFI_DAS_POSTATUS → apply_status / determine_review.",
-"business": "Time of the last review change.",
+"business": "Time of the last review save (UTC).",
 "note": ""
 },
 {
@@ -3736,7 +3795,7 @@ body{background:#fff}
 "processing": "Aggregated",
 "xsa": "EKKN.ZEKKN aggregated per PO item.",
 "abap": "ZI_FI_DAS_EKKN-ZEKKN → get_accounts / apply_account (append_delimited with ;).",
-"business": "Account assignment sequence numbers of the PO line.",
+"business": "Sequence numbers of the account assignment lines (EKKN-ZEKKN).",
 "note": "Same aggregation-order caveat as other account fields (XSA STRING_AGG unordered, ABAP sorted by ZEKKN)."
 },
 {
@@ -3747,7 +3806,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "User master data of the logged-in user via CV_getUserDetails (TF_getSingleUserDetails).",
 "abap": "get_users (AMDP on USR21/ADRP/ADR6/USR01/USR02) → apply_user.",
-"business": "Logged-in user ID.",
+"business": "SAP user ID of the PO Owner.",
 "note": ""
 },
 {
@@ -3758,7 +3817,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "Full name of the logged-in user via CV_getUserDetails.",
 "abap": "get_users (ADRP) → apply_user.",
-"business": "Full name of the logged-in user.",
+"business": "Full name of the PO Owner from the SAP user master.",
 "note": ""
 },
 {
@@ -3769,7 +3828,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "User decimal notation via CV_getUserDetails; drives the number masks.",
 "abap": "get_users (USR01) → apply_user; also used by get_decimal_format (default X).",
-"business": "User decimal notation used for formatted fields.",
+"business": "Decimal notation of the PO Owner's SAP user (USR01-DCPFM). The formatting of the *_CHAR amounts uses the notation of the logged-in user.",
 "note": ""
 },
 {
@@ -3780,7 +3839,7 @@ body{background:#fff}
 "processing": "Read",
 "xsa": "User date format via CV_getUserDetails.",
 "abap": "get_users (USR01) → apply_user.",
-"business": "User date format for UI rendering.",
+"business": "Date format of the PO Owner's SAP user (USR01-DATFM).",
 "note": ""
 }
 ],
@@ -3796,8 +3855,8 @@ const COL={'Migrated':'#1e8e3e','New':'#007c89','In progress':'#e8a33d','To do':
 // column: [header, key, style]  style: code | b (bold) | small | badge | method | arrow
 const S={
 tables:{title:'Tables',desc:'HANA tables used by XSA and their ECC equivalent.',cols:[['HANA table','hana','code'],['ECC table','ecc','code'],['Status','status','badge']]},
-endpoints:{title:'Endpoints',desc:'Dashboard and Configuration app endpoints',group:'app',sub:'service',
- cols:[['XSA endpoint','xsa','code'],['','','arrow'],['SEGW endpoint','ep','code'],['Method','method','method'],['ABAP implementation','abap','small code'],['Status','status','badge']]},
+endpoints:{title:'Endpoints',desc:'Dashboard and Configuration app endpoints',group:'app',
+ cols:[['XSA endpoint','xsa','code'],['','','arrow'],['SEGW service','service','code'],['SEGW endpoint','ep','code'],['Method','method','method'],['ABAP implementation','abap','small code'],['Status','status','badge']]},
 jobs:{title:'Background jobs',desc:'',
  cols:[['XSA job','job','b'],['Schedule (CET)','sched',''],['XSA implementation','xsa','code'],['','','arrow'],['ABAP report','abap','code'],['Status','status','badge']]},
 xsa:{title:'XSA objects',desc:'XSA development objects relevant for the migration and their ABAP replacement.',group:'type',

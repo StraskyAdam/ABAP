@@ -735,6 +735,34 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
     </div>
 
 
+
+    <div class="shared-title" style="margin-top:32px;">─────── Configuration app — ZFI_DAS_CONFIGURATION_SRV ───────</div>
+
+    <div class="write-grid">
+      <div class="node-step st-facade">
+        <div class="tag tag-fn">OData → Utility class</div>
+        <div class="s-name">ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT → ZCL_FI_DAS_CONFIG_UTIL</div>
+        <div class="s-what">
+          Admin UI for all settings the dashboard and jobs read. Every entity has GET / POST (MODIFY) / DELETE; threshold and userRole also UPDATE. Each call is a direct single-table access in ZCL_FI_DAS_CONFIG_UTIL — no business logic.
+        </div>
+        <div class="s-biz">💼 Business: Admins change thresholds, access, texts and dates without a transport.</div>
+      </div>
+
+      <div class="node-step st-z">
+        <div class="tag tag-z">Entity → Z-Table → used by</div>
+        <div class="s-what">
+          <b>threshold</b> → ZFI_DAS_THRESH → get_keys (Over / Under split)<br>
+          <b>userRole</b> → ZFI_DAS_ROLES → user_role, get_access_scope<br>
+          <b>configValues</b> → ZFI_DAS_CONF_VAL → review day, reminder days, Japan/Brazil, replication, cutoff, e-mail sender / recipients, links<br>
+          <b>emailTemplate</b> → ZFI_DAS_EMAIL → all e-mails (ZCL_FI_DAS_EMAIL)<br>
+          <b>configLang</b> / <b>lang</b> → ZFI_DAS_LANG → languages offered for e-mails<br>
+          <b>ctryConfigPO</b> → ZFI_DAS_COUNTRY → country settings<br>
+          <b>helpLinks</b> / <b>link</b> → ZFI_DAS_HELPLINK → help links in the dashboard (helpLinksParameters by language)<br>
+          <b>videoLinks</b> → ZFI_DAS_VIDEOLNK → training videos (videoLinksParameters by language)
+        </div>
+      </div>
+    </div>
+
     <div class="shared-title" style="margin-top:32px;">─────── Write path — reviewers and background jobs ───────</div>
 
     <div class="write-grid">
@@ -830,14 +858,44 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
       </div>
 
       <div class="node-step st-report">
-        <div class="tag tag-rep">Background Job — Reconciliation &amp; Export</div>
-        <div class="s-name">ZFI_DAS_RECONCILIATION · _ARCHIVE · exports</div>
+        <div class="tag tag-rep">Background Job — Reconciliation</div>
+        <div class="s-name">ZFI_DAS_RECONCILIATION · ZFI_DAS_RECONCILIATION_ARCHIVE</div>
         <div class="s-what">
-          <b>ZFI_DAS_RECONCILIATION</b>: monthly snapshot of all sections → ZFI_DAS_RECON<br>
-          <b>ZFI_DAS_RECONCILIATION_ARCHIVE</b>: ARCHIVE_FLAG = 'Yes'<br>
-          <b>ZFI_DAS_FILE_EXPORT · ZFI_DAS_PO_CLOSURE_EXPORT</b>: file exports (code not yet in repo)
+          <b>ZFI_DAS_RECONCILIATION</b> (last day of month): reads all dashboard sections (Over / Under / Exclusion, Service / Material) and stores a snapshot of every line with its amounts and review status → ZFI_DAS_RECON<br><br>
+          <b>ZFI_DAS_RECONCILIATION_ARCHIVE</b> (25th): marks all not yet archived snapshot rows in ZFI_DAS_RECON with ARCHIVE_FLAG = 'Yes'
         </div>
-        <div class="s-biz">💼 Business: Month-end evidence and files for the accrual posting.</div>
+        <div class="s-biz">💼 Business: Month-end evidence of what was accrued and who reviewed it.</div>
+      </div>
+
+      <div class="node-step st-report">
+        <div class="tag tag-rep">Background Job — Files (In progress)</div>
+        <div class="s-name">ZFI_DAS_FILE_EXPORT · ZFI_DAS_PO_CLOSURE_EXPORT</div>
+        <div class="s-what">
+          <b>ZFI_DAS_FILE_EXPORT</b> (daily): accrual file per target system (US1, US2, US3, EUC) with the open PO lines and Amount to be Accrued, written to AL11 for the RISE pickup. Data via <code>ZCL_FI_DAS_ACCRUAL_PROVIDER</code> (planned).<br><br>
+          <b>ZFI_DAS_PO_CLOSURE_EXPORT</b> (daily 07:30): file with lines marked Eligible for Closure, written to AL11.
+        </div>
+        <div class="s-note">Code is not in the repo yet — description is the target behaviour.</div>
+        <div class="s-biz">💼 Business: Accrual postings in the target ledgers are created from these files.</div>
+      </div>
+
+      <div class="node-step st-report">
+        <div class="tag tag-rep">Background Job — SOX Point in Time (In progress)</div>
+        <div class="s-name">ZFI_DAS_NOTIFY_SOX</div>
+        <div class="s-what">
+          Monthly snapshot of all open PO lines as of the last day of the month (company code, PO, line, account assignment, supplier, service dates, PO value, invoiced amount, Amount to be Accrued split by distribution %, review status, PO owner, activity number).<br>
+          Sent as CSV by e-mail with template <b>SOX_TEMPLATE</b>.
+        </div>
+        <div class="s-note">Code is not in the repo yet — description is the target behaviour.</div>
+        <div class="s-biz">💼 Business: SOX evidence of the accrual population at month end.</div>
+      </div>
+
+      <div class="node-step st-report" style="border-color:#fc8181;background:#fff5f5;">
+        <div class="tag tag-rep">Background Job — Blocked</div>
+        <div class="s-name">ZFI_DAS_NOTIFY_CLOSURE · WTD Discrepancy</div>
+        <div class="s-what">
+          <b>ZFI_DAS_NOTIFY_CLOSURE</b> (Friday): e-mail to PO owners with their lines marked Eligible for Closure, CSV attachment, template POCLOSURE_EMAIL. Waiting for confirmation of the new PO closure process.<br><br>
+          <b>WTD Discrepancy report</b>: would list Service lines where the saved Services Completed Amount differs from the PO (ZSERV_AMT) and mail them to DISCREPANCY_TO. No ABAP object — waiting for a business decision whether it is still needed.
+        </div>
       </div>
 
     </div><!-- /write-grid -->

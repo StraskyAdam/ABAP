@@ -3952,7 +3952,7 @@ function cell(r,[h,k,s]){
  if(k==='ui')return `<td><b>${ed(r,'ui','t')}</b><div class="note">${ed(r,'business','')}</div></td>`;
  if(k==='abap'&&r.note!==undefined)return `<td class="small">${ed(r,'abap','')}${r.note||document.body.classList.contains('edit')?`<div class="note">ℹ ${ed(r,'note','')}</div>`:''}</td>`;
  return `<td class="${s==='small code'?'small':s==='small'?'small':''}">${s==='b'?'<b>':''}${ed(r,k,s.includes('code')?'code':'')}${s==='b'?'</b>':''}</td>`}
-const F={};Object.keys(S).forEach(k=>F[k]={q:'',st:new Set(),sec:'Over',po:''});
+const F={};Object.keys(S).forEach(k=>F[k]={q:'',st:new Set(),sec:'All',po:''});
 const sk='status';
 function cards(){let ch='';['tables','endpoints','jobs','xsa'].forEach(k=>{const R=D[k],c=R.reduce((a,r)=>(a[r.status]=(a[r.status]||0)+1,a),{}),n=R.length,act=n-(c['Obsolete']||0)-(c['Not needed']||0),done=(c['Migrated']||0)+(c['New']||0);
  ch+=`<div class="card" data-k="${k}"><h3>${S[k].title}</h3><div class="big">${done} / ${act}</div><div class="sub">migrated of relevant · ${n} total</div><div class="bar">${ORDER.filter(s=>c[s]).map(s=>`<span title="${s}: ${c[s]}" style="width:${c[s]/n*100}%;background:${COL[s]}"></span>`).join('')}</div><div class="sub" style="margin-top:6px">${ORDER.filter(s=>c[s]).map(s=>`${s} ${c[s]}`).join(' · ')}</div></div>`});

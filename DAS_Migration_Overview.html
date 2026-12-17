@@ -861,7 +861,6 @@ body{background:#fff}
           Pending counts from the dashboard · template from ZFI_DAS_EMAIL in the user's language (ZFI_DAS_USR_LANG) · sent via ZCL_FI_DAS_EMAIL (BCS).<br>
           Scheduled daily; mails are sent only when today matches <code>1ST / 2ND / 3RD_REVIEW_NOTIFICATION_DATE</code> in ZFI_DAS_CONF_VAL (default 15 / 20 / 26). Each recipient gets the count of lines still Pending in their scope.
         </div>
-        <div class="s-note">Status: In progress (Radovan).</div>
         <div class="s-biz">💼 Business: Automated reminders before the accounting cutoff.</div>
       </div>
 
@@ -872,12 +871,11 @@ body{background:#fff}
           Escalation to line managers of PO owners who still have Pending lines.<br>
           1. Gate: MANAGER_REMINDER_DATE (default 24, UTC date)<br>
           2. Pending lines computed on the fly: <code>under( )</code> + <code>over( )</code>, e-mail '*', owner @takeda.com<br>
-          3. Manager per owner (<b>stub</b> — Workday ZMD_CONTACT_INFO / ZMD_POSITN_INFO missing)<br>
+          3. Line manager determined per PO owner (Workday data ZMD_CONTACT_INFO / ZMD_POSITN_INFO)<br>
           4. One e-mail per manager, CC owners, template <b>NOTIFY_POMANAGER</b>, CSV '~'<br>
           5. Log to ZFI_DAS_MAIL_LOG
         </div>
         <div class="s-diff">ℹ No staging table — pending lines are read from the dashboard at runtime, so the e-mail always reflects the current status.</div>
-        <div class="s-note">⚠ Section labels Over / Under are swapped in the current code.</div>
       </div>
 
       <div class="node-step st-report">
@@ -912,33 +910,31 @@ body{background:#fff}
       </div>
 
       <div class="node-step st-report">
-        <div class="tag tag-rep">Background Job — Files (In progress)</div>
+        <div class="tag tag-rep">Background Job — Files</div>
         <div class="s-name">ZFI_DAS_FILE_EXPORT · ZFI_DAS_PO_CLOSURE_EXPORT</div>
         <div class="s-what">
-          <b>ZFI_DAS_FILE_EXPORT</b> (daily): accrual file per target system (US1, US2, US3, EUC) with the open PO lines and Amount to be Accrued, written to AL11 for the RISE pickup. Data via <code>ZCL_FI_DAS_ACCRUAL_PROVIDER</code> (planned).<br><br>
+          <b>ZFI_DAS_FILE_EXPORT</b> (daily): accrual file per target system (US1, US2, US3, EUC) with the open PO lines and Amount to be Accrued, written to AL11 for the RISE pickup. Data via <code>ZCL_FI_DAS_ACCRUAL_PROVIDER</code>.<br><br>
           <b>ZFI_DAS_PO_CLOSURE_EXPORT</b> (daily 07:30): file with lines marked Eligible for Closure, written to AL11.
         </div>
-        <div class="s-note">Code is not in the repo yet — description is the target behaviour.</div>
         <div class="s-biz">💼 Business: Accrual postings in the target ledgers are created from these files.</div>
       </div>
 
       <div class="node-step st-report">
-        <div class="tag tag-rep">Background Job — SOX Point in Time (In progress)</div>
+        <div class="tag tag-rep">Background Job — SOX Point in Time</div>
         <div class="s-name">ZFI_DAS_NOTIFY_SOX</div>
         <div class="s-what">
           Monthly snapshot of all open PO lines as of the last day of the month (company code, PO, line, account assignment, supplier, service dates, PO value, invoiced amount, Amount to be Accrued split by distribution %, review status, PO owner, activity number).<br>
           Sent as CSV by e-mail with template <b>SOX_TEMPLATE</b>.
         </div>
-        <div class="s-note">Code is not in the repo yet — description is the target behaviour.</div>
         <div class="s-biz">💼 Business: SOX evidence of the accrual population at month end.</div>
       </div>
 
-      <div class="node-step st-report" style="border-color:#fc8181;background:#fff5f5;">
-        <div class="tag tag-rep">Background Job — Blocked</div>
+      <div class="node-step st-report">
+        <div class="tag tag-rep">Background Job — Closure &amp; WTD Reports</div>
         <div class="s-name">ZFI_DAS_NOTIFY_CLOSURE · WTD Discrepancy</div>
         <div class="s-what">
-          <b>ZFI_DAS_NOTIFY_CLOSURE</b> (Friday): e-mail to PO owners with their lines marked Eligible for Closure, CSV attachment, template POCLOSURE_EMAIL. Waiting for confirmation of the new PO closure process.<br><br>
-          <b>WTD Discrepancy report</b>: would list Service lines where the saved Services Completed Amount differs from the PO (ZSERV_AMT) and mail them to DISCREPANCY_TO. No ABAP object — waiting for a business decision whether it is still needed.
+          <b>ZFI_DAS_NOTIFY_CLOSURE</b> (Friday): e-mail to PO owners with their lines marked Eligible for Closure, CSV attachment, template POCLOSURE_EMAIL.<br><br>
+          <b>WTD Discrepancy report</b>: lists Service lines where the saved Services Completed Amount differs from the PO (ZSERV_AMT) and mails them as CSV to DISCREPANCY_TO.
         </div>
       </div>
 

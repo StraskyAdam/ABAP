@@ -193,6 +193,28 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
 .st-report { background:#f0f5ff; border:1.5px solid #7f9cf5; }
 .tag-rep   { background:#ebf4ff; color:#434190; }
 .st-amdp   { background:#fff5f5; border:1.5px solid #fc8181; }
+
+/* timeline + process cards */
+.tl { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; margin:10px 0 6px; }
+.tl-d { border-radius:8px; padding:10px 10px 9px; font-size:0.72rem; line-height:1.5; border:1.5px solid #cbd5e0; background:#fff; }
+.tl-d b.day { display:block; font-size:0.95rem; color:#1a202c; margin-bottom:3px; }
+.tl-d.g { background:#fffaf0; border-color:#f6ad55; }
+.tl-d.r { background:#ebf8ff; border-color:#63b3ed; }
+.tl-d.n { background:#faf5ff; border-color:#b794f4; }
+.tl-d.m { background:#f0fff4; border-color:#68d391; }
+.tl-d.c { background:#fff5f5; border-color:#fc8181; }
+.tl-rec { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:8px; margin-top:10px; }
+.tl-rec div { background:#f7fafc; border:1px dashed #a0aec0; border-radius:8px; padding:8px 10px; font-size:0.72rem; line-height:1.5; }
+.proc-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:14px; }
+.proc { background:#fff; border:1.5px solid #e2e8f0; border-left:5px solid #a0aec0; border-radius:10px; padding:14px 16px; font-size:0.76rem; line-height:1.6; color:#2d3748; }
+.proc.p-ui { border-left-color:#f6ad55; } .proc.p-job { border-left-color:#7f9cf5; } .proc.p-auto { border-left-color:#d6bcfa; } .proc.p-cfg { border-left-color:#f6e05e; }
+.proc h3 { margin:0 0 2px; font-size:0.95rem; color:#1a202c; }
+.proc .obj { font-family:monospace; font-size:0.7rem; color:#4a5568; margin-bottom:8px; }
+.proc .kv { display:grid; grid-template-columns:78px 1fr; gap:3px 10px; margin-bottom:6px; }
+.proc .kv > span:nth-child(odd) { color:#718096; font-weight:600; font-size:0.7rem; text-transform:uppercase; letter-spacing:.03em; padding-top:2px; }
+.proc ol { margin:2px 0 0; padding-left:18px; } .proc li { margin-bottom:2px; }
+.proc .biz { margin-top:8px; background:#f0fff4; color:#276749; border-radius:6px; padding:6px 9px; font-size:0.72rem; }
+@media (max-width:900px){ .tl{grid-template-columns:repeat(2,1fr);} }
 </style>
 </head>
 <body>
@@ -219,8 +241,250 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
   </div>
 
 
-  <!-- ═══ ① USER ROLES ═══ -->
-  <div class="section-title">① User Roles — How the System Identifies Who Is Logged In</div>
+  <!-- ═══ ① MONTHLY CYCLE ═══ -->
+  <div class="section-title">① Monthly Accrual Cycle</div>
+  <div class="box-white">
+    <div style="font-size:0.82rem;color:#4a5568;line-height:1.7;">
+      DAS runs in a monthly loop: PO owners confirm or adjust the accrual of every open PO line, Finance chases missing reviews, and at month end the reviewed amounts are frozen, reported and sent to the ledgers. Days below are defaults from ZFI_DAS_CONF_VAL.
+    </div>
+    <div class="tl">
+      <div class="tl-d g"><b class="day">Day 1 – 6</b>Grace period. Dashboard is read-only (P5). Last month's reviews still count as Reviewed (P4). Snapshot data is used until REPLICATION_TO (P10).</div>
+      <div class="tl-d r"><b class="day">Day 7 →</b>Review window opens. Owners review and save (P3), Finance notifies owners (P6), lines can be closed (P8).</div>
+      <div class="tl-d r"><b class="day">Review day</b>ACCRUAL_REVIEW_DATE — reviews saved earlier in the month become Pending again and must be re-confirmed (P4).</div>
+      <div class="tl-d n"><b class="day">15 · 20 · 26</b>Reminder e-mails to owners, preparers, TBS, Finance and Admin (P12).</div>
+      <div class="tl-d n"><b class="day">24</b>Escalation of pending lines to line managers (P13). On the 25th earlier reconciliation snapshots are archived (P14).</div>
+      <div class="tl-d c"><b class="day">Last day</b>After CUTOFF_TIME the dashboard closes (P5). 23:48 reconciliation snapshot (P14), 23:50 SOX snapshot (P15).</div>
+      <div class="tl-d m"><b class="day">Every day</b>Accrual files to RISE 23:45 (P16) · closure results 23:55 and closure file 07:30 (P8).</div>
+    </div>
+    <div class="tl-rec">
+      <div><b>Every 30 min</b> — exclusion staging (P9)</div>
+      <div><b>Hourly</b> — release closed lines (P8) · WTD discrepancy (P17)</div>
+      <div><b>Friday 05:00</b> — closure e-mail to PO owners (P8)</div>
+      <div><b>Yearly, April</b> — exchange rates (P11)</div>
+      <div><b>On demand</b> — replication snapshot (P10) · configuration (P18)</div>
+    </div>
+  </div>
+
+  <!-- ═══ ② PROCESSES ═══ -->
+  <div class="section-title">② Processes</div>
+  <div class="legend" style="margin-bottom:4px;">
+    <div class="leg"><div class="dot" style="background:#f6ad55"></div>Triggered by the user</div>
+    <div class="leg"><div class="dot" style="background:#7f9cf5"></div>Background job</div>
+    <div class="leg"><div class="dot" style="background:#d6bcfa"></div>Automatic, calculated on read</div>
+    <div class="leg"><div class="dot" style="background:#f6e05e"></div>Administration</div>
+  </div>
+    <div class="shared-title" style="margin-top:22px;">─────── Reviewer processes — triggered from the dashboard ───────</div>
+    <div class="proc-grid">
+      <div class="proc p-ui">
+        <h3>P1 · Login and role resolution</h3>
+        <div class="obj">userRole · roleParameters · user · cutoff · RoundingThreshold</div>
+        <div class="kv"><span>Trigger</span><span>User opens the dashboard (SAPUI5, e-mail of the logged-in user).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>roleParameters</b> checks whether the e-mail exists in ZFI_DAS_ROLES.</li><li>Found → <b>userRole</b> returns USER_ROLE (TBS Finance / Finance / Admin) with company code, cost center and management unit scope. The UI sends IP_POOWNER = ''.</li><li>Not found → the user works as PO Owner / Preparer. The UI sends IP_POOWNER = 'X' and only lines where the user is requestor or preparer are returned.</li><li>In parallel the UI loads <b>cutoff</b> (edit lock, P5), <b>RoundingThreshold</b>, help and video links (P19) and user details for name display.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_ROLES · USR21 · ADRP · ADR6 · USR02 · ZFI_DAS_RND_THR</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>Role and scope used by every following dashboard call (see ③).</span></div>
+        <div class="biz">💼 One app for everybody — the role decides which PO lines and actions the user sees.</div>
+      </div>
+      <div class="proc p-ui">
+        <h3>P2 · Dashboard load — Over / Under / For Information Only</h3>
+        <div class="obj">thresholdParameters · openPOParameters · exclusionPOParameters → ZCL_FI_DAS_DASHBOARD</div>
+        <div class="kv"><span>Trigger</span><span>User opens a tab, changes the PO type (Service / Material) or a filter; OData paging ($skip / $top).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>get_use_replication</b>: live ECC or snapshot (P10).</li><li><b>get_keys</b> (AMDP): open PO lines in the user's scope, split by the USD threshold from ZFI_DAS_THRESH (Over ≥ threshold, Under &lt; threshold); excluded lines (ZFI_DAS_PO_EXCL) go only to For Information Only.</li><li>Enrichment: PO header and item, account assignment with distribution %, cost center text, supplier, GR and invoice values up to the cutoff date.</li><li>Merge of saved reviewer values from ZFI_DAS_POSTATUS (Services Completed Amount / %, Straight Line flag, Eligible for Closure, review date).</li><li><b>calculate_accrual</b>: Work To Date or Straight Line → Amount to be Accrued in PO currency and USD (ZFI_DAS_EXCHRT).</li><li><b>determine_status</b>: Pending / Reviewed for the current month (P4).</li><li><b>apply_odata_format</b>: amounts in the user's decimal format (USR01).</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>CDS ZI_FI_DAS_* (EKKO · EKPO · EKKN · EKBE · T001 · LFA1 · CSKS · CSKT) · ZFI_DAS_POSTATUS · ZFI_DAS_THRESH · ZFI_DAS_PO_EXCL · ZFI_DAS_EXCHRT · ZFI_DAS_AUDITLOG (last month work completed)</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>One row per open PO line with all dashboard columns. Technical call tree in ⑥.</span></div>
+        <div class="biz">💼 The reviewer sees every open PO line with a proposed accrual amount, without any manual calculation.</div>
+      </div>
+      <div class="proc p-ui">
+        <h3>P3 · Review and save</h3>
+        <div class="obj">updateServPOStatus → mark_as_reviewed</div>
+        <div class="kv"><span>Trigger</span><span>"Mark as Reviewed" for one or more lines (PO Owner) or in bulk (TBS / Finance).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>The UI sends the edited lines (deep create ServPOStatusItems).</li><li><b>save_review</b>: status Reviewed with UTC date, time and timestamp on every line.</li><li><b>create_audit_entries</b>: one audit row per changed field (Status, Amount to be Accrued, Services Completed Amount / %, Straight Line, Accrual Method, Eligible for Closure) with old and new value. The previous active row of the same user and field is deactivated.</li><li>MODIFY ZFI_DAS_POSTATUS and COMMIT.</li><li>Lines with Eligible for Closure = true are handed over to the PO closure process (P8).</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_POSTATUS · ZFI_DAS_AUDITLOG</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_POSTATUS · ZFI_DAS_AUDITLOG · ZFI_DAS_ECC_STAT (via P8)</span></div>
+        <div class="kv"><span>Output</span><span>Saved review; history visible in the audit popup (auditParameters).</span></div>
+        <div class="biz">💼 Monthly confirmation of each PO line and a full audit trail of who changed what.</div>
+      </div>
+      <div class="proc p-auto">
+        <h3>P4 · Monthly review reset</h3>
+        <div class="obj">determine_status / get_review_action — calculated on every read</div>
+        <div class="kv"><span>Trigger</span><span>No job. Calculated every time a line is read (P2, P6, P12, P13, P14, P15).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Line with Eligible for Closure = true → always Reviewed.</li><li>Never reviewed → Pending.</li><li>Reviewed in the current month → Reviewed. If the review happened before the review day (ACCRUAL_REVIEW_DATE), it becomes Pending again on the review day.</li><li>Reviewed last month → still Reviewed during the grace period (days 1–6), then Pending.</li><li>Older review → Pending.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_POSTATUS · ZFI_DAS_CONF_VAL (ACCRUAL_REVIEW_DATE)</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>Review status shown on the dashboard and counted by reminders.</span></div>
+        <div class="biz">💼 Every PO line has to be confirmed again each month — nothing has to be reset manually.</div>
+      </div>
+      <div class="proc p-ui">
+        <h3>P5 · Review window and cutoff</h3>
+        <div class="obj">cutoff → get_cutoff_flag</div>
+        <div class="kv"><span>Trigger</span><span>Read by the UI on start and before saving.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Date and time are converted to CET.</li><li>Days 1–6 of the month → closed (grace period, last month's accruals are being posted).</li><li>Last day of the month after CUTOFF_TIME (ZFI_DAS_CONF_VAL) → closed.</li><li>Otherwise → open.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_CONF_VAL (CUTOFF_TIME)</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>Flag true / false — the UI disables editing and saving when closed.</span></div>
+        <div class="biz">💼 No changes after the accounting cutoff, so posted accruals match the dashboard.</div>
+      </div>
+      <div class="proc p-ui">
+        <h3>P6 · Notify PO owners</h3>
+        <div class="obj">reviewPOLine → notify_po_owners</div>
+        <div class="kv"><span>Trigger</span><span>TBS / Finance selects lines and clicks "Notify PO Owners".</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>get_notify_rows</b>: reads the selected lines with full data.</li><li><b>split_notify_rows</b>: lines notified in the last 24 hours (ZFI_DAS_PO_AUDIT) are skipped.</li><li><b>log_notification</b>: INSERT into ZFI_DAS_PO_AUDIT, COMMIT.</li><li><b>send_notify_emails</b>: one e-mail per owner / preparer, template REVIEW_PO, attachment OpenPOs.csv.</li><li>Result message from ZFI_DAS_TEXT_TR: sent · already notified · no e-mail address.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Dashboard (P2) · ZFI_DAS_PO_AUDIT · ZFI_DAS_EMAIL · ZFI_DAS_TEXT_TR</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_PO_AUDIT</span></div>
+        <div class="kv"><span>Output</span><span>E-mail to the PO owner; "Last Notified" column on the dashboard.</span></div>
+        <div class="biz">💼 Finance can chase a specific PO owner directly; the 24 h cooldown prevents duplicate e-mails.</div>
+      </div>
+      <div class="proc p-ui">
+        <h3>P7 · E-mail Excel report</h3>
+        <div class="obj">getAllOpenPOs → send_export_via_email</div>
+        <div class="kv"><span>Trigger</span><span>"Email Excel Report" button.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Reads all 5 sections for the user's scope: Over Service · Over Material · Under Service · Under Material · For Information Only.</li><li>Reads in pages of 20 000 lines.</li><li>Builds CSV files; a new e-mail is started every 50 000 lines.</li><li>Sends template NOTIFY_USER_ALLPO to the requesting user.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Dashboard (P2) · ZFI_DAS_EMAIL</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>E-mail(s) with CSV attachments.</span></div>
+        <div class="biz">💼 Users with a large portfolio get the complete list for offline work.</div>
+      </div>
+    </div>
+    <div class="shared-title" style="margin-top:22px;">─────── PO closure — end to end ───────</div>
+    <div class="proc-grid">
+      <div class="proc p-job">
+        <h3>P8 · PO closure</h3>
+        <div class="obj">close_po · ZFI_DAS_PO_CLOSURE_MAIL · ZFI_DAS_UPDATE_PO_CLOSURE · ZFI_DAS_PO_CLOSURE_EXPORT · ZFI_DAS_NOTIFY_CLOSURE</div>
+        <div class="kv"><span>Trigger</span><span>Reviewer ticks "Eligible for Closure" and saves (P3).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>close_po</b> (immediately, in the save): per PO <code>BAPI_PO_CHANGE</code> sets the final invoice indicator on the selected lines; commit on success, rollback on error.</li><li>Result per line → ZFI_DAS_ECC_STAT: Ariba number (EKKO.UNSEZ), UTC date / time, Success / Fail, FLAG = 'X'.</li><li>Final invoice indicator set → the line no longer meets the open-PO selection and leaves the dashboard.</li><li><b>ZFI_DAS_PO_CLOSURE_MAIL</b> (daily 23:55): all results with FLAG = 'X' → CSV WebService_PO_Success_Failure → template WEBSERVICE_EMAIL to WEBSERVICE_EMAIL_TO → FLAG cleared.</li><li><b>ZFI_DAS_UPDATE_PO_CLOSURE</b> (hourly): lines with Eligible for Closure = true that are no longer open in EKPO → set to false in ZFI_DAS_POSTATUS + audit entry.</li><li><b>ZFI_DAS_PO_CLOSURE_EXPORT</b> (daily 07:30): file with the lines marked for closure, written to AL11.</li><li><b>ZFI_DAS_NOTIFY_CLOSURE</b> (Friday 05:00): e-mail to PO owners listing their lines marked for closure, template POCLOSURE_EMAIL, CSV attachment.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_POSTATUS · EKKO / EKPO (CDS) · ZFI_DAS_CONF_VAL</span></div>
+        <div class="kv"><span>Writes</span><span>EKPO (via BAPI) · ZFI_DAS_ECC_STAT · ZFI_DAS_POSTATUS · ZFI_DAS_AUDITLOG</span></div>
+        <div class="kv"><span>Output</span><span>Closed PO lines in ECC, result e-mail to Finance, closure file, weekly owner e-mail.</span></div>
+        <div class="biz">💼 Fully consumed POs are closed directly from the dashboard and stop producing accruals.</div>
+      </div>
+    </div>
+    <div class="shared-title" style="margin-top:22px;">─────── Data preparation — background jobs ───────</div>
+    <div class="proc-grid">
+      <div class="proc p-job">
+        <h3>P9 · Exclusion staging</h3>
+        <div class="obj">ZFI_DAS_EXCLUSION → ZFI_DAS_PO_EXCL</div>
+        <div class="kv"><span>Trigger</span><span>Background job every 30 minutes.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Reads exclusion rules from ZFI_ACCRUAL_EXCL (maintained in ECC by Finance).</li><li>Reads all open PO lines of both threshold sides as candidates.</li><li>Matches each line against the rules: company code with GL account, cost center, internal order, profit center, vendor or PO number (single values or intervals).</li><li>Locks the table, DELETE + INSERT of all matches (full refresh), COMMIT.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZI_FI_DAS_ACCRUAL_EXCL · EKPO · EKKO · T001 · EKKN (CDS)</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_PO_EXCL</span></div>
+        <div class="kv"><span>Output</span><span>Excluded lines disappear from Over / Under and appear in For Information Only with the rule type.</span></div>
+        <div class="biz">💼 Lines that must not be accrued (e.g. intercompany, specific GL accounts) are filtered out automatically.</div>
+      </div>
+      <div class="proc p-job">
+        <h3>P10 · Replication snapshot</h3>
+        <div class="obj">ZFI_DAS_REPLICATION → ZFI_DAS_*</div>
+        <div class="kv"><span>Trigger</span><span>Background job, one step per table (parameter P_TABLE, value help); typically before month-end.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Locks the target table.</li><li>Optionally deletes the previous snapshot (checkbox P_DEL).</li><li>Reads the live data through the same CDS views as the dashboard, in packages of 100 000 rows.</li><li>Inserts into the Z-copy and COMMITs; prints selected / deleted / inserted counts.</li><li>Dashboard switch: while today ≤ REPLICATION_TO (ZFI_DAS_CONF_VAL) all reads use the snapshot, afterwards live ECC.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>EKKO · EKPO · EKKN · EKBE · T001 · LFA1 · CSKS · CSKT · USR01 · USR02 · USR21 · ADRP · ADR6 · ZFI_ACCRUAL_EXCL</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_EKKO … ZFI_DAS_ADR6 · ZFI_DAS_ACC_EXCL</span></div>
+        <div class="kv"><span>Output</span><span>Frozen copy of the source data.</span></div>
+        <div class="biz">💼 Reviewers work on stable month-end data while ECC keeps changing.</div>
+      </div>
+      <div class="proc p-job">
+        <h3>P11 · Exchange rates</h3>
+        <div class="obj">ZFI_DAS_EXCHANGE_RATE → ZFI_DAS_EXCHRT</div>
+        <div class="kv"><span>Trigger</span><span>Background job once a year (April); parameter date, default 1 April of the current year.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>CDS ZI_FI_DAS_EXCHANGE_RATE converts 1 unit of every currency to USD with rate type NYB2 (TCURR, currency_conversion).</li><li>Locks the table, DELETE + INSERT (full replace), COMMIT.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>TCURR (via CDS)</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_EXCHRT</span></div>
+        <div class="kv"><span>Output</span><span>Yearly budget rate per currency.</span></div>
+        <div class="biz">💼 All USD amounts and the Over / Under threshold use one fixed rate for the whole fiscal year.</div>
+      </div>
+    </div>
+    <div class="shared-title" style="margin-top:22px;">─────── Notifications — background jobs ───────</div>
+    <div class="proc-grid">
+      <div class="proc p-job">
+        <h3>P12 · Review reminders</h3>
+        <div class="obj">ZFI_DAS_NOTIFY_REMINDER</div>
+        <div class="kv"><span>Trigger</span><span>Daily 04:30; e-mails are sent only on 1ST / 2ND / 3RD_REVIEW_NOTIFICATION_DATE (default 15 / 20 / 26).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Recipient group selected on the selection screen: PO Owner · PO Preparer · TBS · Finance · Admin.</li><li>Reads the dashboard for each recipient's scope and counts lines still Pending (P4).</li><li>Picks the template from ZFI_DAS_EMAIL in the recipient's language (ZFI_DAS_USR_LANG).</li><li>Sends via ZCL_FI_DAS_EMAIL (BCS).</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Dashboard (P2) · ZFI_DAS_ROLES · ZFI_DAS_CONF_VAL · ZFI_DAS_EMAIL · ZFI_DAS_USR_LANG</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>Reminder e-mail with the number of pending lines and a link to the dashboard.</span></div>
+        <div class="biz">💼 Everybody is reminded before the accounting cutoff.</div>
+      </div>
+      <div class="proc p-job">
+        <h3>P13 · Manager escalation</h3>
+        <div class="obj">ZFI_DAS_NOTIFY_MANAGER</div>
+        <div class="kv"><span>Trigger</span><span>Daily; e-mails are sent only on MANAGER_REMINDER_DATE (default 24).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Reads all Over and Under lines that are still Pending.</li><li>Groups them by PO owner and finds the owner's line manager (Workday data).</li><li>One e-mail per manager, PO owners in CC, template NOTIFY_POMANAGER, CSV attachment.</li><li>Logs every e-mail in ZFI_DAS_MAIL_LOG.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Dashboard (P2) · Workday tables · ZFI_DAS_EMAIL</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_MAIL_LOG</span></div>
+        <div class="kv"><span>Output</span><span>Escalation e-mail to managers.</span></div>
+        <div class="biz">💼 Lines still not reviewed shortly before cutoff are escalated to the owner's manager.</div>
+      </div>
+    </div>
+    <div class="shared-title" style="margin-top:22px;">─────── Month-end and outbound files — background jobs ───────</div>
+    <div class="proc-grid">
+      <div class="proc p-job">
+        <h3>P14 · Month-end reconciliation</h3>
+        <div class="obj">ZFI_DAS_RECONCILIATION · ZFI_DAS_RECONCILIATION_ARCHIVE</div>
+        <div class="kv"><span>Trigger</span><span>Reconciliation on the last day of the month 23:48; archive on the 25th 00:05.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>Reconciliation</b>: reads all 6 sections (Indirect Services / Material, Below Threshold Service / Material, Exclusion Service / Material) for all users, in pages of 50 000.</li><li>Stores every line with amounts in PO currency, company code currency and USD, account assignment, review status and posting date = last day of the month.</li><li><b>Archive</b>: marks all earlier snapshot rows with ARCHIVE_FLAG = 'Yes' before the next month-end run.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Dashboard (P2)</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_RECON</span></div>
+        <div class="kv"><span>Output</span><span>Month-end snapshot table for reporting.</span></div>
+        <div class="biz">💼 Evidence of what was accrued and reviewed at month end.</div>
+      </div>
+      <div class="proc p-job">
+        <h3>P15 · SOX point in time</h3>
+        <div class="obj">ZFI_DAS_NOTIFY_SOX</div>
+        <div class="kv"><span>Trigger</span><span>Daily 23:50; produces the month-end snapshot.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Reads all open PO lines as of the last day of the month.</li><li>Per line: company code, PO, line, account assignment, supplier, service dates, PO value, invoiced amount, Amount to be Accrued split by distribution %, review status, PO owner, activity number.</li><li>Sends the CSV by e-mail with template SOX_TEMPLATE.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Dashboard (P2) · ZFI_DAS_EMAIL</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>SOX e-mail with the accrual population.</span></div>
+        <div class="biz">💼 Audit evidence of the accrual population at month end.</div>
+      </div>
+      <div class="proc p-job">
+        <h3>P16 · Accrual files for RISE</h3>
+        <div class="obj">ZFI_DAS_FILE_EXPORT</div>
+        <div class="kv"><span>Trigger</span><span>Daily 23:45, one run per target system: US1 · US2 · US3 · EUC.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Reads the open PO lines and Amount to be Accrued through ZCL_FI_DAS_ACCRUAL_PROVIDER.</li><li>Builds the accrual file for the target system.</li><li>Writes it to AL11 for the RISE pickup.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Dashboard (P2)</span></div>
+        <div class="kv"><span>Writes</span><span>AL11 file</span></div>
+        <div class="kv"><span>Output</span><span>Accrual file per target ledger.</span></div>
+        <div class="biz">💼 Accrual postings in the target ledgers are created from these files.</div>
+      </div>
+      <div class="proc p-job">
+        <h3>P17 · WTD discrepancy report</h3>
+        <div class="obj">WTD Discrepancy</div>
+        <div class="kv"><span>Trigger</span><span>Background job every hour.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Reads Service lines with a saved Services Completed Amount.</li><li>Compares it with the value on the PO (EKPO.ZSERV_AMT).</li><li>Mails the differences as CSV to DISCREPANCY_TO.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_POSTATUS · EKPO</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>Discrepancy e-mail.</span></div>
+        <div class="biz">💼 Finance sees where the dashboard and the PO disagree on work completed.</div>
+      </div>
+    </div>
+    <div class="shared-title" style="margin-top:22px;">─────── Administration ───────</div>
+    <div class="proc-grid">
+      <div class="proc p-cfg">
+        <h3>P18 · Configuration</h3>
+        <div class="obj">ZFI_DAS_CONFIGURATION_SRV → ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT → ZCL_FI_DAS_CONFIG_UTIL</div>
+        <div class="kv"><span>Trigger</span><span>Admin works in the Configuration app.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Every entity supports read, create / change and delete (threshold and userRole also update). Each call is a direct single-table access.</li><li><b>threshold</b> → ZFI_DAS_THRESH → Over / Under split (P2).</li><li><b>userRole</b> → ZFI_DAS_ROLES → role and scope (P1).</li><li><b>configValues</b> → ZFI_DAS_CONF_VAL → review day, reminder days, cutoff time, replication day, e-mail recipients, links.</li><li><b>emailTemplate</b> → ZFI_DAS_EMAIL → all e-mails.</li><li><b>configLang</b> / <b>lang</b> → ZFI_DAS_LANG · <b>ctryConfigPO</b> → ZFI_DAS_COUNTRY.</li><li><b>helpLinks</b> / <b>videoLinks</b> → ZFI_DAS_HELPLINK / ZFI_DAS_VIDEOLNK → shown in the dashboard by language.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Z-config tables</span></div>
+        <div class="kv"><span>Writes</span><span>Z-config tables</span></div>
+        <div class="kv"><span>Output</span><span>Settings used immediately by dashboard and jobs.</span></div>
+        <div class="biz">💼 Admins change thresholds, access, dates, texts and e-mails without a transport.</div>
+      </div>
+      <div class="proc p-ui">
+        <h3>P19 · User language, help and training</h3>
+        <div class="obj">userLanguage · helpLinksParameters · videoLinksParameters</div>
+        <div class="kv"><span>Trigger</span><span>User changes the language in the dashboard or opens help / training.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>userLanguage</b> (create) stores the preferred language in ZFI_DAS_USR_LANG.</li><li>Reminder and notification e-mails use templates in that language.</li><li>Help and video links are returned for the selected language.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_HELPLINK · ZFI_DAS_VIDEOLNK</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_USR_LANG</span></div>
+        <div class="kv"><span>Output</span><span>Localized e-mails and help content.</span></div>
+        <div class="biz">💼 Users get e-mails and guidance in their own language.</div>
+      </div>
+    </div>
+
+
+  <!-- ═══ ③ USER ROLES ═══ -->
+  <div class="section-title">③ User Roles — How the System Identifies Who Is Logged In</div>
 
   <div class="box-white">
     <div style="font-size:0.82rem;color:#4a5568;line-height:1.7;">
@@ -272,8 +536,8 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
   </div>
 
 
-  <!-- ═══ ② DATA SOURCE ═══ -->
-  <div class="section-title">② Data Source — Live ECC vs Replicated Snapshot (new in ABAP)</div>
+  <!-- ═══ ④ DATA SOURCE ═══ -->
+  <div class="section-title">④ Data Source — Live ECC vs Replicated Snapshot</div>
 
   <div class="box-white">
     <div style="font-size:0.82rem;color:#4a5568;line-height:1.7;margin-bottom:14px;">
@@ -295,8 +559,8 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
   </div>
 
 
-  <!-- ═══ ③ KEY FIELDS ═══ -->
-  <div class="section-title">③ Key Editable & Calculated Fields</div>
+  <!-- ═══ ⑤ KEY FIELDS ═══ -->
+  <div class="section-title">⑤ Key Editable & Calculated Fields</div>
 
   <div class="fields-grid">
 
@@ -428,8 +692,8 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
   </div>
 
 
-  <!-- ═══ ④ DATA FLOW ═══ -->
-  <div class="section-title">④ Data Flow in ABAP</div>
+  <!-- ═══ ⑥ DATA FLOW ═══ -->
+  <div class="section-title">⑥ Dashboard Read Engine — Technical Call Tree</div>
 
   <div class="tree-wrap">
 
@@ -505,7 +769,7 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
             <b>Indirect Materials ('0'):</b> PSTYP = '0' and not Japan/Brazil · OR Japan/Brazil without start date<br><br>
             <b>Threshold:</b> SUM(NETWR) per PO (JPY/VND ×100) &gt; ZFI_DAS_THRESH (USD) × 1 / ZFI_DAS_EXCHRT rate<br><br>
             <b>Exclusions:</b> NOT EXISTS in ZFI_DAS_PO_EXCL<br>
-            <b>Owner / scope:</b> see ① · paging with ROW_NUMBER (sort PSTYPE, PONUMBER, ITEMNO)
+            <b>Owner / scope:</b> see ③ · paging with ROW_NUMBER (sort PSTYPE, PONUMBER, ITEMNO)
           </div>
           <div class="s-biz">💼 Business: Only POs whose total value exceeds the configurable threshold.</div>
         </div>
@@ -736,165 +1000,7 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
 
 
 
-    <div class="shared-title" style="margin-top:32px;">─────── Configuration app — ZFI_DAS_CONFIGURATION_SRV ───────</div>
 
-    <div class="write-grid">
-      <div class="node-step st-facade">
-        <div class="tag tag-fn">OData → Utility class</div>
-        <div class="s-name">ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT → ZCL_FI_DAS_CONFIG_UTIL</div>
-        <div class="s-what">
-          Admin UI for all settings the dashboard and jobs read. Every entity has GET / POST (MODIFY) / DELETE; threshold and userRole also UPDATE. Each call is a direct single-table access in ZCL_FI_DAS_CONFIG_UTIL — no business logic.
-        </div>
-        <div class="s-biz">💼 Business: Admins change thresholds, access, texts and dates without a transport.</div>
-      </div>
-
-      <div class="node-step st-z">
-        <div class="tag tag-z">Entity → Z-Table → used by</div>
-        <div class="s-what">
-          <b>threshold</b> → ZFI_DAS_THRESH → get_keys (Over / Under split)<br>
-          <b>userRole</b> → ZFI_DAS_ROLES → user_role, get_access_scope<br>
-          <b>configValues</b> → ZFI_DAS_CONF_VAL → review day, reminder days, Japan/Brazil, replication, cutoff, e-mail sender / recipients, links<br>
-          <b>emailTemplate</b> → ZFI_DAS_EMAIL → all e-mails (ZCL_FI_DAS_EMAIL)<br>
-          <b>configLang</b> / <b>lang</b> → ZFI_DAS_LANG → languages offered for e-mails<br>
-          <b>ctryConfigPO</b> → ZFI_DAS_COUNTRY → country settings<br>
-          <b>helpLinks</b> / <b>link</b> → ZFI_DAS_HELPLINK → help links in the dashboard (helpLinksParameters by language)<br>
-          <b>videoLinks</b> → ZFI_DAS_VIDEOLNK → training videos (videoLinksParameters by language)
-        </div>
-      </div>
-    </div>
-
-    <div class="shared-title" style="margin-top:32px;">─────── Write path — reviewers and background jobs ───────</div>
-
-    <div class="write-grid">
-
-      <div class="node-step st-write">
-        <div class="tag tag-write">Write — Triggered by UI</div>
-        <div class="s-name">updateServPOStatus → mark_as_reviewed</div>
-        <div class="s-what">
-          <b>Triggered:</b> "Mark as Reviewed" (deep create with ServPOStatusItems).<br><br>
-          1. <b>save_review</b>: UTC date / time / timestamp on every line<br>
-          2. <b>create_audit_entries</b>: 7 fields (Status · Amount to be Accrued · Services Completed Amount · % · Straight Line · Accrual Method · Eligible for Closure); effective Material lines log only Status + Closure; previous active entry of the same user / field → 'O'<br>
-          3. MODIFY <b>ZFI_DAS_POSTATUS</b> · COMMIT<br>
-          4. <b>close_po</b> for lines with PO_CLOSURE = 'true' → BAPI_PO_CHANGE → ZFI_DAS_ECC_STAT
-        </div>
-        <div class="s-diff">ℹ Audit rows are written only for fields whose value changed. The latest row per user + field is active (ACTIVEFLAG 'X'), older ones get 'O'. A new status row logs all changed fields with empty old values (Status old value = Pending). These rows feed auditParameters and LASTMONTHWRKCOMP on the Over tab.</div>
-        <div class="s-biz">💼 Business: Saves the monthly confirmation and the audit trail.</div>
-      </div>
-
-      <div class="node-step st-write">
-        <div class="tag tag-write">Write — Triggered by UI</div>
-        <div class="s-name">reviewPOLine → notify_po_owners</div>
-        <div class="s-what">
-          <b>Triggered:</b> TBS / Finance clicks "Notify PO Owners" (deep create with NotifyPOOwnerItems).<br><br>
-          1. <b>get_notify_rows</b>: reads the lines via <code>over( )</code> (e-mail '*')<br>
-          2. <b>split_notify_rows</b>: notified in last 24 h (ZFI_DAS_PO_AUDIT) → blocked<br>
-          3. <b>log_notification</b>: INSERT ZFI_DAS_PO_AUDIT · COMMIT<br>
-          4. <b>send_notify_emails</b>: template <b>REVIEW_PO</b> per owner / preparer, attachment OpenPOs.csv ('|')<br>
-          5. Result text from ZFI_DAS_TEXT_TR (no e-mail · already notified · sent)
-        </div>
-        <div class="s-biz">💼 Business: Finance notifies the PO owner directly; 24 h cooldown prevents duplicates.</div>
-      </div>
-
-      <div class="node-step st-write">
-        <div class="tag tag-write">E-mail — UI Button</div>
-        <div class="s-name">getAllOpenPOs → send_export_via_email</div>
-        <div class="s-what">
-          <b>Triggered:</b> "📎 Email Excel Report" (function import).<br><br>
-          1. 5 sections: Over Service · Over Material · Under Service · Under Material · Exclusion<br>
-          2. Pages of 20 000 rows via over / under / exclude<br>
-          3. CSV split into a new e-mail every 50 000 rows<br>
-          4. Template <b>NOTIFY_USER_ALLPO</b> to the requesting user
-        </div>
-        <div class="s-biz">💼 Business: Large portfolios get the full export by e-mail.</div>
-      </div>
-
-      <div class="node-step st-notify">
-        <div class="tag tag-proc">Background Job — Reminders</div>
-        <div class="s-name">ZFI_DAS_NOTIFY_REMINDER</div>
-        <div class="s-what">
-          One report for all reminder recipients — PO Owner, PO Preparer, TBS, Finance, Admin.<br>
-          Role selected on the selection screen (TBS / Finance / Admin / Owner / Preparer).<br>
-          Pending counts from the dashboard · template from ZFI_DAS_EMAIL in the user's language (ZFI_DAS_USR_LANG) · sent via ZCL_FI_DAS_EMAIL (BCS).<br>
-          Scheduled daily; mails are sent only when today matches <code>1ST / 2ND / 3RD_REVIEW_NOTIFICATION_DATE</code> in ZFI_DAS_CONF_VAL (default 15 / 20 / 26). Each recipient gets the count of lines still Pending in their scope.
-        </div>
-        <div class="s-biz">💼 Business: Automated reminders before the accounting cutoff.</div>
-      </div>
-
-      <div class="node-step st-notify">
-        <div class="tag tag-proc">Background Job — Manager Notification</div>
-        <div class="s-name">ZFI_DAS_NOTIFY_MANAGER</div>
-        <div class="s-what">
-          Escalation to line managers of PO owners who still have Pending lines.<br>
-          1. Gate: MANAGER_REMINDER_DATE (default 24, UTC date)<br>
-          2. Pending lines computed on the fly: <code>under( )</code> + <code>over( )</code>, e-mail '*', owner @takeda.com<br>
-          3. Line manager determined per PO owner (Workday data ZMD_CONTACT_INFO / ZMD_POSITN_INFO)<br>
-          4. One e-mail per manager, CC owners, template <b>NOTIFY_POMANAGER</b>, CSV '~'<br>
-          5. Log to ZFI_DAS_MAIL_LOG
-        </div>
-        <div class="s-diff">ℹ No staging table — pending lines are read from the dashboard at runtime, so the e-mail always reflects the current status.</div>
-      </div>
-
-      <div class="node-step st-report">
-        <div class="tag tag-rep">Background Job — PO Closure</div>
-        <div class="s-name">ZFI_DAS_PO_CLOSURE_MAIL · ZFI_DAS_UPDATE_PO_CLOSURE</div>
-        <div class="s-what">
-          <b>ZFI_DAS_PO_CLOSURE_MAIL</b>: ZFI_DAS_ECC_STAT lines with FLAG = 'X' → e-mail <b>WEBSERVICE_EMAIL</b> to WEBSERVICE_EMAIL_TO → FLAG cleared.<br><br>
-          <b>ZFI_DAS_UPDATE_PO_CLOSURE</b>: lines with PO_CLOSURE = 'true' that are no longer open in EKPO → set to 'false' in ZFI_DAS_POSTATUS + audit entry.
-        </div>
-        <div class="s-biz">💼 Business: Finance is informed about closed POs; closed lines leave the closure state.</div>
-      </div>
-
-      <div class="node-step st-report">
-        <div class="tag tag-rep">Background Job — Staging</div>
-        <div class="s-name">ZFI_DAS_EXCLUSION · ZFI_DAS_EXCHANGE_RATE · ZFI_DAS_REPLICATION</div>
-        <div class="s-what">
-          <b>ZFI_DAS_EXCLUSION</b> → ZFI_DAS_PO_EXCL (see branch 3)<br>
-          <b>ZFI_DAS_EXCHANGE_RATE</b> → ZFI_DAS_EXCHRT (NYB2)<br>
-          <b>ZFI_DAS_REPLICATION</b> → ZFI_DAS_* snapshot (see ②)
-        </div>
-        <div class="s-biz">💼 Business: Prepared data for fast and stable dashboard reads.</div>
-      </div>
-
-      <div class="node-step st-report">
-        <div class="tag tag-rep">Background Job — Reconciliation</div>
-        <div class="s-name">ZFI_DAS_RECONCILIATION · ZFI_DAS_RECONCILIATION_ARCHIVE</div>
-        <div class="s-what">
-          <b>ZFI_DAS_RECONCILIATION</b> (last day of month): reads all dashboard sections (Over / Under / Exclusion, Service / Material) and stores a snapshot of every line with its amounts and review status → ZFI_DAS_RECON<br><br>
-          <b>ZFI_DAS_RECONCILIATION_ARCHIVE</b> (25th): marks all not yet archived snapshot rows in ZFI_DAS_RECON with ARCHIVE_FLAG = 'Yes'
-        </div>
-        <div class="s-biz">💼 Business: Month-end evidence of what was accrued and who reviewed it.</div>
-      </div>
-
-      <div class="node-step st-report">
-        <div class="tag tag-rep">Background Job — Files</div>
-        <div class="s-name">ZFI_DAS_FILE_EXPORT · ZFI_DAS_PO_CLOSURE_EXPORT</div>
-        <div class="s-what">
-          <b>ZFI_DAS_FILE_EXPORT</b> (daily): accrual file per target system (US1, US2, US3, EUC) with the open PO lines and Amount to be Accrued, written to AL11 for the RISE pickup. Data via <code>ZCL_FI_DAS_ACCRUAL_PROVIDER</code>.<br><br>
-          <b>ZFI_DAS_PO_CLOSURE_EXPORT</b> (daily 07:30): file with lines marked Eligible for Closure, written to AL11.
-        </div>
-        <div class="s-biz">💼 Business: Accrual postings in the target ledgers are created from these files.</div>
-      </div>
-
-      <div class="node-step st-report">
-        <div class="tag tag-rep">Background Job — SOX Point in Time</div>
-        <div class="s-name">ZFI_DAS_NOTIFY_SOX</div>
-        <div class="s-what">
-          Monthly snapshot of all open PO lines as of the last day of the month (company code, PO, line, account assignment, supplier, service dates, PO value, invoiced amount, Amount to be Accrued split by distribution %, review status, PO owner, activity number).<br>
-          Sent as CSV by e-mail with template <b>SOX_TEMPLATE</b>.
-        </div>
-        <div class="s-biz">💼 Business: SOX evidence of the accrual population at month end.</div>
-      </div>
-
-      <div class="node-step st-report">
-        <div class="tag tag-rep">Background Job — Closure &amp; WTD Reports</div>
-        <div class="s-name">ZFI_DAS_NOTIFY_CLOSURE · WTD Discrepancy</div>
-        <div class="s-what">
-          <b>ZFI_DAS_NOTIFY_CLOSURE</b> (Friday): e-mail to PO owners with their lines marked Eligible for Closure, CSV attachment, template POCLOSURE_EMAIL.<br><br>
-          <b>WTD Discrepancy report</b>: lists Service lines where the saved Services Completed Amount differs from the PO (ZSERV_AMT) and mails them as CSV to DISCREPANCY_TO.
-        </div>
-      </div>
-
-    </div><!-- /write-grid -->
 
   </div><!-- /tree-wrap -->
 

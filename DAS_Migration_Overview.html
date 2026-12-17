@@ -430,6 +430,78 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 },
 {
 "app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "—",
+"method": "—",
+"xsa": "updateThresholdPOClosure.xsjs",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "—",
+"method": "—",
+"xsa": "dailypoClosureEmail.xsjs",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "—",
+"method": "—",
+"xsa": "notifyOpenPO.xsjs",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "—",
+"method": "—",
+"xsa": "cutOffTime.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "—",
+"method": "—",
+"xsa": "dashboard.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "—",
+"method": "—",
+"xsa": "revPendCount.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "—",
+"method": "—",
+"xsa": "service.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "—",
+"method": "—",
+"xsa": "test.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
 "service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "helpLinksParameters(IP_LANG='EN')/Results",
 "method": "GET",
@@ -688,78 +760,6 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "xsa": "langdrop.xsodata/lang",
 "abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->lang_get_entityset / ZCL_FI_DAS_CONFIG_UTIL",
 "status": "Migrated"
-},
-{
-"app": "Obsolete XSA services (not called by any app or job)",
-"service": "",
-"ep": "—",
-"method": "—",
-"xsa": "updateThresholdPOClosure.xsjs + updateThresholdPOClosure.hdbprocedure",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Obsolete XSA services (not called by any app or job)",
-"service": "",
-"ep": "—",
-"method": "—",
-"xsa": "dailypoClosureEmail.xsjs",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Obsolete XSA services (not called by any app or job)",
-"service": "",
-"ep": "—",
-"method": "—",
-"xsa": "notifyOpenPO.xsjs + notifyOpenPO.hdbprocedure + notifyOpenPOUsersList_CA.hdbprocedure",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Obsolete XSA services (not called by any app or job)",
-"service": "",
-"ep": "—",
-"method": "—",
-"xsa": "cutOffTime.xsodata",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Obsolete XSA services (not called by any app or job)",
-"service": "",
-"ep": "—",
-"method": "—",
-"xsa": "dashboard.xsodata",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Obsolete XSA services (not called by any app or job)",
-"service": "",
-"ep": "—",
-"method": "—",
-"xsa": "revPendCount.xsodata",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Obsolete XSA services (not called by any app or job)",
-"service": "",
-"ep": "—",
-"method": "—",
-"xsa": "service.xsodata",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"app": "Obsolete XSA services (not called by any app or job)",
-"service": "",
-"ep": "—",
-"method": "—",
-"xsa": "test.xsodata",
-"abap": "—",
-"status": "Obsolete"
 }
 ],
 "jobs": [
@@ -767,133 +767,155 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "job": "notifyPOOwnerMangers",
 "sched": "Daily 01:00 (24th, MANAGER_REMINDER_DATE)",
 "xsa": "notifyPOOwnerManager.xsjs",
-"abap": "—"
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
+"status": "In progress"
 },
 {
 "job": "insertPendingPODetails",
 "sched": "Daily 00:45 (MANAGER_REMINDER_DATE)",
 "xsa": "insertPendingPODetails.xsjs",
-"abap": "—"
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
+"status": "To do"
 },
 {
 "job": "PO Closure Ariba Webservice",
 "sched": "Daily 23:55",
 "xsa": "updateServPOStatusMail.xsjs",
-"abap": "ZFI_DAS_PO_CLOSURE_MAIL"
+"abap": "ZFI_DAS_PO_CLOSURE_MAIL",
+"status": "Migrated"
 },
 {
 "job": "PO Daily Closure",
 "sched": "Daily 07:30",
 "xsa": "myNode5.js /node5/checkFTP",
-"abap": "ZFI_DAS_PO_CLOSURE_EXPORT"
+"abap": "ZFI_DAS_PO_CLOSURE_EXPORT",
+"status": "In progress"
 },
 {
 "job": "Update PO Closure",
 "sched": "Every hour",
 "xsa": "updatePOClosure.xsjs",
-"abap": "ZFI_DAS_UPDATE_PO_CLOSURE"
+"abap": "ZFI_DAS_UPDATE_PO_CLOSURE",
+"status": "Migrated"
 },
 {
 "job": "Reconciliation_Archive",
 "sched": "25th 00:05",
 "xsa": "monthlyReconcile_archive.xsjs",
-"abap": "ZFI_DAS_RECONCILIATION_ARCHIVE"
+"abap": "ZFI_DAS_RECONCILIATION_ARCHIVE",
+"status": "Migrated"
 },
 {
 "job": "Monthly_Reconciliation",
 "sched": "Last day 23:48",
 "xsa": "monthlyReconciliation.xsjs",
-"abap": "ZFI_DAS_RECONCILIATION"
+"abap": "ZFI_DAS_RECONCILIATION",
+"status": "Migrated"
 },
 {
 "job": "PO closure Notification",
 "sched": "Friday 05:00",
 "xsa": "poClosureEmail.xsjs",
-"abap": "ZFI_DAS_NOTIFY_CLOSURE"
+"abap": "ZFI_DAS_NOTIFY_CLOSURE",
+"status": "Blocker"
 },
 {
 "job": "File_Upload_US3_RISE",
 "sched": "Daily 23:45",
 "xsa": "myNode4.js /node4/checkFTP",
-"abap": "—"
+"abap": "ZFI_DAS_FILE_EXPORT",
+"status": "In progress"
 },
 {
 "job": "File_Upload_US2_RISE",
 "sched": "Daily 23:45",
 "xsa": "myNode3.js /node3/checkFTP",
-"abap": "—"
+"abap": "ZFI_DAS_FILE_EXPORT",
+"status": "In progress"
 },
 {
 "job": "File_Upload_US1_RISE",
 "sched": "Daily 23:45",
 "xsa": "myNode2.js /node2/checkFTP",
-"abap": "—"
+"abap": "ZFI_DAS_FILE_EXPORT",
+"status": "In progress"
 },
 {
 "job": "File_Upload_EUC_RISE",
 "sched": "Daily 23:45",
 "xsa": "myNode.js /node/checkFTP",
-"abap": "—"
+"abap": "ZFI_DAS_FILE_EXPORT",
+"status": "In progress"
 },
 {
 "job": "DiscrepancyWTDReports",
 "sched": "Every hour",
 "xsa": "wtdDiscrepancyFile.xsjs",
-"abap": "—"
+"abap": "—",
+"status": "Blocker"
 },
 {
 "job": "notifyPOPreparer",
-"sched": "Daily 04:30 (15th/20th/26th)",
+"sched": "Daily 04:30 – sends on review days 15/20/26",
 "xsa": "notifyPOPreparer.xsjs",
-"abap": "—"
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
 },
 {
 "job": "notifyPOOwners",
-"sched": "Daily 04:30 (15th/20th/26th)",
+"sched": "Daily 04:30 – sends on review days 15/20/26",
 "xsa": "notifyPOOwner.xsjs",
-"abap": "—"
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
 },
 {
 "job": "notifyAdminUsers",
-"sched": "Daily 04:30 (15th/20th/26th)",
+"sched": "Daily 04:30 – sends on review days 15/20/26",
 "xsa": "notifyAdmin.xsjs",
-"abap": "—"
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
 },
 {
 "job": "notifyFinanceUsers",
-"sched": "Daily 04:30 (15th/20th/26th)",
+"sched": "Daily 04:30 – sends on review days 15/20/26",
 "xsa": "notifyFinance.xsjs",
-"abap": "—"
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
 },
 {
 "job": "notifyTBSUsers",
-"sched": "Daily 04:30 (15th/20th/26th)",
+"sched": "Daily 04:30 – sends on review days 15/20/26",
 "xsa": "notifyTbs.xsjs",
-"abap": "—"
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
 },
 {
 "job": "exchangeRate",
 "sched": "Yearly, April 7 06:00",
 "xsa": "exchangeRate.xsjs",
-"abap": "ZFI_DAS_EXCHANGE_RATE"
+"abap": "ZFI_DAS_EXCHANGE_RATE",
+"status": "Migrated"
 },
 {
 "job": "exclusionPO",
 "sched": "Every 30 min",
 "xsa": "exclusionPO.xsjs",
-"abap": "ZFI_DAS_EXCLUSION"
+"abap": "ZFI_DAS_EXCLUSION",
+"status": "Migrated"
 },
 {
 "job": "pointInTime",
 "sched": "Daily 23:50",
 "xsa": "monthlyOpenPOs.xsjs",
-"abap": "ZFI_DAS_NOTIFY_SOX"
+"abap": "ZFI_DAS_NOTIFY_SOX",
+"status": "In progress"
 },
 {
 "job": "SDI Replication",
 "sched": "—",
 "xsa": "SDI Replication",
-"abap": "ZFI_DAS_REPLICATION"
+"abap": "ZFI_DAS_REPLICATION",
+"status": "Migrated"
 }
 ],
 "xsa": [
@@ -1194,43 +1216,43 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 {
 "type": "xsjs (job)",
 "obj": "notifyPOOwner.xsjs",
-"abap": "Email Reminder Notifications",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
 "status": "In progress"
 },
 {
 "type": "xsjs (job)",
 "obj": "notifyPOPreparer.xsjs",
-"abap": "Email Reminder Notifications",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
 "status": "In progress"
 },
 {
 "type": "xsjs (job)",
 "obj": "notifyAdmin.xsjs",
-"abap": "Email Reminder Notifications",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
 "status": "In progress"
 },
 {
 "type": "xsjs (job)",
 "obj": "notifyFinance.xsjs",
-"abap": "Email Reminder Notifications",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
 "status": "In progress"
 },
 {
 "type": "xsjs (job)",
 "obj": "notifyTbs.xsjs",
-"abap": "Email Reminder Notifications",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
 "status": "In progress"
 },
 {
 "type": "xsjs (job)",
 "obj": "notifyPOOwnerManager.xsjs",
-"abap": "Email Reminder Notifications",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
 "status": "In progress"
 },
 {
 "type": "xsjs (job)",
 "obj": "insertPendingPODetails.xsjs",
-"abap": "insertPendingPODetails",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
 "status": "To do"
 },
 {
@@ -1254,25 +1276,25 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 {
 "type": "Node.js",
 "obj": "myNode.js",
-"abap": "PO Data File Generation (AL11), ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"abap": "ZFI_DAS_FILE_EXPORT, ZCL_FI_DAS_ACCRUAL_PROVIDER",
 "status": "In progress"
 },
 {
 "type": "Node.js",
 "obj": "myNode2.js",
-"abap": "PO Data File Generation (AL11), ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"abap": "ZFI_DAS_FILE_EXPORT, ZCL_FI_DAS_ACCRUAL_PROVIDER",
 "status": "In progress"
 },
 {
 "type": "Node.js",
 "obj": "myNode3.js",
-"abap": "PO Data File Generation (AL11), ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"abap": "ZFI_DAS_FILE_EXPORT, ZCL_FI_DAS_ACCRUAL_PROVIDER",
 "status": "In progress"
 },
 {
 "type": "Node.js",
 "obj": "myNode4.js",
-"abap": "PO Data File Generation (AL11), ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"abap": "ZFI_DAS_FILE_EXPORT, ZCL_FI_DAS_ACCRUAL_PROVIDER",
 "status": "In progress"
 },
 {
@@ -1470,31 +1492,31 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 {
 "type": "Procedure",
 "obj": "getOpenPOCSV",
-"abap": "ZCL_FI_DAS_ACCRUAL_PROVIDER (AL11 files)",
+"abap": "ZFI_DAS_FILE_EXPORT, ZCL_FI_DAS_ACCRUAL_PROVIDER",
 "status": "In progress"
 },
 {
 "type": "Procedure",
 "obj": "getPendingCounts",
-"abap": "notification jobs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER / ZFI_DAS_NOTIFY_MANAGER",
 "status": "In progress"
 },
 {
 "type": "Procedure",
 "obj": "jobSchedulerDates",
-"abap": "notification jobs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER / ZFI_DAS_NOTIFY_MANAGER",
 "status": "In progress"
 },
 {
 "type": "Procedure",
 "obj": "jobSchedulerWD2Dates",
-"abap": "notification jobs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER / ZFI_DAS_NOTIFY_MANAGER",
 "status": "In progress"
 },
 {
 "type": "Procedure",
 "obj": "getEmailManagersperPO",
-"abap": "notification jobs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER / ZFI_DAS_NOTIFY_MANAGER",
 "status": "In progress"
 },
 {
@@ -1710,19 +1732,19 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 {
 "type": "Function",
 "obj": "TF_getOpenPOReport",
-"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; Rado: ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; ZCL_FI_DAS_ACCRUAL_PROVIDER",
 "status": "Migrated"
 },
 {
 "type": "Function",
 "obj": "TF_getOpenThresholdPOReport",
-"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; Rado: ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; ZCL_FI_DAS_ACCRUAL_PROVIDER",
 "status": "Migrated"
 },
 {
 "type": "Function",
 "obj": "TF_getExclusionPOReport",
-"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; Rado: ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; ZCL_FI_DAS_ACCRUAL_PROVIDER",
 "status": "Migrated"
 },
 {
@@ -1740,13 +1762,13 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 {
 "type": "Function",
 "obj": "TF_getPendingPO",
-"abap": "insertPendingPODetails / notifyPOOwnerManager",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
 "status": "To do"
 },
 {
 "type": "Function",
 "obj": "TF_getPendingPODetails",
-"abap": "insertPendingPODetails / notifyPOOwnerManager",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
 "status": "To do"
 },
 {
@@ -1902,13 +1924,13 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 {
 "type": "Calc view",
 "obj": "CV_getOpenPOReport",
-"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; Rado: ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; ZCL_FI_DAS_ACCRUAL_PROVIDER",
 "status": "Migrated"
 },
 {
 "type": "Calc view",
 "obj": "CV_getExclusionPOReport",
-"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; Rado: ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; ZCL_FI_DAS_ACCRUAL_PROVIDER",
 "status": "Migrated"
 },
 {
@@ -2010,13 +2032,13 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 {
 "type": "Calc view",
 "obj": "CV_getEmailManagerPO",
-"abap": "notifyPOOwnerManager",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
 "status": "To do"
 },
 {
 "type": "Calc view",
 "obj": "CV_getPO_ManagerEmail",
-"abap": "notifyPOOwnerManager",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
 "status": "To do"
 },
 {
@@ -2309,7 +2331,7 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "area": "Batch",
 "step": "Monthly reminder notifications",
 "xsa": "notifyPOOwner, notifyPOPreparer, notifyAdmin, notifyTbs, notifyFinance (ZT_EMAIL_TEMPLATE_CONFIG, ZT_USER_LANGUAGE)",
-"abap": "—",
+"abap": "ZFI_DAS_NOTIFY_REMINDER (ZFI_DAS_EMAIL, ZFI_DAS_USR_LANG)",
 "status": "In progress"
 },
 {
@@ -2323,14 +2345,14 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "area": "Batch",
 "step": "Manager notification",
 "xsa": "notifyPOOwnerManager.xsjs → getEmailManagersperPO, jobSchedulerWD2Dates",
-"abap": "—",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
 "status": "In progress"
 },
 {
 "area": "Batch",
 "step": "PO data files (AL11) & daily closure",
 "xsa": "myNode*.js → getOpenPOCSV / POClosureEmail → FTP",
-"abap": "ZCL_FI_DAS_ACCRUAL_PROVIDER, ZCL_FI_DAS_EXPORT, ZFI_DAS_PO_CLOSURE_EXPORT",
+"abap": "ZFI_DAS_FILE_EXPORT, ZFI_DAS_PO_CLOSURE_EXPORT, ZCL_FI_DAS_ACCRUAL_PROVIDER, ZCL_FI_DAS_EXPORT",
 "status": "In progress"
 },
 {
@@ -3202,10 +3224,10 @@ const COL={'Migrated':'#1e8e3e','New':'#007c89','In progress':'#e8a33d','To do':
 // column: [header, key, style]  style: code | b (bold) | small | badge | method | arrow
 const S={
 tables:{title:'Tables',desc:'HANA tables used by XSA and their ECC equivalent.',cols:[['HANA table','hana','code'],['ECC table','ecc','code'],['Status','status','badge']]},
-endpoints:{title:'Endpoints',desc:'Dashboard and Configuration app endpoints by SEGW service, with the XSA endpoint each one replaces.',group:'app',sub:'service',
- cols:[['New SEGW endpoint','ep','code'],['Method','method','method'],['','','arrow'],['Replaces XSA endpoint','xsa','code'],['ABAP implementation','abap','small code'],['Status','status','badge']]},
-jobs:{title:'Background jobs',desc:'XSA scheduled jobs and the ABAP report (SM36) replacing them.',
- cols:[['XSA job','job','b'],['Schedule (CET)','sched',''],['XSA implementation','xsa','code'],['','','arrow'],['ABAP report','abap','code']]},
+endpoints:{title:'Endpoints',desc:'Dashboard and Configuration app endpoints',group:'app',sub:'service',
+ cols:[['XSA endpoint','xsa','code'],['','','arrow'],['SEGW endpoint','ep','code'],['Method','method','method'],['ABAP implementation','abap','small code'],['Status','status','badge']]},
+jobs:{title:'Background jobs',desc:'',
+ cols:[['XSA job','job','b'],['Schedule (CET)','sched',''],['XSA implementation','xsa','code'],['','','arrow'],['ABAP report','abap','code'],['Status','status','badge']]},
 xsa:{title:'XSA objects',desc:'XSA development objects relevant for the migration and their ABAP replacement.',group:'type',
  cols:[['XSA object','obj','code'],['','','arrow'],['ABAP replacement','abap',''],['Status','status','badge']]},
 flow:{title:'Data flow',desc:'End-to-end XSA data flow (UI → OData → functions → tables) and the ABAP objects implementing each step.',group:'area',
@@ -3223,10 +3245,8 @@ function cell(r,[h,k,s]){
  return `<td class="${s==='small code'?'small':s==='small'?'small':''}">${s==='b'?'<b>':''}${ed(r,k,s.includes('code')?'code':'')}${s==='b'?'</b>':''}</td>`}
 const F={};Object.keys(S).forEach(k=>F[k]={q:'',st:new Set(),sec:'Over',po:''});
 const sk='status';
-function cards(){let ch='';['tables','endpoints','xsa'].forEach(k=>{const R=D[k],c=R.reduce((a,r)=>(a[r.status]=(a[r.status]||0)+1,a),{}),n=R.length,act=n-(c['Obsolete']||0)-(c['Not needed']||0),done=(c['Migrated']||0)+(c['New']||0);
+function cards(){let ch='';['tables','endpoints','jobs','xsa'].forEach(k=>{const R=D[k],c=R.reduce((a,r)=>(a[r.status]=(a[r.status]||0)+1,a),{}),n=R.length,act=n-(c['Obsolete']||0)-(c['Not needed']||0),done=(c['Migrated']||0)+(c['New']||0);
  ch+=`<div class="card" data-k="${k}"><h3>${S[k].title}</h3><div class="big">${done} / ${act}</div><div class="sub">migrated of relevant · ${n} total</div><div class="bar">${ORDER.filter(s=>c[s]).map(s=>`<span title="${s}: ${c[s]}" style="width:${c[s]/n*100}%;background:${COL[s]}"></span>`).join('')}</div><div class="sub" style="margin-top:6px">${ORDER.filter(s=>c[s]).map(s=>`${s} ${c[s]}`).join(' · ')}</div></div>`});
- const j=D.jobs.length,jr=D.jobs.filter(r=>r.abap&&r.abap!=='—').length;
- ch+=`<div class="card" data-k="jobs"><h3>Background jobs</h3><div class="big">${jr} / ${j}</div><div class="sub">XSA jobs with ABAP report</div><div class="bar"><span style="width:${jr/j*100}%;background:#1e8e3e"></span></div></div>`;
  document.getElementById('cards').innerHTML=ch}
 function tools(k){const s=S[k],f=F[k];let h=`<input placeholder="Search…" data-k="${k}" value="${esc(f.q)}">`;
  if(s.sections){h+=`<span class="seg">${['Over','Under','Information'].map(x=>`<button data-sec="${x}" data-k="${k}" class="${f.sec===x?'on':''}">${x==='Information'?'For Information Only':x==='Over'?'Over threshold':'Under threshold'}</button>`).join('')}</span>`;
@@ -3245,7 +3265,7 @@ function render(k){const s=S[k],f=F[k];let h='',last=null,last2=null,n=0;const n
  document.querySelectorAll(`#t-${k} [data-f]`).forEach(e=>e.contentEditable=document.body.classList.contains('edit'))}
 function build(){let nh='',ph='';const cur=document.querySelector('nav button.active')?.dataset.k||'tables';
  Object.entries(S).forEach(([k,s])=>{nh+=`<button data-k="${k}" class="${k===cur?'active':''}">${s.title}<span class="n">${D[k].length}</span></button>`;
-  ph+=`<section class="panel ${k===cur?'active':''}" id="p-${k}"><h2>${s.title}</h2><p class="desc">${s.desc}</p><div class="tools" id="tl-${k}"></div>
+  ph+=`<section class="panel ${k===cur?'active':''}" id="p-${k}"><h2>${s.title}</h2>${s.desc?`<p class="desc">${s.desc}</p>`:''}<div class="tools" id="tl-${k}"></div>
   <table><thead><tr>${s.cols.map(c=>`<th>${c[0]}</th>`).join('')}<th></th></tr></thead><tbody id="t-${k}"></tbody></table></section>`});
  nav.innerHTML=nh;panels.innerHTML=ph;Object.keys(S).forEach(k=>{tools(k);render(k)});cards()}
 build();

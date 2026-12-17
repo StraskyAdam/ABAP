@@ -49,6 +49,7 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 .btn{border:1px solid var(--primary);color:var(--primary);background:#fff;border-radius:7px;padding:6px 12px;cursor:pointer;font-size:13px}
 #editbar{display:none;background:#fff8e1;border:1px solid #f1d58a;border-radius:8px;padding:8px 14px;margin-bottom:12px;font-size:13px}body.edit #editbar{display:block}
 @media print{.hbtns,nav,.tools,.cards,#editbar,.rowbtn{display:none!important}header{padding:16px 20px}.wrap{margin-top:10px}.panel{display:block!important;box-shadow:none;page-break-before:always}th{position:static}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.stsel{font-size:12px;padding:2px 4px;border:1px solid #b9c6da;border-radius:5px;background:#fffbe6;cursor:pointer}
 </style></head><body>
 <header><h1>Migration Overview for DAS</h1>
 <div class="hbtns"><button id="bSave">💾 Save</button><button id="bEdit">✎ Edit</button></div></header>
@@ -3808,6 +3809,7 @@ mapping:{title:'Dashboard fields',desc:'Dashboard fields per tab: business meani
 const ed=(r,k,cls)=>`<span data-f="${k}" class="${cls}">${esc(r[k])}</span>`;
 function cell(r,[h,k,s]){
  if(s==='arrow')return `<td class="arrow">${'→'}</td>`;
+ if(s==='badge'&&document.body.classList.contains('edit'))return `<td><select class="stsel" data-sel="${k}">${(ORDER.includes(r[k])?ORDER:[r[k],...ORDER]).map(o=>`<option${o===r[k]?' selected':''}>${esc(o)}</option>`).join('')}</select></td>`;
  if(s==='badge')return `<td><span data-f="${k}" class="b b-${String(r[k]).replace(/\s/g,'')}">${esc(r[k])}</span></td>`;
  if(s==='method')return `<td><span data-f="${k}" class="m m-${esc(r[k])}">${esc(r[k])}</span></td>`;
  if(k==='ui')return `<td><b>${ed(r,'ui','t')}</b><div class="note">${ed(r,'business','')}</div></td>`;
@@ -3874,6 +3876,7 @@ panels.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)ret
  else if(b.dataset.add){const kk=b.dataset.add,tmpl=D[kk][D[kk].length-1]||{};const r={};Object.keys(tmpl).forEach(x=>r[x]=['group','app','service','type','area','sections','status'].includes(x)?tmpl[x]:'');
   if(S[kk].sections)r.sections=F[kk].sec;D[kk].push(r);persist();F[kk].q='';F[kk].st.clear();tools(kk);render(kk);
   document.querySelector(`#t-${kk} tr[data-i="${D[kk].length-1}"] [data-f]`)?.focus()}});
+panels.addEventListener('change',e=>{const f=e.target.dataset?.sel;if(!f)return;const tr=e.target.closest('tr'),k=e.target.closest('section').id.slice(2);D[k][tr.dataset.i][f]=e.target.value;persist();tools(k);render(k);cards()});
 panels.addEventListener('focusout',e=>{const f=e.target.dataset?.f;if(!f)return;const tr=e.target.closest('tr'),k=e.target.closest('section').id.slice(2);
  const v=e.target.innerText.trim();if(D[k][tr.dataset.i][f]!==v){D[k][tr.dataset.i][f]=v;persist()}if(['status','method','app','service'].includes(f)){tools(k);render(k);cards()}});
 panels.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.f&&!e.shiftKey){e.preventDefault();e.target.blur()}});

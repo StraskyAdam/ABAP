@@ -9,6 +9,9 @@ header{background:linear-gradient(135deg,var(--primary-dark),var(--primary));col
 header h1{margin:0 0 6px;font-size:26px;font-weight:600}header p{margin:0;opacity:.85}
 .hbtns{position:absolute;right:40px;top:28px;display:flex;gap:8px}
 .hbtns button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:7px;padding:7px 13px;cursor:pointer;font-size:13px}
+#bSave{display:none}body.edit #bSave{display:inline-block}#bSave.dirty{background:#fbbc04;color:#202124;border-color:#fbbc04}
+.grp2 td{background:#f6f8fb;color:var(--muted);font-weight:600;font-size:12px;padding-left:22px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#202124;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}#toast.on{opacity:1}
 .hbtns button:hover{background:rgba(255,255,255,.28)}.hbtns button.on{background:#fff;color:var(--primary)}
 .wrap{max-width:1400px;margin:-48px auto 40px;padding:0 24px;position:relative;z-index:1}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
@@ -48,12 +51,11 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 @media print{.hbtns,nav,.tools,.cards,#editbar,.rowbtn{display:none!important}header{padding:16px 20px}.wrap{margin-top:10px}.panel{display:block!important;box-shadow:none;page-break-before:always}th{position:static}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
 <header><h1>Migration Overview for DAS</h1>
-<p>HANA XSA replaced by ABAP on ECC · tables, endpoints, background jobs, XSA objects, data flow and field mapping · as of <span id="dt"></span></p>
-<div class="hbtns"><button id="bEdit">✎ Edit</button></div></header>
+<div class="hbtns"><button id="bSave">💾 Save</button><button id="bEdit">✎ Edit</button></div></header>
 <div class="wrap">
 <div class="cards" id="cards"></div>
 <nav id="nav"></nav>
-<div id="editbar">Edit mode: click any value to change it, use ✕ to delete a row and “+ Add row” to add one. Changes are kept in this browser.</div>
+<div id="editbar">Edit mode: click any value to change it, use ✕ to delete a row and “+ Add row” to add one. Click <b>💾 Save</b> (or Ctrl+S) to write the changes into the HTML file – select this same file the first time.</div>
 <div id="panels"></div>
 </div>
 <script id="das-data" type="application/json">{
@@ -301,7 +303,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 ],
 "endpoints": [
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "openPOParameters(...)/Results",
 "method": "GET",
 "xsa": "openOwnerPO.xsodata/openPOParameters(...)/Results",
@@ -309,7 +312,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "thresholdParameters(...)/Results",
 "method": "GET",
 "xsa": "thresholdPO.xsodata/thresholdParameters(...)/Results",
@@ -317,7 +321,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "exclusionPOParameters(...)/Results",
 "method": "GET",
 "xsa": "exclusionPO.xsodata/exclusionPOParameters(...)/Results",
@@ -325,7 +330,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "methodParameters(...)/Results",
 "method": "GET",
 "xsa": "accrualMethod.xsodata/methodParameters(...)/Results",
@@ -333,7 +339,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "auditParameters(...)/Results",
 "method": "GET",
 "xsa": "auditLog.xsodata/auditParameters(...)/Results",
@@ -341,7 +348,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "cutoff",
 "method": "GET",
 "xsa": "cutOffCheck.xsjs",
@@ -349,7 +357,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "roleParameters(IP_EMAIL='...')/Results",
 "method": "GET",
 "xsa": "userRoleID.xsodata/roleParameters(...)/Results",
@@ -357,7 +366,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "userRole",
 "method": "GET",
 "xsa": "userRole.xsodata/userRole",
@@ -365,7 +375,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "user",
 "method": "GET",
 "xsa": "userDetails.xsodata/user",
@@ -373,7 +384,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "RoundingThreshold",
 "method": "GET",
 "xsa": "thresholdPO.xsodata/RoundingThreshold",
@@ -381,7 +393,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "userLanguage",
 "method": "POST",
 "xsa": "updateUserLang.xsjs",
@@ -389,7 +402,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "reviewPOLine",
 "method": "POST",
 "xsa": "reviewPOLine.xsjs",
@@ -397,7 +411,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "getAllOpenPOs",
 "method": "POST",
 "xsa": "getAllOpenPOs.xsjs",
@@ -405,7 +420,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "1. Accrual UI · ZFI_DAS_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
 "ep": "updateServPOStatus",
 "method": "POST",
 "xsa": "updateServPOStatus.xsjs",
@@ -413,7 +429,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "2. Accrual UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "helpLinksParameters(IP_LANG='EN')/Results",
 "method": "GET",
 "xsa": "helpLinks.xsodata/helpLinksParameters(...)/Results",
@@ -421,7 +438,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "2. Accrual UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "videoLinksParameters(IP_LANG='EN')/Results",
 "method": "GET",
 "xsa": "videoLinks.xsodata/videoLinksParameters(...)/Results",
@@ -429,7 +447,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "2. Accrual UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "configValues",
 "method": "GET",
 "xsa": "readConfigValues.xsodata/configValues",
@@ -437,7 +456,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "2. Accrual UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Dashboard",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "ctryConfigPO",
 "method": "GET",
 "xsa": "readCtryConfig.xsodata/ctryConfigPO",
@@ -445,7 +465,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "configValues",
 "method": "GET",
 "xsa": "readConfigValues.xsodata/configValues",
@@ -453,7 +474,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "configValues",
 "method": "POST",
 "xsa": "insertConfigValues.xsjs",
@@ -461,7 +483,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "configValues(...)",
 "method": "DELETE",
 "xsa": "deleteConfigValues.xsjs",
@@ -469,7 +492,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "emailTemplate",
 "method": "GET",
 "xsa": "readConfigValues.xsodata/emailTemplate",
@@ -477,7 +501,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "emailTemplate",
 "method": "POST",
 "xsa": "insertEmailTemplate.xsjs",
@@ -485,7 +510,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "emailTemplate(...)",
 "method": "DELETE",
 "xsa": "deleteEmailTemplate.xsjs",
@@ -493,7 +519,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "configLang",
 "method": "GET",
 "xsa": "readConfigValues.xsodata/configLang",
@@ -501,7 +528,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "configLang",
 "method": "POST",
 "xsa": "insertLanguage.xsjs",
@@ -509,7 +537,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "configLang(...)",
 "method": "DELETE",
 "xsa": "deleteLanguages.xsjs",
@@ -517,7 +546,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "ctryConfigPO",
 "method": "GET",
 "xsa": "readCtryConfig.xsodata/ctryConfigPO",
@@ -525,7 +555,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "ctryConfigPO",
 "method": "POST",
 "xsa": "insertCountry.xsjs",
@@ -533,7 +564,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "ctryConfigPO(...)",
 "method": "DELETE",
 "xsa": "deleteCountry.xsjs",
@@ -541,7 +573,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "threshold",
 "method": "GET",
 "xsa": "readThreshold.xsodata/threshold",
@@ -549,7 +582,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "threshold",
 "method": "POST",
 "xsa": "insertThreshold.xsjs",
@@ -557,7 +591,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "threshold(...)",
 "method": "DELETE",
 "xsa": "deleteThreshold.xsjs",
@@ -565,7 +600,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "userRole",
 "method": "GET",
 "xsa": "userRole.xsodata/userRole",
@@ -573,7 +609,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "userRole",
 "method": "POST",
 "xsa": "insertUserRole.xsjs",
@@ -581,7 +618,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "userRole(...)",
 "method": "DELETE",
 "xsa": "deleteUserRole.xsjs",
@@ -589,7 +627,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "link",
 "method": "GET",
 "xsa": "helpLinks.xsodata/link",
@@ -597,7 +636,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "helpLinks",
 "method": "POST",
 "xsa": "insertHelpLinks.xsjs",
@@ -605,7 +645,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "helpLinks(...)",
 "method": "DELETE",
 "xsa": "deleteHelpLinks.xsjs",
@@ -613,7 +654,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "videoLinks",
 "method": "GET",
 "xsa": "videolinks.xsodata/link",
@@ -621,7 +663,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "videoLinks",
 "method": "POST",
 "xsa": "insertVideoLinks.xsjs",
@@ -629,7 +672,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "videoLinks(...)",
 "method": "DELETE",
 "xsa": "deleteVideoLinks.xsjs",
@@ -637,12 +681,85 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"group": "3. Configuration UI · ZFI_DAS_CONFIGURATION_SRV",
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
 "ep": "lang",
 "method": "GET",
 "xsa": "langdrop.xsodata/lang",
 "abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->lang_get_entityset / ZCL_FI_DAS_CONFIG_UTIL",
 "status": "Migrated"
+},
+{
+"app": "Obsolete XSA services (not called by any app or job)",
+"service": "",
+"ep": "—",
+"method": "—",
+"xsa": "updateThresholdPOClosure.xsjs + updateThresholdPOClosure.hdbprocedure",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Obsolete XSA services (not called by any app or job)",
+"service": "",
+"ep": "—",
+"method": "—",
+"xsa": "dailypoClosureEmail.xsjs",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Obsolete XSA services (not called by any app or job)",
+"service": "",
+"ep": "—",
+"method": "—",
+"xsa": "notifyOpenPO.xsjs + notifyOpenPO.hdbprocedure + notifyOpenPOUsersList_CA.hdbprocedure",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Obsolete XSA services (not called by any app or job)",
+"service": "",
+"ep": "—",
+"method": "—",
+"xsa": "cutOffTime.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Obsolete XSA services (not called by any app or job)",
+"service": "",
+"ep": "—",
+"method": "—",
+"xsa": "dashboard.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Obsolete XSA services (not called by any app or job)",
+"service": "",
+"ep": "—",
+"method": "—",
+"xsa": "revPendCount.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Obsolete XSA services (not called by any app or job)",
+"service": "",
+"ep": "—",
+"method": "—",
+"xsa": "service.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Obsolete XSA services (not called by any app or job)",
+"service": "",
+"ep": "—",
+"method": "—",
+"xsa": "test.xsodata",
+"abap": "—",
+"status": "Obsolete"
 }
 ],
 "jobs": [
@@ -3077,15 +3194,15 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 }</script>
 <script>
 const RAW=document.getElementById('das-data').textContent,ORIG=JSON.parse(RAW);
-let hsh=0;for(const c of RAW)hsh=(hsh*31+c.charCodeAt(0))|0;const KEY='das-mo-'+hsh;
-let D=JSON.parse(localStorage.getItem(KEY)||'null')||ORIG;
+let hsh=0;for(const c of RAW)hsh=(hsh*31+c.charCodeAt(0))|0;const KEY='das-mo:'+location.pathname;
+let D=ORIG,dirty=false;try{const dr=JSON.parse(localStorage.getItem(KEY)||'null');if(dr&&dr.base===hsh){D=dr.data;dirty=true}}catch(e){}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ORDER=['Migrated','New','In progress','To do','Blocker','Obsolete','Not needed'];
 const COL={'Migrated':'#1e8e3e','New':'#007c89','In progress':'#e8a33d','To do':'#5b5fc7','Blocker':'#c5221f','Obsolete':'#aab2bd','Not needed':'#cfd5dc'};
 // column: [header, key, style]  style: code | b (bold) | small | badge | method | arrow
 const S={
 tables:{title:'Tables',desc:'HANA tables used by XSA and their ECC equivalent.',cols:[['HANA table','hana','code'],['ECC table','ecc','code'],['Status','status','badge']]},
-endpoints:{title:'Endpoints',desc:'Endpoints called by the UIs: new SEGW endpoint and the XSA endpoint it replaces.',group:'group',
+endpoints:{title:'Endpoints',desc:'Dashboard and Configuration app endpoints by SEGW service, with the XSA endpoint each one replaces.',group:'app',sub:'service',
  cols:[['New SEGW endpoint','ep','code'],['Method','method','method'],['','','arrow'],['Replaces XSA endpoint','xsa','code'],['ABAP implementation','abap','small code'],['Status','status','badge']]},
 jobs:{title:'Background jobs',desc:'XSA scheduled jobs and the ABAP report (SM36) replacing them.',
  cols:[['XSA job','job','b'],['Schedule (CET)','sched',''],['XSA implementation','xsa','code'],['','','arrow'],['ABAP report','abap','code']]},
@@ -3117,10 +3234,11 @@ function tools(k){const s=S[k],f=F[k];let h=`<input placeholder="Search…" data
  else if(s.cols.some(c=>c[2]==='badge')){h+=ORDER.filter(x=>D[k].some(r=>r.status===x)).map(x=>`<button class="chip ${f.st.has(x)?'on':''}" data-k="${k}" data-s="${x}">${x} (${D[k].filter(r=>r.status===x).length})</button>`).join('')}
  h+=`<button class="btn addrow" data-add="${k}">+ Add row</button><span class="count" id="c-${k}"></span>`;
  document.getElementById('tl-'+k).innerHTML=h}
-function render(k){const s=S[k],f=F[k];let h='',last=null,n=0;const ncol=s.cols.length+1;
+function render(k){const s=S[k],f=F[k];let h='',last=null,last2=null,n=0;const ncol=s.cols.length+1;
  D[k].forEach((r,i)=>{if(f.st.size&&!f.st.has(r.status))return;if(f.q&&!JSON.stringify(r).toLowerCase().includes(f.q))return;
   if(s.sections){const sec=r.sections||'';if(!sec.includes(f.sec))return;if(f.po&&!(r.poTypes||'').match(new RegExp(f.po+'|All')))return}
-  if(s.group){const g=r[s.group];if(g!==last){h+=`<tr class="grp"><td colspan="${ncol}">${esc(g)}</td></tr>`;last=g}}
+  if(s.group){const g=r[s.group];if(g!==last){h+=`<tr class="grp"><td colspan="${ncol}">${esc(g)}</td></tr>`;last=g;last2=null}}
+  if(s.sub){const g2=r[s.sub];if(g2&&g2!==last2){h+=`<tr class="grp2"><td colspan="${ncol}">${esc(g2)}</td></tr>`}last2=g2}
   h+=`<tr data-i="${i}">${s.cols.map(c=>cell(r,c)).join('')}<td style="width:18px"><button class="rowbtn" title="Delete row" data-del="${k}" data-i="${i}">✕</button></td></tr>`;n++});
  document.getElementById('t-'+k).innerHTML=h||`<tr><td colspan="${ncol}" class="small">No rows.</td></tr>`;
  document.getElementById('c-'+k).textContent=`${n} of ${D[k].length}`;
@@ -3130,22 +3248,42 @@ function build(){let nh='',ph='';const cur=document.querySelector('nav button.ac
   ph+=`<section class="panel ${k===cur?'active':''}" id="p-${k}"><h2>${s.title}</h2><p class="desc">${s.desc}</p><div class="tools" id="tl-${k}"></div>
   <table><thead><tr>${s.cols.map(c=>`<th>${c[0]}</th>`).join('')}<th></th></tr></thead><tbody id="t-${k}"></tbody></table></section>`});
  nav.innerHTML=nh;panels.innerHTML=ph;Object.keys(S).forEach(k=>{tools(k);render(k)});cards()}
-document.getElementById('dt').textContent=D.date;build();
-const persist=()=>{localStorage.setItem(KEY,JSON.stringify(D))};
+build();
+const persist=()=>{localStorage.setItem(KEY,JSON.stringify({base:hsh,data:D}));dirty=true;bSave.classList.add('dirty')};
+if(dirty)bSave.classList.add('dirty');
+const toast=m=>{let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2500)};
+const idb=(mode,fn)=>new Promise((ok,ko)=>{const o=indexedDB.open('das-mo',1);o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>ko(o.error);o.onsuccess=()=>{try{const tx=o.result.transaction('h',mode),rq=fn(tx.objectStore('h'));tx.oncomplete=()=>ok(rq.result);tx.onerror=tx.onabort=()=>ko(tx.error)}catch(e){ko(e)}}});
+function fileHtml(){const doc=document.documentElement.cloneNode(true);doc.querySelector('body').className='';
+ doc.querySelector('#das-data').textContent=JSON.stringify(D).replace(/<\//g,'<\\/');
+ ['#cards','#nav','#panels'].forEach(s=>doc.querySelector(s).innerHTML='');doc.querySelector('#toast')?.remove();
+ doc.querySelector('#bEdit').textContent='✎ Edit';doc.querySelector('#bEdit').className='';doc.querySelector('#bSave').className='';
+ return '<!DOCTYPE html>\n'+doc.outerHTML}
+async function save(){document.activeElement?.blur?.();const html=fileHtml();
+ try{if(window.showSaveFilePicker){let h=null;try{h=await idb('readonly',s=>s.get(KEY))}catch(e){}
+   if(h&&(await h.requestPermission({mode:'readwrite'}))!=='granted')h=null;
+   if(!h){h=await showSaveFilePicker({suggestedName:decodeURIComponent(location.pathname.split('/').pop()||'DAS_Migration_Overview.html'),types:[{description:'HTML',accept:{'text/html':['.html']}}]});try{await idb('readwrite',s=>s.put(h,KEY))}catch(e){}}
+   const w=await h.createWritable();await w.write(html);await w.close();toast('Saved to '+h.name)}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=decodeURIComponent(location.pathname.split('/').pop()||'DAS_Migration_Overview.html');a.click();toast('Browser does not support direct save – file downloaded')}
+  localStorage.removeItem(KEY);dirty=false;bSave.classList.remove('dirty')}
+ catch(e){if(e.name!=='AbortError')toast('Save failed: '+e.message)}}
+bSave.onclick=save;
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}});
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 function show(k){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.k===k));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='p-'+k))}
 nav.onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.k)};
 cards.onclick=e=>{const c=e.target.closest('.card');if(c){show(c.dataset.k);nav.scrollIntoView({behavior:'smooth'})}};
-panels.addEventListener('input',e=>{if(e.target.tagName==='INPUT'){const k=e.target.dataset.k;F[k].q=e.target.value.toLowerCase();render(k)}});
+panels.addEventListener('input',e=>{const f=e.target.dataset?.f;if(f&&e.target.isContentEditable){const tr=e.target.closest('tr'),k=e.target.closest('section').id.slice(2);D[k][tr.dataset.i][f]=e.target.innerText.trim();persist();return}
+ if(e.target.tagName==='INPUT'){const k=e.target.dataset.k;F[k].q=e.target.value.toLowerCase();render(k)}});
 panels.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
  if(b.dataset.s){F[k].st.has(b.dataset.s)?F[k].st.delete(b.dataset.s):F[k].st.add(b.dataset.s);tools(k);render(k)}
  else if(b.dataset.sec){F[k].sec=b.dataset.sec;tools(k);render(k)}
  else if(b.dataset.po){F[k].po=F[k].po===b.dataset.po?'':b.dataset.po;tools(k);render(k)}
  else if(b.dataset.del){if(confirm('Delete this row?')){D[b.dataset.del].splice(+b.dataset.i,1);persist();build()}}
- else if(b.dataset.add){const kk=b.dataset.add,tmpl=D[kk][D[kk].length-1]||{};const r={};Object.keys(tmpl).forEach(x=>r[x]=['group','type','area','sections','status'].includes(x)?tmpl[x]:'');
+ else if(b.dataset.add){const kk=b.dataset.add,tmpl=D[kk][D[kk].length-1]||{};const r={};Object.keys(tmpl).forEach(x=>r[x]=['group','app','service','type','area','sections','status'].includes(x)?tmpl[x]:'');
   if(S[kk].sections)r.sections=F[kk].sec;D[kk].push(r);persist();F[kk].q='';F[kk].st.clear();tools(kk);render(kk);
   document.querySelector(`#t-${kk} tr[data-i="${D[kk].length-1}"] [data-f]`)?.focus()}});
 panels.addEventListener('focusout',e=>{const f=e.target.dataset?.f;if(!f)return;const tr=e.target.closest('tr'),k=e.target.closest('section').id.slice(2);
- const v=e.target.innerText.trim();if(D[k][tr.dataset.i][f]!==v){D[k][tr.dataset.i][f]=v;persist();if(['status','method'].includes(f)){tools(k);render(k);cards()}}});
+ const v=e.target.innerText.trim();if(D[k][tr.dataset.i][f]!==v){D[k][tr.dataset.i][f]=v;persist()}if(['status','method','app','service'].includes(f)){tools(k);render(k);cards()}});
 panels.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.f&&!e.shiftKey){e.preventDefault();e.target.blur()}});
 bEdit.onclick=()=>{document.body.classList.toggle('edit');bEdit.classList.toggle('on');bEdit.textContent=document.body.classList.contains('edit')?'✓ Done':'✎ Edit';Object.keys(S).forEach(render);if(!document.body.classList.contains('edit'))cards()};
 </script></body></html>

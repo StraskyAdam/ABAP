@@ -3876,14 +3876,14 @@ function cards(){let ch='';['tables','endpoints','jobs','xsa'].forEach(k=>{const
  ch+=`<div class="card" data-k="${k}"><h3>${S[k].title}</h3><div class="big">${done} / ${act}</div><div class="sub">migrated of relevant · ${n} total</div><div class="bar">${ORDER.filter(s=>c[s]).map(s=>`<span title="${s}: ${c[s]}" style="width:${c[s]/n*100}%;background:${COL[s]}"></span>`).join('')}</div><div class="sub" style="margin-top:6px">${ORDER.filter(s=>c[s]).map(s=>`${s} ${c[s]}`).join(' · ')}</div></div>`});
  document.getElementById('cards').innerHTML=ch}
 function tools(k){const s=S[k],f=F[k];let h=`<input placeholder="Search…" data-k="${k}" value="${esc(f.q)}">`;
- if(s.sections){h+=`<span class="seg">${['Over','Under','Information'].map(x=>`<button data-sec="${x}" data-k="${k}" class="${f.sec===x?'on':''}">${x==='Information'?'For Information Only':x==='Over'?'Over threshold':'Under threshold'}</button>`).join('')}</span>`;
+ if(s.sections){h+=`<span class="seg">${['All','Over','Under','Information'].map(x=>`<button data-sec="${x}" data-k="${k}" class="${f.sec===x?'on':''}">${x==='All'?'All':x==='Information'?'For Information Only':x==='Over'?'Over threshold':'Under threshold'}</button>`).join('')}</span>`;
   h+=['Service','Material'].map(x=>`<button class="chip ${f.po===x?'on':''}" data-po="${x}" data-k="${k}">${x}</button>`).join('')}
  else if(s.cols.some(c=>c[2]==='badge')){h+=ORDER.filter(x=>D[k].some(r=>r.status===x)).map(x=>`<button class="chip ${f.st.has(x)?'on':''}" data-k="${k}" data-s="${x}">${x} (${D[k].filter(r=>r.status===x).length})</button>`).join('')}
  h+=`<button class="btn addrow" data-add="${k}">+ Add row</button><span class="count" id="c-${k}"></span>`;
  document.getElementById('tl-'+k).innerHTML=h}
 function render(k){const s=S[k],f=F[k];let h='',last=null,last2=null,n=0;const ncol=s.cols.length+1;
  D[k].forEach((r,i)=>{if(f.st.size&&!f.st.has(r.status))return;if(f.q&&!JSON.stringify(r).toLowerCase().includes(f.q))return;
-  if(s.sections){const sec=r.sections||'';if(!sec.includes(f.sec))return;if(f.po&&!(r.poTypes||'').match(new RegExp(f.po+'|All')))return}
+  if(s.sections){const sec=r.sections||'';if(f.sec!=='All'&&!sec.includes(f.sec))return;if(f.po&&!(r.poTypes||'').match(new RegExp(f.po+'|All')))return}
   if(s.group){const g=r[s.group];if(g!==last){h+=`<tr class="grp"><td colspan="${ncol}">${esc(g)}</td></tr>`;last=g;last2=null}}
   if(s.sub){const g2=r[s.sub];if(g2&&g2!==last2){h+=`<tr class="grp2"><td colspan="${ncol}">${esc(g2)}</td></tr>`}last2=g2}
   h+=`<tr data-i="${i}">${s.cols.map(c=>cell(r,c)).join('')}<td style="width:18px"><button class="rowbtn" title="Delete row" data-del="${k}" data-i="${i}">✕</button></td></tr>`;n++});
@@ -3929,7 +3929,7 @@ panels.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)ret
  else if(b.dataset.po){F[k].po=F[k].po===b.dataset.po?'':b.dataset.po;tools(k);render(k)}
  else if(b.dataset.del){if(confirm('Delete this row?')){D[b.dataset.del].splice(+b.dataset.i,1);persist();build()}}
  else if(b.dataset.add){const kk=b.dataset.add,tmpl=D[kk][D[kk].length-1]||{};const r={};Object.keys(tmpl).forEach(x=>r[x]=['group','app','service','type','area','sections','status'].includes(x)?tmpl[x]:'');
-  if(S[kk].sections)r.sections=F[kk].sec;D[kk].push(r);persist();F[kk].q='';F[kk].st.clear();tools(kk);render(kk);
+  if(S[kk].sections)r.sections=F[kk].sec==='All'?'Over, Under, Information':F[kk].sec;D[kk].push(r);persist();F[kk].q='';F[kk].st.clear();tools(kk);render(kk);
   document.querySelector(`#t-${kk} tr[data-i="${D[kk].length-1}"] [data-f]`)?.focus()}});
 panels.addEventListener('change',e=>{const f=e.target.dataset?.sel;if(!f)return;const tr=e.target.closest('tr'),k=e.target.closest('section').id.slice(2);D[k][tr.dataset.i][f]=e.target.value;persist();tools(k);render(k);cards()});
 panels.addEventListener('focusout',e=>{const f=e.target.dataset?.f;if(!f)return;const tr=e.target.closest('tr'),k=e.target.closest('section').id.slice(2);

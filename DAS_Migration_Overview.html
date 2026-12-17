@@ -3850,15 +3850,15 @@ const ORDER=['Migrated','New','In progress','To do','Blocker','Obsolete','Not ne
 const COL={'Migrated':'#1e8e3e','New':'#007c89','In progress':'#e8a33d','To do':'#5b5fc7','Blocker':'#c5221f','Obsolete':'#aab2bd','Not needed':'#cfd5dc'};
 // column: [header, key, style]  style: code | b (bold) | small | badge | method | arrow
 const S={
-tables:{title:'Tables',desc:'HANA tables used by XSA and their ECC equivalent.',cols:[['HANA table','hana','code'],['ECC table','ecc','code'],['Status','status','badge']]},
+tables:{title:'Tables',desc:'HANA tables used by XSA and their ECC equivalent',cols:[['HANA table','hana','code'],['ECC table','ecc','code'],['Status','status','badge']]},
 endpoints:{title:'Endpoints',desc:'Dashboard and Configuration app endpoints',group:'app',
  cols:[['XSA endpoint','xsa','code'],['','','arrow'],['SEGW service','service','code'],['SEGW endpoint','ep','code'],['Method','method','method'],['ABAP implementation','abap','small code'],['Status','status','badge']]},
 jobs:{title:'Background jobs',desc:'',
  cols:[['XSA job','job','b'],['Schedule (CET)','sched',''],['XSA implementation','xsa','code'],['','','arrow'],['ABAP report','abap','code'],['Status','status','badge']]},
-xsa:{title:'XSA objects',desc:'XSA development objects relevant for the migration and their ABAP replacement.',group:'type',
+xsa:{title:'XSA objects',desc:'XSA development objects relevant for the migration and their ABAP replacement',group:'type',
  cols:[['XSA object','obj','code'],['','','arrow'],['ABAP replacement','abap',''],['Status','status','badge']]},
 flow:{title:'Data flow',html:true},
-mapping:{title:'Dashboard fields',desc:'Dashboard fields per tab: business meaning, XSA logic and ABAP implementation.',sections:true,
+mapping:{title:'Dashboard fields',desc:'',sections:true,
  cols:[['UI field','ui','b'],['Technical field','technical','code'],['PO type','poTypes','small'],['Processing','processing','small'],['XSA','xsa','small'],['ABAP','abap','small']]}
 };
 const ed=(r,k,cls)=>`<span data-f="${k}" class="${cls}">${esc(r[k])}</span>`;

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DAS – XSA to ABAP Migration Overview</title>
+<title>Migration Overview for DAS</title>
 <style>
 :root{--primary:#0057b8;--primary-dark:#003f87;--bg:#f4f6fa;--card:#fff;--text:#1d2530;--muted:#6b7685;--border:#e2e7ef;
 --ok:#1e8e3e;--ok-bg:#e6f4ea;--prog:#b06000;--prog-bg:#fef3e0;--todo:#5b5fc7;--todo-bg:#ecebfb;--blk:#c5221f;--blk-bg:#fce8e6;--obs:#6b7685;--obs-bg:#eef0f3;--new:#007c89;--new-bg:#e0f4f6}
@@ -47,15 +47,14 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 #editbar{display:none;background:#fff8e1;border:1px solid #f1d58a;border-radius:8px;padding:8px 14px;margin-bottom:12px;font-size:13px}body.edit #editbar{display:block}
 @media print{.hbtns,nav,.tools,.cards,#editbar,.rowbtn{display:none!important}header{padding:16px 20px}.wrap{margin-top:10px}.panel{display:block!important;box-shadow:none;page-break-before:always}th{position:static}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
-<header><h1>DAS – Digital Accruals Solution · XSA → ABAP Migration Overview</h1>
+<header><h1>Migration Overview for DAS</h1>
 <p>HANA XSA replaced by ABAP on ECC · tables, endpoints, background jobs, XSA objects, data flow and field mapping · as of <span id="dt"></span></p>
-<div class="hbtns"><button id="bEdit">✎ Edit</button><button id="bSave">⬇ Download HTML</button></div></header>
+<div class="hbtns"><button id="bEdit">✎ Edit</button></div></header>
 <div class="wrap">
 <div class="cards" id="cards"></div>
 <nav id="nav"></nav>
-<div id="editbar">Edit mode: click any value to change it, use ✕ to delete a row and “+ Add row” to add one. Changes are kept in this browser; use <b>Download HTML</b> to save them into a new file.</div>
+<div id="editbar">Edit mode: click any value to change it, use ✕ to delete a row and “+ Add row” to add one. Changes are kept in this browser.</div>
 <div id="panels"></div>
-<footer>Status: <b>Migrated</b> – implemented in ABAP · <b>In progress</b> – ABAP development ongoing · <b>To do</b> – not started · <b>Blocker</b> – waiting for decision · <b>Obsolete</b> – not used in XSA, not migrated · <b>Not needed</b> – covered by ECC standard · <b>New</b> – new in ABAP</footer>
 </div>
 <script id="das-data" type="application/json">{
 "tables": [
@@ -156,8 +155,8 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 },
 {
 "hana": "MSEG",
-"ecc": "MSEG",
-"status": "Not needed"
+"ecc": "—",
+"status": "Obsolete"
 },
 {
 "hana": "ZT_EDGE_SERVICEPO_STATUS",
@@ -215,7 +214,7 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Migrated"
 },
 {
-"hana": "ZT_CONFIG_COUNTRY (CONFIG.COUNTRY)",
+"hana": "ZT_CONFIG_COUNTRY",
 "ecc": "ZFI_DAS_COUNTRY",
 "status": "Migrated"
 },
@@ -3074,7 +3073,7 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "note": ""
 }
 ],
-"date": "16 Dec 2026"
+"date": "17 Dec 2026"
 }</script>
 <script>
 const RAW=document.getElementById('das-data').textContent,ORIG=JSON.parse(RAW);
@@ -3149,10 +3148,4 @@ panels.addEventListener('focusout',e=>{const f=e.target.dataset?.f;if(!f)return;
  const v=e.target.innerText.trim();if(D[k][tr.dataset.i][f]!==v){D[k][tr.dataset.i][f]=v;persist();if(['status','method'].includes(f)){tools(k);render(k);cards()}}});
 panels.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.f&&!e.shiftKey){e.preventDefault();e.target.blur()}});
 bEdit.onclick=()=>{document.body.classList.toggle('edit');bEdit.classList.toggle('on');bEdit.textContent=document.body.classList.contains('edit')?'✓ Done':'✎ Edit';Object.keys(S).forEach(render);if(!document.body.classList.contains('edit'))cards()};
-bSave.onclick=()=>{D.date=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
- const doc=document.documentElement.cloneNode(true);doc.querySelector('body').className='';
- doc.querySelector('#das-data').textContent=JSON.stringify(D).replace(/<\//g,'<\\/');
- ['#cards','#nav','#panels'].forEach(s=>doc.querySelector(s).innerHTML='');
- const blob=new Blob(['<!DOCTYPE html>\n'+doc.outerHTML],{type:'text/html'}),a=document.createElement('a');
- a.href=URL.createObjectURL(blob);a.download='DAS_Migration_Overview.html';a.click();localStorage.removeItem(KEY)};
 </script></body></html>

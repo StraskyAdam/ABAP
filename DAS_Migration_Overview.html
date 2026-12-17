@@ -337,20 +337,8 @@ body{background:#fff}
   </div>
 
 
-  <!-- ═══ ③ SUMMARY CARDS ═══ -->
-  <div class="section-title">③ Dashboard Summary Cards</div>
-
-  <div class="box-white">
-    <div style="font-size:0.82rem;color:#4a5568;line-height:1.7;">
-      XSA <code>dashboard.xsodata</code> → <code>CV_getDashboard</code> → <code>TF_getPOOwnerDash</code> has <b>no ABAP counterpart</b>.
-      The endpoint is marked <b>Obsolete</b> in the Migration Overview because no caller was found.
-      The summary cards in the UI therefore have to be computed from the rows already loaded (to be confirmed in the UI).
-    </div>
-  </div>
-
-
-  <!-- ═══ ④ KEY FIELDS ═══ -->
-  <div class="section-title">④ Key Editable & Calculated Fields</div>
+  <!-- ═══ ③ KEY FIELDS ═══ -->
+  <div class="section-title">③ Key Editable & Calculated Fields</div>
 
   <div class="fields-grid">
 
@@ -474,7 +462,7 @@ body{background:#fff}
       <div class="field-body">
         <b>How:</b> ZFI_DAS_POSTATUS.STATUS stays 'Reviewed'. <code>determine_status</code> + <code>get_review_action</code> evaluate it on every read.<br>
         <b>Review day:</b> <code>ACCRUAL_REVIEW_DATE</code> in ZFI_DAS_CONF_VAL (missing / not numeric → 7, outside 1–31 → error)<br>
-        Rules → see the Status Calculation box in ⑤.
+        Rules → see the Status Calculation box in ④.
       </div>
       <div class="field-biz">💼 Business: Reviewers must re-confirm their POs every month.</div>
     </div>
@@ -482,8 +470,8 @@ body{background:#fff}
   </div>
 
 
-  <!-- ═══ ⑤ DATA FLOW ═══ -->
-  <div class="section-title">⑤ Data Flow in ABAP</div>
+  <!-- ═══ ④ DATA FLOW ═══ -->
+  <div class="section-title">④ Data Flow in ABAP</div>
 
   <div class="tree-wrap">
 
@@ -3814,7 +3802,7 @@ jobs:{title:'Background jobs',desc:'',
 xsa:{title:'XSA objects',desc:'XSA development objects relevant for the migration and their ABAP replacement.',group:'type',
  cols:[['XSA object','obj','code'],['','','arrow'],['ABAP replacement','abap',''],['Status','status','badge']]},
 flow:{title:'Data flow',html:true},
-mapping:{title:'Field mapping',desc:'Dashboard fields per tab: business meaning, XSA logic and ABAP implementation.',sections:true,
+mapping:{title:'Dashboard fields',desc:'Dashboard fields per tab: business meaning, XSA logic and ABAP implementation.',sections:true,
  cols:[['UI field','ui','b'],['Technical field','technical','code'],['PO type','poTypes','small'],['Processing','processing','small'],['XSA','xsa','small'],['ABAP','abap','small']]}
 };
 const ed=(r,k,cls)=>`<span data-f="${k}" class="${cls}">${esc(r[k])}</span>`;

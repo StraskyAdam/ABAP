@@ -295,20 +295,8 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
   </div>
 
 
-  <!-- ═══ ③ SUMMARY CARDS ═══ -->
-  <div class="section-title">③ Dashboard Summary Cards</div>
-
-  <div class="box-white">
-    <div style="font-size:0.82rem;color:#4a5568;line-height:1.7;">
-      XSA <code>dashboard.xsodata</code> → <code>CV_getDashboard</code> → <code>TF_getPOOwnerDash</code> has <b>no ABAP counterpart</b>.
-      The endpoint is marked <b>Obsolete</b> in the Migration Overview because no caller was found.
-      The summary cards in the UI therefore have to be computed from the rows already loaded (to be confirmed in the UI).
-    </div>
-  </div>
-
-
-  <!-- ═══ ④ KEY FIELDS ═══ -->
-  <div class="section-title">④ Key Editable & Calculated Fields</div>
+  <!-- ═══ ③ KEY FIELDS ═══ -->
+  <div class="section-title">③ Key Editable & Calculated Fields</div>
 
   <div class="fields-grid">
 
@@ -432,7 +420,7 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
       <div class="field-body">
         <b>How:</b> ZFI_DAS_POSTATUS.STATUS stays 'Reviewed'. <code>determine_status</code> + <code>get_review_action</code> evaluate it on every read.<br>
         <b>Review day:</b> <code>ACCRUAL_REVIEW_DATE</code> in ZFI_DAS_CONF_VAL (missing / not numeric → 7, outside 1–31 → error)<br>
-        Rules → see the Status Calculation box in ⑤.
+        Rules → see the Status Calculation box in ④.
       </div>
       <div class="field-biz">💼 Business: Reviewers must re-confirm their POs every month.</div>
     </div>
@@ -440,8 +428,8 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
   </div>
 
 
-  <!-- ═══ ⑤ DATA FLOW ═══ -->
-  <div class="section-title">⑤ Data Flow in ABAP</div>
+  <!-- ═══ ④ DATA FLOW ═══ -->
+  <div class="section-title">④ Data Flow in ABAP</div>
 
   <div class="tree-wrap">
 

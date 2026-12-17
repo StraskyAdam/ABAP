@@ -290,10 +290,10 @@ body{background:#fff}
   <div class="box-white">
     <div class="tl">
       <div class="tl-d g"><b class="day">Day 1 – 6</b>Grace period: dashboard read-only (P5), last month's reviews still count (P4). Reads use the monthly snapshot until REPLICATION_TO = 6 (P10).</div>
-      <div class="tl-d n"><b class="day">Day 2</b>Escalation of pending lines to line managers — MANAGER_REMINDER_DATE (P13).</div>
       <div class="tl-d r"><b class="day">Day 5</b>Review day ACCRUAL_REVIEW_DATE — reviews saved earlier in the month become Pending again (P4).</div>
       <div class="tl-d r"><b class="day">Day 7 →</b>Review window opens — REVIEW_START_DATE. Owners review and save (P3), Finance notifies owners (P6), lines can be closed (P8).</div>
-      <div class="tl-d n"><b class="day">15 · 20 · 27</b>Reminders (P12): 15th to everybody incl. PO owners and preparers; 20th and 27th to TBS, Finance and Admin. On the 25th older reconciliation snapshots are archived (P14).</div>
+      <div class="tl-d n"><b class="day">15 · 20 · 27</b>Reminders (P12): 15th to everybody incl. PO owners and preparers; 20th and 27th to TBS, Finance and Admin.</div>
+      <div class="tl-d n"><b class="day">24 · 25</b>24th: escalation of pending lines to line managers — MANAGER_REMINDER_DATE (P13). 25th: older reconciliation snapshots are archived (P14).</div>
       <div class="tl-d c"><b class="day">Last day</b>Dashboard closes after CUTOFF_TIME 23:31 CET (P5). 23:48 reconciliation snapshot (P14).</div>
       <div class="tl-d m"><b class="day">Every day</b>07:30 closure file · 23:45 accrual files to RISE (P16) · 23:50 SOX e-mail (P15) · 23:55 closure results (P8).</div>
     </div>
@@ -449,7 +449,7 @@ body{background:#fff}
       <div class="proc p-job">
         <h3>P13 · Manager escalation</h3>
         <div class="obj">ZFI_DAS_NOTIFY_MANAGER</div>
-        <div class="kv"><span>Trigger</span><span>Daily job; sends only on MANAGER_REMINDER_DATE (currently 2, default 24).</span></div>
+        <div class="kv"><span>Trigger</span><span>Daily job; sends only on MANAGER_REMINDER_DATE (24).</span></div>
         <div class="kv"><span>Steps</span><span><ol><li>Reads all Under and Over lines for all users (pages of 2 000) and keeps lines with status Pending and a @takeda.com owner.</li><li>Assigns a dashboard section: Indirect Services / Material, Below $50k Indirect Service / Material.</li><li>Finds the line manager of every PO owner (MDG tables ZMD_CONTACT_INFO / ZMD_POSITN_INFO); owners without a @takeda.com manager are skipped.</li><li>One e-mail per manager: TO manager, CC all his PO owners, template NOTIFY_POMANAGER in the manager's language (fallback EN).</li><li>Attachment POOwners_Consolidated_Pending_PO.csv (separator ~): owner, PO, line, description, value USD, last update, section, supplier, PO date, accrual method, service dates.</li><li>Log per owner in ZFI_DAS_MAIL_LOG; test run and force on the selection screen.</li></ol></span></div>
         <div class="kv"><span>Reads</span><span>Dashboard over / under · MDG tables · ZFI_DAS_CONF_VAL · ZFI_DAS_EMAIL</span></div>
         <div class="kv"><span>Writes</span><span>ZFI_DAS_MAIL_LOG</span></div>
@@ -1848,35 +1848,35 @@ body{background:#fff}
 },
 {
 "job": "notifyPOPreparer",
-"sched": "Daily 04:30 – sends on review days 15/20/26",
+"sched": "Daily 04:30 – sends on review days 15/20/27",
 "xsa": "notifyPOPreparer.xsjs",
 "abap": "ZFI_DAS_NOTIFY_REMINDER",
 "status": "In progress"
 },
 {
 "job": "notifyPOOwners",
-"sched": "Daily 04:30 – sends on review days 15/20/26",
+"sched": "Daily 04:30 – sends on review days 15/20/27",
 "xsa": "notifyPOOwner.xsjs",
 "abap": "ZFI_DAS_NOTIFY_REMINDER",
 "status": "In progress"
 },
 {
 "job": "notifyAdminUsers",
-"sched": "Daily 04:30 – sends on review days 15/20/26",
+"sched": "Daily 04:30 – sends on review days 15/20/27",
 "xsa": "notifyAdmin.xsjs",
 "abap": "ZFI_DAS_NOTIFY_REMINDER",
 "status": "In progress"
 },
 {
 "job": "notifyFinanceUsers",
-"sched": "Daily 04:30 – sends on review days 15/20/26",
+"sched": "Daily 04:30 – sends on review days 15/20/27",
 "xsa": "notifyFinance.xsjs",
 "abap": "ZFI_DAS_NOTIFY_REMINDER",
 "status": "In progress"
 },
 {
 "job": "notifyTBSUsers",
-"sched": "Daily 04:30 – sends on review days 15/20/26",
+"sched": "Daily 04:30 – sends on review days 15/20/27",
 "xsa": "notifyTbs.xsjs",
 "abap": "ZFI_DAS_NOTIFY_REMINDER",
 "status": "In progress"
@@ -1904,7 +1904,7 @@ body{background:#fff}
 },
 {
 "job": "Replication",
-"sched": "—",
+"sched": "Monthly",
 "xsa": "—",
 "abap": "ZFI_DAS_REPLICATION",
 "status": "Migrated"

@@ -244,9 +244,6 @@ code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem;
   <!-- ═══ ① MONTHLY CYCLE ═══ -->
   <div class="section-title">① Monthly Accrual Cycle</div>
   <div class="box-white">
-    <div style="font-size:0.82rem;color:#4a5568;line-height:1.7;">
-      DAS runs in a monthly loop: PO owners confirm or adjust the accrual of every open PO line, Finance chases missing reviews, and at month end the reviewed amounts are frozen, reported and sent to the ledgers. Days below are the current values in ZFI_DAS_CONF_VAL.
-    </div>
     <div class="tl">
       <div class="tl-d g"><b class="day">Day 1 – 6</b>Grace period: dashboard read-only (P5), last month's reviews still count (P4). Reads use the monthly snapshot until REPLICATION_TO = 6 (P10).</div>
       <div class="tl-d n"><b class="day">Day 2</b>Escalation of pending lines to line managers — MANAGER_REMINDER_DATE (P13).</div>

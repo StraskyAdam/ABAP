@@ -288,9 +288,6 @@ body{background:#fff}
   <!-- ═══ ① MONTHLY CYCLE ═══ -->
   <div class="section-title">① Monthly Accrual Cycle</div>
   <div class="box-white">
-    <div style="font-size:0.82rem;color:#4a5568;line-height:1.7;">
-      DAS runs in a monthly loop: PO owners confirm or adjust the accrual of every open PO line, Finance chases missing reviews, and at month end the reviewed amounts are frozen, reported and sent to the ledgers. Days below are the current values in ZFI_DAS_CONF_VAL.
-    </div>
     <div class="tl">
       <div class="tl-d g"><b class="day">Day 1 – 6</b>Grace period: dashboard read-only (P5), last month's reviews still count (P4). Reads use the monthly snapshot until REPLICATION_TO = 6 (P10).</div>
       <div class="tl-d n"><b class="day">Day 2</b>Escalation of pending lines to line managers — MANAGER_REMINDER_DATE (P13).</div>
@@ -1908,7 +1905,7 @@ body{background:#fff}
 {
 "job": "Replication",
 "sched": "—",
-"xsa": "Replication",
+"xsa": "—",
 "abap": "ZFI_DAS_REPLICATION",
 "status": "Migrated"
 }
@@ -3984,7 +3981,7 @@ function cards(){let ch='';['tables','endpoints','jobs','xsa'].forEach(k=>{const
  document.getElementById('cards').innerHTML=ch}
 function tools(k){const s=S[k],f=F[k];let h=`<input placeholder="Search…" data-k="${k}" value="${esc(f.q)}">`;
  if(s.sections){h+=`<span class="seg">${['All','Over','Under','Information'].map(x=>`<button data-sec="${x}" data-k="${k}" class="${f.sec===x?'on':''}">${x==='All'?'All':x==='Information'?'For Information Only':x==='Over'?'Over threshold':'Under threshold'}</button>`).join('')}</span>`;
-  h+=['Service','Material'].map(x=>`<button class="chip ${f.po===x?'on':''}" data-po="${x}" data-k="${k}">${x}</button>`).join('')}
+  h+=['All','Service','Material'].map(x=>`<button class="chip ${(f.po||'All')===x?'on':''}" data-po="${x}" data-k="${k}">${x}</button>`).join('')}
  else if(s.cols.some(c=>c[2]==='badge')){h+=ORDER.filter(x=>D[k].some(r=>r.status===x)).map(x=>`<button class="chip ${f.st.has(x)?'on':''}" data-k="${k}" data-s="${x}">${x} (${D[k].filter(r=>r.status===x).length})</button>`).join('')}
  h+=`<button class="btn addrow" data-add="${k}">+ Add row</button><span class="count" id="c-${k}"></span>`;
  document.getElementById('tl-'+k).innerHTML=h}
@@ -4033,7 +4030,7 @@ panels.addEventListener('input',e=>{const f=e.target.dataset?.f;if(f&&e.target.i
 panels.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
  if(b.dataset.s){F[k].st.has(b.dataset.s)?F[k].st.delete(b.dataset.s):F[k].st.add(b.dataset.s);tools(k);render(k)}
  else if(b.dataset.sec){F[k].sec=b.dataset.sec;tools(k);render(k)}
- else if(b.dataset.po){F[k].po=F[k].po===b.dataset.po?'':b.dataset.po;tools(k);render(k)}
+ else if(b.dataset.po){F[k].po=b.dataset.po==='All'?'':b.dataset.po;tools(k);render(k)}
  else if(b.dataset.del){if(confirm('Delete this row?')){D[b.dataset.del].splice(+b.dataset.i,1);persist();build()}}
  else if(b.dataset.add){const kk=b.dataset.add,tmpl=D[kk][D[kk].length-1]||{};const r={};Object.keys(tmpl).forEach(x=>r[x]=['group','app','service','type','area','sections','status'].includes(x)?tmpl[x]:'');
   if(S[kk].sections)r.sections=F[kk].sec==='All'?'Over, Under, Information':F[kk].sec;D[kk].push(r);persist();F[kk].q='';F[kk].st.clear();tools(kk);render(kk);

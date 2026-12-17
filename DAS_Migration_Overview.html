@@ -58,6 +58,850 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 <div id="editbar">Edit mode: click any value to change it, use ✕ to delete a row and “+ Add row” to add one. Click <b>💾 Save</b> (or Ctrl+S) to write the changes into the HTML file – select this same file the first time.</div>
 <div id="panels"></div>
 </div>
+<script id="df-src" type="text/html"><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Data Flow in ABAP</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; color: #1a1a2e; }
+
+.page-title {
+  background: linear-gradient(135deg, #1a1a2e 0%, #2d3a6b 100%);
+  color: white; padding: 28px 40px;
+}
+.page-title h1 { font-size: 1.7rem; font-weight: 700; }
+.page-title p  { margin-top: 6px; color: #90aec0; font-size: 0.85rem; }
+
+.container { max-width: 1600px; margin: 0 auto; padding: 32px 24px; }
+
+.section-title {
+  font-size: 0.95rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1.2px; color: #4a5568; margin: 40px 0 18px;
+  border-left: 4px solid #667eea; padding-left: 12px;
+}
+
+.legend {
+  display: flex; flex-wrap: wrap; gap: 14px;
+  background: white; border-radius: 10px;
+  padding: 14px 20px; margin-bottom: 32px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.07);
+  font-size: 0.78rem;
+}
+.leg { display: flex; align-items: center; gap: 7px; }
+.dot { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+
+/* ── ROLES ── */
+.box-white {
+  background: white; border-radius: 12px;
+  padding: 24px 28px; box-shadow: 0 2px 8px rgba(0,0,0,.07);
+}
+.roles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.role-card { border-radius: 10px; padding: 16px 18px; border: 2px solid; }
+.rc-owner { background:#ebf8ff; border-color:#63b3ed; }
+.rc-tbs   { background:#faf5ff; border-color:#d6bcfa; }
+.role-badge {
+  font-size:0.65rem; font-weight:800; text-transform:uppercase;
+  letter-spacing:1px; padding:2px 8px; border-radius:20px;
+  display:inline-block; margin-bottom:8px;
+}
+.rb-owner { background:#ebf8ff; color:#2b6cb0; }
+.rb-tbs   { background:#faf5ff; color:#6b46c1; }
+.role-name  { font-weight:700; font-size:0.92rem; margin-bottom:6px; }
+.role-param { font-family:monospace; font-size:0.78rem; font-weight:700;
+  background:#f7fafc; border-radius:4px; padding:2px 6px;
+  display:inline-block; margin-bottom:8px; }
+.role-detail { font-size:0.75rem; color:#4a5568; line-height:1.7; }
+.role-detail b { color:#1a1a2e; }
+.role-note { margin-top:8px; font-size:0.69rem; color:#718096;
+  background:#f7fafc; border-radius:4px; padding:5px 8px; line-height:1.5; }
+
+/* ── SUMMARY CARDS ── */
+.sum-grid {
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(175px,1fr));
+  gap:12px; margin-top:14px;
+}
+.sum-card {
+  background:#f7fafc; border:1.5px solid #e2e8f0;
+  border-radius:8px; padding:12px 14px; text-align:center;
+}
+.sum-val   { font-size:1.1rem; font-weight:800; color:#2d3a6b; }
+.sum-label { font-size:0.7rem; color:#718096; margin-top:3px; }
+
+/* ── FIELDS GRID ── */
+.fields-grid {
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr));
+  gap:14px; margin-top:0;
+}
+.field-card {
+  background:white; border-radius:10px;
+  border-left:4px solid;
+  padding:14px 16px;
+  box-shadow:0 1px 5px rgba(0,0,0,.07);
+}
+.fc-blue   { border-color:#63b3ed; }
+.fc-green  { border-color:#68d391; }
+.fc-orange { border-color:#f6ad55; }
+.fc-purple { border-color:#d6bcfa; }
+.fc-red    { border-color:#fc8181; }
+.fc-teal   { border-color:#81e6d9; }
+.field-name  { font-weight:700; font-size:0.88rem; margin-bottom:5px; }
+.field-col   { font-family:monospace; font-size:0.75rem; color:#6b46c1;
+  background:#faf5ff; border-radius:3px; padding:1px 5px;
+  display:inline-block; margin-bottom:6px; }
+.field-body  { font-size:0.74rem; color:#4a5568; line-height:1.65; }
+.field-body b { color:#1a1a2e; }
+.field-biz {
+  margin-top:7px; font-size:0.69rem; color:#276749;
+  background:#f0fff4; border-radius:4px; padding:4px 8px; line-height:1.5;
+}
+.field-note {
+  margin-top:6px; font-size:0.68rem; color:#718096;
+  border-top:1px dashed #e2e8f0; padding-top:5px; line-height:1.5;
+}
+.formula-box {
+  margin:6px 0; background:#f7fafc; border-radius:5px;
+  padding:6px 10px; font-family:monospace; font-size:0.74rem;
+  color:#2d3a6b; line-height:1.7;
+}
+
+/* ── TREE ── */
+.tree-wrap {
+  background:white; border-radius:14px;
+  padding:36px 24px; box-shadow:0 2px 12px rgba(0,0,0,.08);
+  overflow-x:auto;
+}
+.root { display:flex; justify-content:center; }
+.node-root {
+  background:linear-gradient(135deg,#1a1a2e,#2d3a6b);
+  color:white; border-radius:12px; padding:16px 32px;
+  text-align:center; box-shadow:0 4px 14px rgba(45,58,107,.35); min-width:240px;
+}
+.node-root .n-title { font-size:1rem; font-weight:700; }
+.node-root .n-sub   { font-size:0.72rem; color:#90aec0; margin-top:4px; line-height:1.6; }
+.root-v { display:flex; justify-content:center; height:30px; }
+.root-v::before { content:''; width:2px; background:#cbd5e0; }
+.h-bar-wrap { position:relative; display:flex; margin:0 60px; }
+.h-bar-wrap::before {
+  content:''; position:absolute; top:0;
+  left:calc(16.66% + 10px); width:calc(66.66% - 20px);
+  height:2px; background:#cbd5e0;
+}
+.branch-col { flex:1; display:flex; flex-direction:column; align-items:center; padding:0 10px; }
+.branch-v   { width:2px; height:26px; background:#cbd5e0; }
+.node-branch {
+  border-radius:10px; padding:13px 16px;
+  text-align:center; width:100%; box-shadow:0 2px 8px rgba(0,0,0,.1);
+}
+.node-branch .n-title { font-size:0.88rem; font-weight:700; }
+.node-branch .n-sub   { font-size:0.7rem; margin-top:4px; line-height:1.6; }
+.nb-over  { background:#ebf8ff; border:2px solid #63b3ed; }
+.nb-under { background:#f0fff4; border:2px solid #68d391; }
+.nb-excl  { background:#fff5f5; border:2px solid #fc8181; }
+.step-v { width:2px; height:18px; background:#e2e8f0; }
+.node-step {
+  border-radius:8px; padding:12px 14px; width:100%; font-size:0.74rem;
+  box-shadow:0 1px 5px rgba(0,0,0,.07);
+}
+.s-name { font-weight:700; font-size:0.8rem; margin-bottom:5px; font-family:monospace; }
+.s-what { color:#2d3748; line-height:1.65; }
+.s-what b { color:#1a1a2e; }
+.s-note  { margin-top:7px; font-size:0.69rem; color:#718096; border-top:1px dashed #e2e8f0; padding-top:5px; line-height:1.5; }
+.s-biz   { margin-top:7px; font-size:0.69rem; color:#276749; background:#f0fff4; border-radius:4px; padding:4px 8px; line-height:1.5; }
+.st-facade { background:#f7fafc; border:1.5px solid #a0aec0; }
+.st-allpo  { background:#fffaf0; border:1.5px solid #fbd38d; }
+.st-query  { background:#fff5f5; border:1.5px solid #fc8181; }
+.st-scalar { background:#faf5ff; border:1.5px solid #d6bcfa; }
+.st-sap    { background:#e6fffa; border:1.5px solid #81e6d9; }
+.st-z      { background:#fffbea; border:1.5px solid #f6e05e; }
+.st-excl   { background:#fff5f5; border:1.5px solid #feb2b2; }
+.st-write  { background:#fff8f3; border:1.5px solid #f6ad55; }
+.st-notify { background:#faf5ff; border:1.5px solid #d6bcfa; }
+.tag {
+  display:inline-block; font-size:0.62rem; font-weight:700;
+  padding:2px 7px; border-radius:20px; margin-bottom:6px;
+}
+.tag-fn    { background:#ebf8ff; color:#2b6cb0; }
+.tag-sap   { background:#e6fffa; color:#234e52; }
+.tag-z     { background:#fffbea; color:#744210; }
+.tag-write { background:#fff8f3; color:#c05621; }
+.tag-proc  { background:#faf5ff; color:#6b46c1; }
+.tag-ui    { background:#f0fff4; color:#276749; }
+.shared-title {
+  text-align:center; color:#a0aec0; font-size:0.74rem;
+  margin:28px 0 14px; letter-spacing:.5px;
+}
+.shared-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:12px; }
+.write-grid  { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:14px; margin-top:14px; }
+.pstype-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+.pstype-badge {
+  font-size:0.68rem; font-weight:700; padding:3px 8px;
+  border-radius:4px; display:inline-flex; gap:5px; align-items:center;
+}
+.pb-9 { background:#ebf8ff; color:#2b6cb0; border:1px solid #90cdf4; }
+.pb-0 { background:#f0fff4; color:#276749; border:1px solid #9ae6b4; }
+code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem; }
+
+@media (max-width:900px) {
+  .h-bar-wrap { margin:0; flex-direction:column; align-items:center; }
+  .h-bar-wrap::before { display:none; }
+  .branch-col { width:100%; max-width:440px; }
+  .roles-grid { grid-template-columns:1fr; }
+}
+.s-diff { margin-top:7px; font-size:0.69rem; color:#2c5282; background:#ebf8ff; border-radius:4px; padding:4px 8px; line-height:1.5; }
+.st-report { background:#f0f5ff; border:1.5px solid #7f9cf5; }
+.tag-rep   { background:#ebf4ff; color:#434190; }
+.st-amdp   { background:#fff5f5; border:1.5px solid #fc8181; }
+body{background:#fff}
+</style>
+</head>
+<body>
+
+
+
+
+  <!-- ═══ ① USER ROLES ═══ -->
+  <div class="section-title">① User Roles — How the System Identifies Who Is Logged In</div>
+
+  <div class="box-white">
+    <div style="font-size:0.82rem;color:#4a5568;line-height:1.7;">
+      On login, the UI calls OData entity <strong>userRole</strong> (service <code>ZFI_DAS_SRV</code>)
+      → <code>ZCL_ZFI_DAS_DPC_EXT→userrole_get_entityset</code>
+      → <code>ZCL_FI_DAS_DASHBOARD→zif_fi_das_dashboard~user_role</code>
+      → reads Z-table <strong>ZFI_DAS_ROLES</strong> (OData <code>$filter</code> is passed as a dynamic WHERE).<br>
+      <code>roleParameters</code> → <code>role_parameters</code> only returns a flag whether the e-mail exists in ZFI_DAS_ROLES.
+      The UI then sends <strong>IP_POOWNER</strong> with every dashboard call — this single parameter controls which rows the user sees on all 3 tabs.
+    </div>
+
+    <div style="margin:12px 0 6px;font-size:0.72rem;color:#718096;">
+      <strong>ZFI_DAS_ROLES</strong> fields: USER_ROLE · USER_EMAILID · USER_ACCESS · COMPANY_CODE · MANAGEMENT_UNIT · COST_CENTER<br>
+      Managed by Admin via <code>ZFI_DAS_CONFIGURATION_SRV</code> entity <strong>userRole</strong> (create / update / delete) → <code>ZCL_FI_DAS_CONFIG_UTIL</code>
+    </div>
+
+    <div class="roles-grid">
+      <div class="role-card rc-owner">
+        <div class="role-badge rb-owner">PO Owner / PO Preparer</div>
+        <div class="role-name">👤 PO Owner Role</div>
+        <div class="role-param">IP_POOWNER = 'X'</div>
+        <div class="role-detail">
+          <b>Who:</b> Person responsible for a PO (EKPO.PO_REQUESTOR or EKPO.PO_PREPARER)<br>
+          <b>What they see:</b> Only lines where their e-mail matches PO_REQUESTOR <em>or</em> PO_PREPARER<br>
+          <b>Filter in AMDP <code>get_keys</code>:</b><br>
+          &nbsp;<code>LOWER(porequestor) LIKE :email OR LOWER(popreparer) LIKE :email</code><br>
+          <b>Scope:</b> <code>get_access_scope</code> returns wildcard company code / cost center / management unit — no role scope applied<br>
+          <b>Can edit:</b> Services Completed Amount, % of Services Completed, Straight Line Method checkbox<br>
+          <b>Can do:</b> Mark as Reviewed, set Eligible for Closure
+        </div>
+        <div class="role-note">PO owner e-mail on the row = LOWER(EKPO.PO_REQUESTOR)</div>
+      </div>
+
+      <div class="role-card rc-tbs">
+        <div class="role-badge rb-tbs">TBS / Finance / Admin</div>
+        <div class="role-name">👥 TBS Finance / Admin Role</div>
+        <div class="role-param">IP_POOWNER = '' → scope from ZFI_DAS_ROLES</div>
+        <div class="role-detail">
+          <b>Who:</b> TBS Finance, Finance or Admin — USER_ROLE in ZFI_DAS_ROLES<br>
+          <b>What they see:</b> All lines within their scope — Company Code + Cost Center + Management Unit<br>
+          <b>Scope build:</b> <code>get_role</code> → <code>get_company_codes</code> / <code>get_cost_centers</code> / <code>get_management_units</code><br>
+          &nbsp;'*' = wildcard only when it is the single value · 'NULL' = lines without cost center / management unit<br>
+          <b>Filter in AMDP <code>get_keys</code>:</b> LEFT JOIN ZI_FI_DAS_EKKN + ZI_FI_DAS_CSKS (CSKS.ZZRPTUN = management unit)<br>
+          <b>Additional actions:</b> Notify PO Owners (reviewPOLine), bulk Mark as Reviewed
+        </div>
+        <div class="role-note">E-mail '*' is converted to '%' (all users) — used by background jobs (e.g. ZFI_DAS_NOTIFY_MANAGER).</div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══ ② DATA SOURCE ═══ -->
+  <div class="section-title">② Data Source — Live ECC vs Replicated Snapshot (new in ABAP)</div>
+
+  <div class="box-white">
+    <div style="font-size:0.82rem;color:#4a5568;line-height:1.7;margin-bottom:14px;">
+      XSA read ECC tables replicated to HANA via SDI. ABAP reads ECC directly through CDS views <code>ZI_FI_DAS_*</code>.
+      Every view has the parameter <code>p_use_replication</code> and a <code>*_SRC</code> view with a UNION of the live table and its replicated copy <code>ZFI_DAS_*</code>.
+      <code>ZCL_FI_DAS_DASHBOARD=&gt;get_use_replication</code> decides which one is used.
+    </div>
+    <div class="sum-grid">
+      <div class="sum-card"><div class="sum-val">REPLICATION_TO</div><div class="sum-label">ZFI_DAS_CONF_VAL day. Today ≤ day → replicated snapshot, else live ECC. Missing / empty → live.</div></div>
+      <div class="sum-card"><div class="sum-val">ZFI_DAS_REPLICATION</div><div class="sum-label">Report copying EKKO, EKPO, EKKN, EKBE, T001, LFA1, CSKS, CSKT, USR01/02/21, ADRP, ADR6, ZFI_ACCRUAL_EXCL → ZFI_DAS_*</div></div>
+      <div class="sum-card"><div class="sum-val">ZFI_DAS_BUKRS</div><div class="sum-label">Company code scope per table for live reads (replaces the SDI subscription filter)</div></div>
+      <div class="sum-card"><div class="sum-val">ZI_FI_DAS_PO_BASE</div><div class="sum-label">EKPO ⋈ EKKO ⋈ T001 ⟕ LFA1 — one row per open PO line</div></div>
+    </div>
+    <div style="margin-top:14px;font-size:0.74rem;color:#4a5568;line-height:1.7;">
+      <b>Open PO line selection (CDS):</b>
+      EKPO: EBELN 8000000000–8999999999 · PSTYP '0'/'9' · EREKZ = '' · LOEKZ = '' · company in ZFI_DAS_BUKRS (2780 only if XERSY = '' or XERSY = 'X' with ZSTART_DATE) ·
+      EKKO: BSART = 'ZARP' · REASON_CODE = ''
+    </div>
+  </div>
+
+
+  <!-- ═══ ③ SUMMARY CARDS ═══ -->
+  <div class="section-title">③ Dashboard Summary Cards</div>
+
+  <div class="box-white">
+    <div style="font-size:0.82rem;color:#4a5568;line-height:1.7;">
+      XSA <code>dashboard.xsodata</code> → <code>CV_getDashboard</code> → <code>TF_getPOOwnerDash</code> has <b>no ABAP counterpart</b>.
+      The endpoint is marked <b>Obsolete</b> in the Migration Overview because no caller was found.
+      The summary cards in the UI therefore have to be computed from the rows already loaded (to be confirmed in the UI).
+    </div>
+  </div>
+
+
+  <!-- ═══ ④ KEY FIELDS ═══ -->
+  <div class="section-title">④ Key Editable & Calculated Fields</div>
+
+  <div class="fields-grid">
+
+    <div class="field-card fc-blue">
+      <div class="field-name">Services Completed Amount</div>
+      <div class="field-col">TOTWRKCOMPAMT · TOTALWORKCOMPLTODATE</div>
+      <div class="field-body">
+        <b>What:</b> Amount of the service contract completed to date.<br><br>
+        <b>Stored in:</b> <code>ZFI_DAS_POSTATUS.TOTALWORKCOMPLTODATE</code> via <code>mark_as_reviewed</code> (MODIFY)<br>
+        <b>Read in:</b> <code>calculate_accrual</code> — WTD basis is <code>EKPO.ZSERV_AMT</code> (ZI_FI_DAS_PO_BASE.ServiceAmount); stored value is returned as <code>EDGEWTDAMT</code><br>
+        <b>Last month:</b> <code>LASTMONTHWRKCOMP</code> — Over: AMDP <code>get_services_completed</code> (latest ZFI_DAS_AUDITLOG entry of the previous month) · Under: ZFI_DAS_POSTATUS.WORKCOMPLASTMONTHAMT
+      </div>
+      <div class="field-biz">💼 Business: The amount of work confirmed completed to date. Used as the WTD (Work To Date) basis for the accrual.</div>
+    </div>
+
+    <div class="field-card fc-blue">
+      <div class="field-name">% of Services Completed</div>
+      <div class="field-col">TOTWRKCOMPPER · TOTALWORKCOMPLPERCENT</div>
+      <div class="field-body">
+        <b>What:</b> Percentage of the service contract completed.<br><br>
+        <b>Stored in:</b> <code>ZFI_DAS_POSTATUS.TOTALWORKCOMPLPERCENT</code> via <code>mark_as_reviewed</code><br>
+        <b>WTD:</b> parsed from <code>EKPO.ZSERV_PERC</code> (<code>zcl_fi_das_utility=&gt;parse_percentage</code>)<br>
+        <b>STL:</b> <code>ROUND(amount / PO value × 100, 1)</code>
+      </div>
+      <div class="field-biz">💼 Business: Works in tandem with Services Completed Amount.</div>
+    </div>
+
+    <div class="field-card fc-teal">
+      <div class="field-name">Goods Received to Date</div>
+      <div class="field-col">GRVALUE</div>
+      <div class="field-body">
+        <b>What:</b> Read-only — value of goods received (GR) in SAP.<br><br>
+        <b>Source:</b> <code>ZI_FI_DAS_EKBE</code>, <code>BEWTP = 'E'</code>, only for effective Material lines<br>
+        <b>Calculated in:</b> <code>get_history</code> (ABAP loop)<br>
+        <div class="formula-box">
+          grvalue = SUM( menge × netpr / peinh ) × currency factor<br>
+          SHKZG = 'H' → negative<br>
+          JPY / VND: × 100<br>
+          Cutoff BUDAT: day 1–6 → last day of previous month, else last day of current month
+        </div>
+        <b>Invoice:</b> same loop, <code>BEWTP IN ('Q','N') AND VGABE IN ('2','3')</code> → INVVALUE (WRBTR), INVVALUE_COCDECURR (DMBTR), INVVALUE_USD
+      </div>
+      <div class="field-biz">💼 Business: For Material POs the GR value is the basis of the accrual.</div>
+    </div>
+
+    <div class="field-card fc-orange">
+      <div class="field-name">Amount to be Accrued</div>
+      <div class="field-col">AMOUNTACCRUED</div>
+      <div class="field-body">
+        <b>What:</b> Read-only — amount to accrue this month.<br><br>
+        <b>Calculated in:</b> <code>apply_calculation</code> → <code>calculate_accrued_amount</code><br>
+        <div class="formula-box">
+          INVVALUE_CAL = MAX(0, INVVALUE)<br>
+          Service: MAX(0, TOTWRKCOMPAMT − INVVALUE_CAL)<br>
+          Material: MAX(0, GRVALUE − INVVALUE_CAL)<br>
+          AMOUNTACCRUED_USD = ROUND(AMOUNTACCRUED × EXCHANGERATE, 2)
+        </div>
+      </div>
+      <div class="s-diff">🔁 XSA: calculated attribute in the calculation views · ABAP: one method per row.</div>
+      <div class="field-biz">💼 Business: The journal entry amount Finance needs to post as accrual.</div>
+    </div>
+
+    <div class="field-card fc-green">
+      <div class="field-name">Mark as Reviewed</div>
+      <div class="field-col">STATUS · MARKASREVIEWED</div>
+      <div class="field-body">
+        <b>What:</b> Reviewer confirms the line for the current month.<br><br>
+        <b>Saved to ZFI_DAS_POSTATUS:</b> STATUS · ACCRUALMETHOD · amounts from UI · REVIEWED_BY · CHANGEDDATE / CHANGEDTIME / CHANGED_ON (UTC)<br>
+        <b>Audit:</b> <code>create_audit_entries</code> → ZFI_DAS_AUDITLOG (old/new per changed field)<br>
+        <b>Monthly reset:</b> no batch job — read-time logic in <code>determine_status</code> / <code>get_review_action</code>
+      </div>
+      <div class="field-biz">💼 Business: Monthly confirmation that expires automatically after the review cutoff.</div>
+    </div>
+
+    <div class="field-card fc-purple">
+      <div class="field-name">Straight Line Method / Accrual Method</div>
+      <div class="field-col">STRAIGHTLINEMTHD · ACCRUALMETHOD</div>
+      <div class="field-body">
+        <b>What:</b> Switch between WTD and STL (Service lines only).<br><br>
+        <b>Chain when the checkbox changes:</b><br>
+        UI → OData <code>methodParameters(IV_POVALUE, IV_POCURRENCY, IV_WRKSTRTDATE, IV_WRKENDDATE, IV_ACCRUALMETHOD, IV_TOTWRKCOMPAMT, IV_TOTWRKCOMPPER, IV_PSTYP, IV_COMPANY)</code><br>
+        → <code>method_get_entityset</code> → <code>method_parameters</code><br>
+        • not effective Service → STL, no amounts<br>
+        • STL, or WTD without amount → <code>calculate_method_stl</code><br>
+        • WTD with amount → amount + USD<br>
+        Not saved — save happens on Mark as Reviewed.
+      </div>
+      <div class="s-diff">🔁 XSA: CV_accrualMethod → TF_accrualMethod → SF_accrualMethod ×5 · ABAP: one method call.</div>
+      <div class="field-biz">💼 Business: The reviewer sees the impact of the method change before saving.</div>
+    </div>
+
+    <div class="field-card fc-red">
+      <div class="field-name">Eligible for Closure</div>
+      <div class="field-col">PO_CLOSURE · POCLOSURE_FLAG</div>
+      <div class="field-body">
+        <b>What:</b> Marks a PO line as complete and ready to close.<br><br>
+        <b>Flow:</b><br>
+        1. UI confirmation popup → PO_CLOSURE = 'true' in the save payload<br>
+        2. <code>save_review</code> → ZFI_DAS_POSTATUS.PO_CLOSURE = 'true'<br>
+        3. <code>close_po</code> → <b>BAPI_PO_CHANGE</b> with FINAL_INV = 'X' per PO (commit / rollback)<br>
+        4. Result to <b>ZFI_DAS_ECC_STAT</b> (Success / Fail, EP number = EKKO.UNSEZ, FLAG = 'X')<br>
+        5. Status stays 'Reviewed' permanently; POCLOSURE_FLAG = 1 disables editing
+      </div>
+      <div class="s-diff">🔁 XSA: Ariba SOAP LineItemsPOCloseImportRequest · ABAP: BAPI_PO_CHANGE in ECC + e-mail report ZFI_DAS_PO_CLOSURE_MAIL.</div>
+      <div class="field-biz">💼 Business: A completed contract is closed without a manual step.</div>
+    </div>
+
+    <div class="field-card fc-teal">
+      <div class="field-name">Last Notification / 24h Flag</div>
+      <div class="field-col">LAST_NOTIF_ON · NOTIF_24_HR</div>
+      <div class="field-body">
+        <b>Source:</b> <code>get_notifications</code> → latest ZFI_DAS_PO_AUDIT.CHANGEDON per line (Over tab only)<br>
+        <b>Format:</b> UTC → CET; NOTIF_24_HR = notified on the current UTC day
+      </div>
+      <div class="field-biz">💼 Business: Shows when the owner was last notified and prevents spamming.</div>
+    </div>
+
+    <div class="field-card fc-green">
+      <div class="field-name">Monthly Status Reset</div>
+      <div class="field-col">STATUS (read-time logic, no DB reset)</div>
+      <div class="field-body">
+        <b>How:</b> ZFI_DAS_POSTATUS.STATUS stays 'Reviewed'. <code>determine_status</code> + <code>get_review_action</code> evaluate it on every read.<br>
+        <b>Review day:</b> <code>ACCRUAL_REVIEW_DATE</code> in ZFI_DAS_CONF_VAL (missing / not numeric → 7, outside 1–31 → error)<br>
+        Rules → see the Status Calculation box in ⑤.
+      </div>
+      <div class="field-biz">💼 Business: Reviewers must re-confirm their POs every month.</div>
+    </div>
+
+  </div>
+
+
+  <!-- ═══ ⑤ DATA FLOW ═══ -->
+  <div class="section-title">⑤ Data Flow in ABAP</div>
+
+  <div class="tree-wrap">
+
+    <div class="root">
+      <div class="node-root">
+        <div class="n-title">📊 PO Accruals Dashboard</div>
+        <div class="n-sub">
+          SAPUI5 → SEGW service <b>ZFI_DAS_SRV</b> (ZCL_ZFI_DAS_DPC_EXT)<br>
+          One OData request per tab → <code>build_request</code> (IP_EMAIL · IP_PSTYPE · IP_POOWNER · $filter · $orderby · $top · $skip · $inlinecount)<br>
+          → <b>ZCL_FI_DAS_DASHBOARD</b> (interface ZIF_FI_DAS_DASHBOARD)
+        </div>
+      </div>
+    </div>
+    <div class="root-v"></div>
+
+    <div class="h-bar-wrap">
+
+      <!-- ═══ BRANCH 1: OVER ═══ -->
+      <div class="branch-col">
+        <div class="branch-v"></div>
+        <div class="node-branch nb-over">
+          <div class="n-title">🔵 To Act Upon — Over $50k</div>
+          <div class="n-sub" style="color:#2b6cb0;">
+            EntitySet <code>openPOParameters</code> → <code>openpotypeset_get_entityset</code><br>
+            <div class="pstype-row">
+              <span class="pstype-badge pb-9">IP_PSTYPE = '9' → Indirect Services</span>
+              <span class="pstype-badge pb-0">IP_PSTYPE = '0' → Indirect Materials</span>
+            </div>
+            <code>over( )</code> → mode '1' (PO total &gt; threshold)
+          </div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-facade">
+          <div class="tag tag-fn">Orchestrator</div>
+          <div class="s-name">execute_request</div>
+          <div class="s-what">
+            1. <b>validate_request</b><br>
+            2. <b>adjust_request</b>: use_replication · e-mail normalised ('*' → '%') · <b>extract_filters</b> (PONUMBER / ITEMNO / SUPPLIERNAME pushed to the AMDP, other $filter → generic APPLY_FILTER)<br>
+            3. <b>get_required_keys</b> → AMDP <b>get_keys</b> (paged keys + count)<br>
+            4. <b>get_context</b> → all lookups for the page in bulk<br>
+            5. <b>get_results</b> → <b>get_row</b> per key (packages of 10 000)<br>
+            6. Full processing only if sort / generic filter needs all rows → apply_sort · apply_paging
+          </div>
+          <div class="s-biz">💼 Business: Final output per row = one PO line item with all columns visible to the reviewer.</div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-allpo">
+          <div class="tag tag-fn">Enrichment (Context + Row Builder)</div>
+          <div class="s-name">get_context → get_row</div>
+          <div class="s-what">
+            <b>get_details</b>: ZI_FI_DAS_PO_BASE (EKPO · EKKO · T001 · LFA1)<br>
+            <b>get_accounts</b>: ZI_FI_DAS_EKKN ⟕ CSKT (E) ⟕ CSKS → ';' joined GL · Cost Center · Mgmt Unit · Order · Asset · Profit Center · Distribution %<br>
+            <b>get_history</b>: ZI_FI_DAS_EKBE → GR + invoice values<br>
+            <b>get_status</b>: ZFI_DAS_POSTATUS<br>
+            <b>get_users</b> (AMDP): USR21 · ADRP · ADR6 · USR01 · USR02 → name, decimal format<br>
+            <b>get_services_completed</b> (AMDP): ZFI_DAS_AUDITLOG last month<br>
+            <b>get_notifications</b>: ZFI_DAS_PO_AUDIT<br><br>
+            <b>get_row</b>: apply_detail → apply_user → apply_account → apply_history → apply_status → apply_calculation → apply_currency → apply_closure → apply_notification → apply_odata_format
+          </div>
+          <div class="s-diff">🔁 XSA: one SQL with LEFT JOINs + SF_accrualMethod ×5 per row · ABAP: bulk SELECTs per page + ABAP methods.</div>
+          <div class="s-biz">💼 Business: PO value, service dates, accrual method, amount to accrue and review status combined into one row.</div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-query">
+          <div class="tag tag-fn">Query + Threshold Filter (AMDP)</div>
+          <div class="s-name">get_keys &nbsp;<small>(i_mode = '1')</small></div>
+          <div class="s-what">
+            Returns: PONUMBER · ITEMNO · PSTYPE · POOWNER_EMAIL<br><br>
+            <b>Indirect Services ('9'):</b> PSTYP = '9' with start + end date · OR Japan/Brazil PSTYP = '0' with start date (→ '9')<br><br>
+            <b>Indirect Materials ('0'):</b> PSTYP = '0' and not Japan/Brazil · OR Japan/Brazil without start date<br><br>
+            <b>Threshold:</b> SUM(NETWR) per PO (JPY/VND ×100) &gt; ZFI_DAS_THRESH (USD) × 1 / ZFI_DAS_EXCHRT rate<br><br>
+            <b>Exclusions:</b> NOT EXISTS in ZFI_DAS_PO_EXCL<br>
+            <b>Owner / scope:</b> see ① · paging with ROW_NUMBER (sort PSTYPE, PONUMBER, ITEMNO)
+          </div>
+          <div class="s-biz">💼 Business: Only POs whose total value exceeds the configurable threshold.</div>
+        </div>
+      </div>
+
+
+      <!-- ═══ BRANCH 2: UNDER ═══ -->
+      <div class="branch-col">
+        <div class="branch-v"></div>
+        <div class="node-branch nb-under">
+          <div class="n-title">🟢 To Act Upon — Under $50k</div>
+          <div class="n-sub" style="color:#276749;">
+            EntitySet <code>thresholdParameters</code> → <code>thresholdset_get_entityset</code><br>
+            <div class="pstype-row">
+              <span class="pstype-badge pb-9">IP_PSTYPE = '9' → Indirect Services</span>
+              <span class="pstype-badge pb-0">IP_PSTYPE = '0' → Indirect Materials</span>
+            </div>
+            <code>under( )</code> → mode '2' (PO total ≤ threshold)
+          </div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-facade">
+          <div class="tag tag-fn">Orchestrator</div>
+          <div class="s-name">execute_request</div>
+          <div class="s-what">
+            Same method as Over — only the mode differs.<br>
+            ℹ Structurally identical; differences are listed below.
+          </div>
+          <div class="s-biz">💼 Business: POs below the threshold.</div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-allpo">
+          <div class="tag tag-fn">Enrichment (Context + Row Builder)</div>
+          <div class="s-name">get_context → get_row</div>
+          <div class="s-what">
+            Same lookups as Over, except:<br>
+            • <b>LASTMONTHWRKCOMP</b> from ZFI_DAS_POSTATUS.WORKCOMPLASTMONTHAMT (no audit-log read)<br>
+            • no notification columns (no ZFI_DAS_PO_AUDIT read)<br>
+            • closed lines (PO_CLOSURE = 'true') keep their review date (<code>determine_review</code>)<br>
+            • accrual method: same <code>calculate_accrual</code> as Over
+          </div>
+          <div class="s-note">ℹ The XSA document says STL is forced for Under. In the XSA code the forcing exists only in TF_getOpenAllPO with IP_THRESHOLD = '2', which the Under path (TF_getOpenAllThresholdPO → TF_getPODetail) does not call. ABAP has no forcing either.</div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-query">
+          <div class="tag tag-fn">Query + Threshold Filter (AMDP)</div>
+          <div class="s-name">get_keys &nbsp;<small>(i_mode = '2')</small></div>
+          <div class="s-what">
+            Same selection as Over.<br>
+            <b>Threshold:</b> SUM(NETWR) per PO <b>≤</b> converted threshold.
+          </div>
+          <div class="s-biz">💼 Business: Over + Under together cover 100% of open POs with the same split point.</div>
+        </div>
+      </div>
+
+
+      <!-- ═══ BRANCH 3: EXCLUSION ═══ -->
+      <div class="branch-col">
+        <div class="branch-v"></div>
+        <div class="node-branch nb-excl">
+          <div class="n-title">🔴 For Information Only</div>
+          <div class="n-sub" style="color:#c53030;">
+            EntitySet <code>exclusionPOParameters</code> → <code>exclusionposet_get_entityset</code><br>
+            <code>exclude( )</code> → mode '3', PSTYPE forced to '*'<br>
+            <em style="font-size:0.68rem;">Excluded from accrual — shown for transparency only</em>
+          </div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-facade">
+          <div class="tag tag-fn">Orchestrator</div>
+          <div class="s-name">execute_request</div>
+          <div class="s-what">
+            1. <b>get_keys</b> with mode '3': both threshold sides, <b>EXISTS</b> in ZFI_DAS_PO_EXCL (inverse filter)<br>
+            2. <b>get_exclusions</b>: ZFI_DAS_PO_EXCL → RULETYPE joined with ';'<br>
+            3. Rule text: GL → "Cost Element (GL/BL)" · CC → "Cost Center" · PC → "Profit Centre" · PO → "Purchase Order" · VD → "Vendor" · IV → "Internal Order"<br>
+            4. <b>apply_exclusion</b> clears COSTCENTERDESC
+          </div>
+          <div class="s-biz">💼 Business: Reviewers see why a PO was excluded. No accrual action needed.</div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-z">
+          <div class="tag tag-z">Z-Table — Staged by Report</div>
+          <div class="s-name">ZFI_DAS_PO_EXCL</div>
+          <div class="s-what">
+            Filled by report <b>ZFI_DAS_EXCLUSION</b>:<br>
+            1. Rules from <code>ZI_FI_DAS_ACCRUAL_EXCL</code> (ZFI_ACCRUAL_EXCL or its replica)<br>
+            2. Candidates: <code>get_po_keys</code> Over + Under, without exclusion filter<br>
+            3. Rule match (index by value / interval)<br>
+            4. DELETE + INSERT (full refresh, with lock)
+          </div>
+          <div class="s-biz">💼 Business: New exclusion rules take effect after the next run.</div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-query">
+          <div class="tag tag-fn">Exclusion Check</div>
+          <div class="s-name">ZFI_DAS_EXCLUSION → match</div>
+          <div class="s-what">
+            Reads EKPO · EKKO · T001 · EKKN (CDS) per candidate and checks:<br>
+            company code · SAKTO (GL) · KOSTL · AUFNR · PRCTR · LIFNR (vendor) · EBELN (PO)<br>
+            Returns PONUMBER · ITEMNO · RULETYPE · PSTYPE per match
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /h-bar-wrap -->
+
+
+    <div class="shared-title">─────── Shared components used by all 3 branches ───────</div>
+
+    <div class="shared-grid">
+
+      <div class="node-step st-scalar">
+        <div class="tag tag-fn">Calculation Method — once per row</div>
+        <div class="s-name">calculate_accrual</div>
+        <div class="s-what">
+          <b>Material</b> (effective PSTYPE ≠ '9') → method STL, no amounts<br>
+          <b>Unknown method</b> (not WTD / STL) → empty<br>
+          <b>Method ≠ STL and EKPO.ZSERV_AMT filled</b> → <b>WTD</b>: amount, USD, % from ZSERV_PERC<br>
+          <b>Otherwise</b> → <b>STL</b> via calculate_straight_line
+        </div>
+        <div class="s-biz">💼 Business: The driver of "Amount to be Accrued".</div>
+      </div>
+
+      <div class="node-step st-scalar">
+        <div class="tag tag-fn">Calculation Method</div>
+        <div class="s-name">calculate_straight_line</div>
+        <div class="s-what">
+          Elapsed contract months via <b>get_month_difference</b> (day &gt; 15 → next month).<br>
+          All periods elapsed → 1 / 1 (full amount). Missing dates → no amount.<br>
+          <div class="formula-box">
+            monthly = TRUNC(povalue / total months, 8)<br>
+            stl_amt = ROUND(monthly × elapsed, 2), max povalue<br>
+            stl_per = ROUND(stl_amt / povalue × 100, 1)
+          </div>
+        </div>
+        <div class="s-biz">💼 Business: 12-month contract $120k — after 3 months = $30,000 (25%).</div>
+      </div>
+
+      <div class="node-step st-scalar">
+        <div class="tag tag-fn">Calculation Method</div>
+        <div class="s-name">convert_to_usd / get_exchange_rate</div>
+        <div class="s-what">
+          Rate from <b>ZFI_DAS_EXCHRT</b> (buffered in the constructor) — missing rate → error.<br>
+          JPY / VND: amount × 100 before conversion.<br>
+          ZFI_DAS_EXCHRT is filled by report <b>ZFI_DAS_EXCHANGE_RATE</b> (CDS <code>ZI_FI_DAS_EXCHANGE_RATE</code>: currency_conversion, rate type <b>NYB2</b> on TCURR; DELETE + INSERT).
+        </div>
+        <div class="s-biz">💼 Business: All amounts in PO currency and USD.</div>
+      </div>
+
+      <div class="node-step st-scalar">
+        <div class="tag tag-fn">Format Method</div>
+        <div class="s-name">apply_odata_format</div>
+        <div class="s-what">
+          Decimal format from USR01.DCPFM of the user (<code>get_decimal_format</code>, default 'X').<br>
+          *_CHAR amounts formatted, booleans to 'true' / 'false', method code → "Work To Date" / "Straight Line", PSTYPE_TEXT Service / Material.
+        </div>
+      </div>
+
+      <div class="node-step st-sap">
+        <div class="tag tag-sap">SAP Standard Tables (via CDS ZI_FI_DAS_*)</div>
+        <div class="s-what">
+          <b>EKPO</b> — pstyp · netwr · brtwr · netpr · peinh · menge · txz01 · zstart_date · zend_date · zserv_amt · zserv_perc · po_requestor · po_preparer · zactivitynbr<br>
+          <b>EKKO</b> — bsart ('ZARP') · waers · lifnr · bukrs · aedat · bedat · ekorg · unsez<br>
+          <b>EKBE</b> — GR (E) and invoices (Q/N with VGABE 2/3) up to the cutoff date<br>
+          <b>T001</b> — butxt · land1 · waers<br>
+          <b>LFA1</b> — name1<br>
+          <b>EKKN</b> — sakto · kostl · aufnr · anln1 · prctr · zekkn · vproz · menge<br>
+          <b>CSKS</b> — zzrptun (management unit) · datbi<br>
+          <b>CSKT</b> — ltext, language E<br>
+          <b>USR21 · ADRP · ADR6 · USR01 · USR02</b> — dialog users (not RPA, valid today)<br>
+          <b>TCURR</b> — via currency_conversion in ZFI_DAS_EXCHANGE_RATE
+        </div>
+      </div>
+
+      <div class="node-step st-z">
+        <div class="tag tag-z">Z-Custom Tables</div>
+        <div class="s-what">
+          <b>ZFI_DAS_POSTATUS</b> — reviewer write table (← ZT_EDGE_SERVICEPO_STATUS)<br>
+          <b>ZFI_DAS_AUDITLOG</b> — change log, written by ABAP on save (← ZT_EDGE_AUDITLOG)<br>
+          <b>ZFI_DAS_PO_AUDIT</b> — notification log (← ZT_POLINE_AUDIT)<br>
+          <b>ZFI_DAS_ROLES</b> — user role and scope (← ZT_CONFIG_ROLES)<br>
+          <b>ZFI_DAS_THRESH</b> — threshold in USD (← ZT_PO_THRESHOLD)<br>
+          <b>ZFI_DAS_EXCHRT</b> — exchange rates (← ZT_EDGE_EXCHANGERATE)<br>
+          <b>ZFI_DAS_PO_EXCL</b> — staged exclusions (← ZT_EDGE_EXCLUSIONPO)<br>
+          <b>ZFI_DAS_CONF_VAL</b> — Japan_Brazil · ACCRUAL_REVIEW_DATE · ACCRUALS_EDGE_LINK · REPLICATION_TO · CUTOFF_TIME (← ZT_CONFIG_VALUES)<br>
+          <b>ZFI_DAS_USR_LANG</b> — user e-mail language (← ZT_USER_LANGUAGE)<br>
+          <b>ZFI_DAS_TEXT_TR</b> — UI messages NOTIFY_NO_EMAIL · NOTIFY_SENT · NOTIFIED_24 (← ZT_TEXT_TRANSLATIONS)<br>
+          <b>ZFI_DAS_EMAIL</b> — e-mail templates (← ZT_EMAIL_TEMPLATE_CONFIG)<br>
+          <b>ZFI_DAS_ECC_STAT</b> — PO closure results (← ZT_ECC_PO_STATUS)<br>
+          <b>ZFI_DAS_BUKRS</b> — company scope for live reads (new)
+        </div>
+      </div>
+
+      <div class="node-step" style="background:#f7fafc;border:1.5px solid #a0aec0;">
+        <div class="tag tag-fn">Status Calculation — determine_status / get_review_action</div>
+        <div class="s-what">
+          <b>PO_CLOSURE = 'true'</b> → always <b>Reviewed</b><br>
+          <b>STATUS empty / 'Pending'</b> → <b>Pending</b><br>
+          <b>STATUS 'Reviewed'</b> (grace period = days 1–6):<br>
+          • Previous year → Reviewed only in the grace period, if reviewed in the immediately preceding month after today's day number<br>
+          • Previous month → same grace-period rule, else <b>Pending</b><br>
+          • Older → <b>Pending</b><br>
+          • Same month, reviewed before review day → Reviewed until the review day, then <b>Pending</b><br>
+          • Same month, reviewed on / after review day → Reviewed<br>
+          <b>Other values</b> → empty
+        </div>
+        <div class="s-biz">💼 Business: Reviewed expires every month after ACCRUAL_REVIEW_DATE — no overnight job.</div>
+      </div>
+
+      <div class="node-step" style="background:#f7fafc;border:1.5px solid #a0aec0;">
+        <div class="tag tag-fn">Other Read Endpoints (ZFI_DAS_SRV)</div>
+        <div class="s-what">
+          <b>auditParameters</b> → <code>audit_parameters</code>: ZFI_DAS_AUDITLOG per line, negative "Amount to be Accrued" shown as 0, CET time<br>
+          <b>cutoff</b> → <code>cutoff</code>: false on days 1–6 or on the last day after CUTOFF_TIME (CET)<br>
+          <b>user</b> → <code>user_details</code>: AMDP get_users (all users)<br>
+          <b>RoundingThreshold</b> → <code>rounding_threshold</code>: ZFI_DAS_RND_THR<br>
+          <b>userLanguage</b> (create) → <code>update_user_language</code>: ZFI_DAS_USR_LANG
+        </div>
+      </div>
+
+    </div>
+
+
+    <div class="shared-title" style="margin-top:32px;">─────── Write path — reviewers and background jobs ───────</div>
+
+    <div class="write-grid">
+
+      <div class="node-step st-write">
+        <div class="tag tag-write">Write — Triggered by UI</div>
+        <div class="s-name">updateServPOStatus → mark_as_reviewed</div>
+        <div class="s-what">
+          <b>Triggered:</b> "Mark as Reviewed" (deep create with ServPOStatusItems).<br><br>
+          1. <b>save_review</b>: UTC date / time / timestamp on every line<br>
+          2. <b>create_audit_entries</b>: 7 fields (Status · Amount to be Accrued · Services Completed Amount · % · Straight Line · Accrual Method · Eligible for Closure); effective Material lines log only Status + Closure; previous active entry of the same user / field → 'O'<br>
+          3. MODIFY <b>ZFI_DAS_POSTATUS</b> · COMMIT<br>
+          4. <b>close_po</b> for lines with PO_CLOSURE = 'true' → BAPI_PO_CHANGE → ZFI_DAS_ECC_STAT
+        </div>
+        <div class="s-diff">🔁 XSA wrote no audit log here; ABAP writes ZFI_DAS_AUDITLOG on save.</div>
+        <div class="s-biz">💼 Business: Saves the monthly confirmation and the audit trail.</div>
+      </div>
+
+      <div class="node-step st-write">
+        <div class="tag tag-write">Write — Triggered by UI</div>
+        <div class="s-name">reviewPOLine → notify_po_owners</div>
+        <div class="s-what">
+          <b>Triggered:</b> TBS / Finance clicks "Notify PO Owners" (deep create with NotifyPOOwnerItems).<br><br>
+          1. <b>get_notify_rows</b>: reads the lines via <code>over( )</code> (e-mail '*')<br>
+          2. <b>split_notify_rows</b>: notified in last 24 h (ZFI_DAS_PO_AUDIT) → blocked<br>
+          3. <b>log_notification</b>: INSERT ZFI_DAS_PO_AUDIT · COMMIT<br>
+          4. <b>send_notify_emails</b>: template <b>REVIEW_PO</b> per owner / preparer, attachment OpenPOs.csv ('|')<br>
+          5. Result text from ZFI_DAS_TEXT_TR (no e-mail · already notified · sent)
+        </div>
+        <div class="s-biz">💼 Business: Finance notifies the PO owner directly; 24 h cooldown prevents duplicates.</div>
+      </div>
+
+      <div class="node-step st-write">
+        <div class="tag tag-write">E-mail — UI Button</div>
+        <div class="s-name">getAllOpenPOs → send_export_via_email</div>
+        <div class="s-what">
+          <b>Triggered:</b> "📎 Email Excel Report" (function import).<br><br>
+          1. 5 sections: Over Service · Over Material · Under Service · Under Material · Exclusion<br>
+          2. Pages of 20 000 rows via over / under / exclude<br>
+          3. CSV split into a new e-mail every 50 000 rows<br>
+          4. Template <b>NOTIFY_USER_ALLPO</b> to the requesting user
+        </div>
+        <div class="s-biz">💼 Business: Large portfolios get the full export by e-mail.</div>
+      </div>
+
+      <div class="node-step st-notify">
+        <div class="tag tag-proc">Background Job — Reminders</div>
+        <div class="s-name">ZFI_DAS_NOTIFY_REMINDER</div>
+        <div class="s-what">
+          Replaces notifyPOOwner · notifyPOPreparer · notifyAdmin · notifyTbs · notifyFinance.<br>
+          Role selected on the selection screen (TBS / Finance / Admin / Owner / Preparer).<br>
+          Pending counts from the dashboard · template from ZFI_DAS_EMAIL in the user's language (ZFI_DAS_USR_LANG) · sent via ZCL_FI_DAS_EMAIL (BCS).<br>
+          XSA schedule: daily, sends only on review days (default 15 / 20 / 26).
+        </div>
+        <div class="s-note">Status: In progress (Radovan).</div>
+        <div class="s-biz">💼 Business: Automated reminders before the accounting cutoff.</div>
+      </div>
+
+      <div class="node-step st-notify">
+        <div class="tag tag-proc">Background Job — Manager Notification</div>
+        <div class="s-name">ZFI_DAS_NOTIFY_MANAGER</div>
+        <div class="s-what">
+          Replaces notifyPOOwnerManager + insertPendingPODetails.<br>
+          1. Gate: MANAGER_REMINDER_DATE (default 24, UTC date)<br>
+          2. Pending lines computed on the fly: <code>under( )</code> + <code>over( )</code>, e-mail '*', owner @takeda.com<br>
+          3. Manager per owner (<b>stub</b> — Workday ZMD_CONTACT_INFO / ZMD_POSITN_INFO missing)<br>
+          4. One e-mail per manager, CC owners, template <b>NOTIFY_POMANAGER</b>, CSV '~'<br>
+          5. Log to ZFI_DAS_MAIL_LOG
+        </div>
+        <div class="s-diff">🔁 XSA staged TB_PENDING_PO_DETAILS first; ABAP computes it at runtime.</div>
+        <div class="s-note">⚠ Section labels Over / Under are swapped in the current code.</div>
+      </div>
+
+      <div class="node-step st-report">
+        <div class="tag tag-rep">Background Job — PO Closure</div>
+        <div class="s-name">ZFI_DAS_PO_CLOSURE_MAIL · ZFI_DAS_UPDATE_PO_CLOSURE</div>
+        <div class="s-what">
+          <b>ZFI_DAS_PO_CLOSURE_MAIL</b>: ZFI_DAS_ECC_STAT lines with FLAG = 'X' → e-mail <b>WEBSERVICE_EMAIL</b> to WEBSERVICE_EMAIL_TO → FLAG cleared.<br><br>
+          <b>ZFI_DAS_UPDATE_PO_CLOSURE</b>: lines with PO_CLOSURE = 'true' that are no longer open in EKPO → set to 'false' in ZFI_DAS_POSTATUS + audit entry.
+        </div>
+        <div class="s-biz">💼 Business: Finance is informed about closed POs; closed lines leave the closure state.</div>
+      </div>
+
+      <div class="node-step st-report">
+        <div class="tag tag-rep">Background Job — Staging</div>
+        <div class="s-name">ZFI_DAS_EXCLUSION · ZFI_DAS_EXCHANGE_RATE · ZFI_DAS_REPLICATION</div>
+        <div class="s-what">
+          <b>ZFI_DAS_EXCLUSION</b> → ZFI_DAS_PO_EXCL (see branch 3)<br>
+          <b>ZFI_DAS_EXCHANGE_RATE</b> → ZFI_DAS_EXCHRT (NYB2)<br>
+          <b>ZFI_DAS_REPLICATION</b> → ZFI_DAS_* snapshot (see ②)
+        </div>
+        <div class="s-biz">💼 Business: Prepared data for fast and stable dashboard reads.</div>
+      </div>
+
+      <div class="node-step st-report">
+        <div class="tag tag-rep">Background Job — Reconciliation &amp; Export</div>
+        <div class="s-name">ZFI_DAS_RECONCILIATION · _ARCHIVE · exports</div>
+        <div class="s-what">
+          <b>ZFI_DAS_RECONCILIATION</b>: monthly snapshot of all sections → ZFI_DAS_RECON<br>
+          <b>ZFI_DAS_RECONCILIATION_ARCHIVE</b>: ARCHIVE_FLAG = 'Yes'<br>
+          <b>ZFI_DAS_FILE_EXPORT · ZFI_DAS_PO_CLOSURE_EXPORT</b>: file exports (code not yet in repo)
+        </div>
+        <div class="s-biz">💼 Business: Month-end evidence and files for the accrual posting.</div>
+      </div>
+
+    </div><!-- /write-grid -->
+
+  </div><!-- /tree-wrap -->
+
+</div><!-- /container -->
+</body>
+</html>
+</script>
 <script id="das-data" type="application/json">{
 "tables": [
 {
@@ -2102,267 +2946,6 @@ body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
 "status": "Obsolete"
 }
 ],
-"flow": [
-{
-"area": "Data source",
-"step": "SAP data in HANA",
-"xsa": "ECC tables replicated to HANA via SDI subscriptions (EKKO, EKPO, EKKN, EKBE, T001, LFA1, CSKS, CSKT, USR*, ADR*), read via synonyms",
-"abap": "Read directly in ECC or from replicated copies ZFI_DAS_* (report ZFI_DAS_REPLICATION, company scope ZFI_DAS_BUKRS); switch via CDS parameter p_use_replication in ZI_FI_DAS_*",
-"status": "Migrated"
-},
-{
-"area": "Login",
-"step": "User role",
-"xsa": "common.getUserRole → userRole.xsodata → CV_getUserRoleConfig → ZT_CONFIG_ROLES",
-"abap": "ZFI_DAS_SRV userRole / roleParameters → user_role / role_parameters → ZFI_DAS_ROLES",
-"status": "Migrated"
-},
-{
-"area": "Login",
-"step": "User details & decimal format",
-"xsa": "userDetails.xsodata → CV_getUserDetails (USR01.DCPFM: X = dot, blank = comma, Y = space)",
-"abap": "ZFI_DAS_SRV user → user_details; dashboard rows use get_decimal_format",
-"status": "Migrated"
-},
-{
-"area": "Scope",
-"step": "PO Owner / PO Preparer",
-"xsa": "TF_getOpenPOQueryWithEmail: LOWER(PO_REQUESTOR) LIKE email OR LOWER(PO_PREPARER) LIKE email",
-"abap": "get_required_keys → get_access_scope → get_keys on CDS ZI_FI_DAS_PO_BASE",
-"status": "Migrated"
-},
-{
-"area": "Scope",
-"step": "TBS / Finance / Admin",
-"xsa": "TF_UserConfigCompanyCodes + TF_UserConfigCostCenter + TF_UserConfigManagementUnit (ZT_CONFIG_ROLES)",
-"abap": "get_access_scope (company code, cost center, management unit from ZFI_DAS_ROLES)",
-"status": "Migrated"
-},
-{
-"area": "Dashboard",
-"step": "Summary cards",
-"xsa": "dashboard.xsodata → TF_getPOOwnerDash / CV_getDashboard",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"area": "Dashboard",
-"step": "To Act Upon — Over threshold",
-"xsa": "openPOParameters → TF_getOpenPO → TF_getOpenAllPO → TF_getOpenPOQueryWithEmail(IP_THRESHOLD = '1')",
-"abap": "ZFI_DAS_SRV openPOParameters → over → execute_request (get_required_keys → get_context → get_results)",
-"status": "Migrated"
-},
-{
-"area": "Dashboard",
-"step": "To Act Upon — Under threshold",
-"xsa": "thresholdParameters → TF_getOpenThresholdPO → TF_getOpenAllThresholdPO → TF_getOpenPOQueryWithEmail(IP_THRESHOLD = '2')",
-"abap": "ZFI_DAS_SRV thresholdParameters → under → execute_request",
-"status": "Migrated"
-},
-{
-"area": "Dashboard",
-"step": "For Information Only (excluded POs)",
-"xsa": "exclusionPOParameters → TF_getExclusionPOs → ZT_EDGE_EXCLUSIONPO → TF_getPODetail",
-"abap": "ZFI_DAS_SRV exclusionPOParameters → exclude → execute_request → get_exclusions / apply_exclusion (ZFI_DAS_PO_EXCL)",
-"status": "Migrated"
-},
-{
-"area": "Selection",
-"step": "Threshold split",
-"xsa": "HAVING SUM(EKPO.NETWR) >/≤ SF_ConvertCurrency(threshold USD → PO currency), ZT_PO_THRESHOLD",
-"abap": "get_threshold (ZFI_DAS_THRESH) inside get_required_keys",
-"status": "Migrated"
-},
-{
-"area": "Selection",
-"step": "Japan / Brazil rule",
-"xsa": "PSTYP '0' with service start date in JP/BR company codes → treated as service (ZT_CONFIG_VALUES)",
-"abap": "get_japan_brazil (ZFI_DAS_CONF_VAL) + get_pstype / effective PSTYPE",
-"status": "Migrated"
-},
-{
-"area": "Enrichment",
-"step": "PO header / item / supplier / company",
-"xsa": "TF_getOpenAllPO joins EKPO, EKKO, LFA1, T001",
-"abap": "get_details / apply_detail (CDS ZI_FI_DAS_PO_BASE)",
-"status": "Migrated"
-},
-{
-"area": "Enrichment",
-"step": "Account assignment (multi-value)",
-"xsa": "EKKN, CSKS, CSKT + STRING_AGG(';')",
-"abap": "get_accounts / apply_account (ZI_FI_DAS_EKKN, CSKS)",
-"status": "Migrated"
-},
-{
-"area": "Enrichment",
-"step": "GR and invoice history",
-"xsa": "TF_getPOGRValue / CV_getPO_GRValue, TF_getPOInvValue / CV_getPO_INVvalue on EKBE",
-"abap": "get_history / apply_history (ZI_FI_DAS_EKBE)",
-"status": "Migrated"
-},
-{
-"area": "Enrichment",
-"step": "Review status & closure",
-"xsa": "LEFT JOIN ZT_EDGE_SERVICEPO_STATUS",
-"abap": "get_status / apply_status / apply_closure (ZFI_DAS_POSTATUS)",
-"status": "Migrated"
-},
-{
-"area": "Enrichment",
-"step": "Last month services completed",
-"xsa": "ZT_EDGE_AUDITLOG (Services Completed Amount, previous month)",
-"abap": "get_services_completed (ZFI_DAS_AUDITLOG)",
-"status": "Migrated"
-},
-{
-"area": "Enrichment",
-"step": "Notification flags",
-"xsa": "ZT_POLINE_AUDIT → LAST_NOTIF_ON, NOTIF_24_HR",
-"abap": "get_notifications / apply_notification (ZFI_DAS_PO_AUDIT)",
-"status": "Migrated"
-},
-{
-"area": "Calculation",
-"step": "Accrual method (WTD / STL)",
-"xsa": "SF_accrualMethod (×5 per row), SF_calcSTL_wtdAmountPer, SF_getMonthDiff",
-"abap": "apply_calculation → calculate_accrual / calculate_straight_line / get_month_difference (once per row)",
-"status": "Migrated"
-},
-{
-"area": "Calculation",
-"step": "Live recalculation on STL checkbox",
-"xsa": "methodParameters → CV_accrualMethod → TF_accrualMethod → SF_accrualMethod",
-"abap": "ZFI_DAS_SRV methodParameters → method_parameters (calculate_method_stl)",
-"status": "Migrated"
-},
-{
-"area": "Calculation",
-"step": "Invoice value & amount to be accrued",
-"xsa": "TF_calcInvValue / SF_CalcConvertedInvValue; AMOUNTACCRUED = MAX(0, WTC or GR − INVVALUE_CAL) in calculation views",
-"abap": "calculate_invoice_value / calculate_accrued_amount",
-"status": "Migrated"
-},
-{
-"area": "Calculation",
-"step": "Currency conversion to USD",
-"xsa": "SF_ConvertCurrency / SF_getExchangeRate on ZT_EDGE_EXCHANGERATE (JPY / VND ×100)",
-"abap": "convert_amount_to_usd / get_exchange_rate / get_exchrt (ZFI_DAS_EXCHRT)",
-"status": "Migrated"
-},
-{
-"area": "Calculation",
-"step": "Monthly Reviewed → Pending reset (read-time)",
-"xsa": "CASE in TF_getOpenAllPO / TF_getOpenAllThresholdPO vs ACCRUAL_REVIEW_DATE",
-"abap": "determine_status / determine_review with get_review_day (ZFI_DAS_CONF_VAL)",
-"status": "Migrated"
-},
-{
-"area": "UI",
-"step": "New PO icon",
-"xsa": "UI only (setNewPOIconVisibility on POCREATEDAT)",
-"abap": "POCREATEDAT in ZFI_DAS_SHARED (UI logic unchanged)",
-"status": "Migrated"
-},
-{
-"area": "Write",
-"step": "Mark as Reviewed",
-"xsa": "updateServPOStatus.xsjs → procedure updateServPOStatus (UPSERT ZT_EDGE_SERVICEPO_STATUS)",
-"abap": "ZFI_DAS_SRV updateServPOStatus → mark_as_reviewed → save_review (ZFI_DAS_POSTATUS)",
-"status": "Migrated"
-},
-{
-"area": "Write",
-"step": "Audit log",
-"xsa": "ZT_EDGE_AUDITLOG read by TF_auditLog; write source not in the XSA repository",
-"abap": "create_audit_entries during save_review (ZFI_DAS_AUDITLOG); read via auditParameters → audit_parameters",
-"status": "Migrated"
-},
-{
-"area": "Write",
-"step": "Eligible for Closure",
-"xsa": "updateServPOStatus.xsjs → Ariba SOAP LineItemsPOCloseImportRequest (Closed = 4), log ZT_REC_ARIBA_STAT",
-"abap": "close_po → BAPI_PO_CHANGE (final invoice flag) + log ZFI_DAS_ECC_STAT; result mail ZFI_DAS_PO_CLOSURE_MAIL; status sync ZFI_DAS_UPDATE_PO_CLOSURE",
-"status": "Migrated"
-},
-{
-"area": "Write",
-"step": "Notify PO Owners",
-"xsa": "reviewPOLine.xsjs → procedure reviewPOLine (24h rule on ZT_POLINE_AUDIT)",
-"abap": "ZFI_DAS_SRV reviewPOLine → notify_po_owners (24h rule, ZFI_DAS_PO_AUDIT, templates ZFI_DAS_EMAIL)",
-"status": "Migrated"
-},
-{
-"area": "Write",
-"step": "Email Excel Report",
-"xsa": "getAllOpenPOs.xsjs → CSV of all tabs by email",
-"abap": "ZFI_DAS_SRV getAllOpenPOs → send_export_via_email (export_section / export_to_csv / send_export)",
-"status": "Migrated"
-},
-{
-"area": "Write",
-"step": "User language",
-"xsa": "updateUserLang.xsjs → ZT_USER_LANGUAGE",
-"abap": "ZFI_DAS_SRV userLanguage → update_user_language (ZFI_DAS_USR_LANG)",
-"status": "Migrated"
-},
-{
-"area": "Batch",
-"step": "Exclusion staging",
-"xsa": "exclusionPO.xsjs → exclusionStaging + TF_checkPOExcl_Mod → ZT_EDGE_EXCLUSIONPO",
-"abap": "Report ZFI_DAS_EXCLUSION (rules ZI_FI_DAS_ACCRUAL_EXCL → ZFI_DAS_PO_EXCL)",
-"status": "Migrated"
-},
-{
-"area": "Batch",
-"step": "Exchange rate load",
-"xsa": "exchangeRate.xsjs → ZT_EDGE_EXCHANGERATE",
-"abap": "Report ZFI_DAS_EXCHANGE_RATE (ZI_FI_DAS_EXCHANGE_RATE → ZFI_DAS_EXCHRT)",
-"status": "Migrated"
-},
-{
-"area": "Batch",
-"step": "Monthly reconciliation & archive",
-"xsa": "monthlyReconciliation.xsjs / monthlyReconcile_archive.xsjs → ZT_MONTHLY_RECONCILIATION",
-"abap": "Reports ZFI_DAS_RECONCILIATION / ZFI_DAS_RECONCILIATION_ARCHIVE (ZFI_DAS_RECON)",
-"status": "Migrated"
-},
-{
-"area": "Batch",
-"step": "Monthly reminder notifications",
-"xsa": "notifyPOOwner, notifyPOPreparer, notifyAdmin, notifyTbs, notifyFinance (ZT_EMAIL_TEMPLATE_CONFIG, ZT_USER_LANGUAGE)",
-"abap": "ZFI_DAS_NOTIFY_REMINDER (ZFI_DAS_EMAIL, ZFI_DAS_USR_LANG)",
-"status": "In progress"
-},
-{
-"area": "Batch",
-"step": "Combined open PO reminder",
-"xsa": "notifyOpenPO.xsjs / procedure notifyOpenPO",
-"abap": "—",
-"status": "Obsolete"
-},
-{
-"area": "Batch",
-"step": "Manager notification",
-"xsa": "notifyPOOwnerManager.xsjs → getEmailManagersperPO, jobSchedulerWD2Dates",
-"abap": "ZFI_DAS_NOTIFY_MANAGER",
-"status": "In progress"
-},
-{
-"area": "Batch",
-"step": "PO data files (AL11) & daily closure",
-"xsa": "myNode*.js → getOpenPOCSV / POClosureEmail → FTP",
-"abap": "ZFI_DAS_FILE_EXPORT, ZFI_DAS_PO_CLOSURE_EXPORT, ZCL_FI_DAS_ACCRUAL_PROVIDER, ZCL_FI_DAS_EXPORT",
-"status": "In progress"
-},
-{
-"area": "Batch",
-"step": "WTD discrepancy report",
-"xsa": "wtdDiscrepancyFile.xsjs → discrepancyWTDAmounts",
-"abap": "—",
-"status": "Blocker"
-}
-],
 "mapping": [
 {
 "ui": "Company Code",
@@ -3230,8 +3813,7 @@ jobs:{title:'Background jobs',desc:'',
  cols:[['XSA job','job','b'],['Schedule (CET)','sched',''],['XSA implementation','xsa','code'],['','','arrow'],['ABAP report','abap','code'],['Status','status','badge']]},
 xsa:{title:'XSA objects',desc:'XSA development objects relevant for the migration and their ABAP replacement.',group:'type',
  cols:[['XSA object','obj','code'],['','','arrow'],['ABAP replacement','abap',''],['Status','status','badge']]},
-flow:{title:'Data flow',desc:'End-to-end XSA data flow (UI → OData → functions → tables) and the ABAP objects implementing each step.',group:'area',
- cols:[['Step','step','b'],['XSA','xsa',''],['','','arrow'],['ABAP','abap',''],['Status','status','badge']]},
+flow:{title:'Data flow',html:true},
 mapping:{title:'Field mapping',desc:'Dashboard fields per tab: business meaning, XSA logic and ABAP implementation.',sections:true,
  cols:[['UI field','ui','b'],['Technical field','technical','code'],['PO type','poTypes','small'],['Processing','processing','small'],['XSA','xsa','small'],['ABAP','abap','small']]}
 };
@@ -3264,10 +3846,12 @@ function render(k){const s=S[k],f=F[k];let h='',last=null,last2=null,n=0;const n
  document.getElementById('c-'+k).textContent=`${n} of ${D[k].length}`;
  document.querySelectorAll(`#t-${k} [data-f]`).forEach(e=>e.contentEditable=document.body.classList.contains('edit'))}
 function build(){let nh='',ph='';const cur=document.querySelector('nav button.active')?.dataset.k||'tables';
- Object.entries(S).forEach(([k,s])=>{nh+=`<button data-k="${k}" class="${k===cur?'active':''}">${s.title}<span class="n">${D[k].length}</span></button>`;
+ Object.entries(S).forEach(([k,s])=>{nh+=`<button data-k="${k}" class="${k===cur?'active':''}">${s.title}${s.html?'':`<span class="n">${D[k].length}</span>`}</button>`;
+  if(s.html){ph+=`<section class="panel ${k===cur?'active':''}" id="p-${k}" style="padding:0;overflow:hidden"><iframe id="df" title="Data flow" style="width:100%;height:5000px;border:0;display:block"></iframe></section>`;return}
   ph+=`<section class="panel ${k===cur?'active':''}" id="p-${k}"><h2>${s.title}</h2>${s.desc?`<p class="desc">${s.desc}</p>`:''}<div class="tools" id="tl-${k}"></div>
   <table><thead><tr>${s.cols.map(c=>`<th>${c[0]}</th>`).join('')}<th></th></tr></thead><tbody id="t-${k}"></tbody></table></section>`});
- nav.innerHTML=nh;panels.innerHTML=ph;Object.keys(S).forEach(k=>{tools(k);render(k)});cards()}
+ nav.innerHTML=nh;panels.innerHTML=ph;df.srcdoc=document.getElementById('df-src').textContent;df.onload=dfFit;Object.keys(S).filter(k=>!S[k].html).forEach(k=>{tools(k);render(k)});cards()}
+function dfFit(){try{const h=df.contentDocument.documentElement.scrollHeight;if(h)df.style.height=h+'px'}catch(e){}}
 build();
 const persist=()=>{localStorage.setItem(KEY,JSON.stringify({base:hsh,data:D}));dirty=true;bSave.classList.add('dirty')};
 if(dirty)bSave.classList.add('dirty');
@@ -3289,7 +3873,7 @@ async function save(){document.activeElement?.blur?.();const html=fileHtml();
 bSave.onclick=save;
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}});
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
-function show(k){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.k===k));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='p-'+k))}
+function show(k){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.k===k));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='p-'+k));if(S[k].html)dfFit()}
 nav.onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.k)};
 cards.onclick=e=>{const c=e.target.closest('.card');if(c){show(c.dataset.k);nav.scrollIntoView({behavior:'smooth'})}};
 panels.addEventListener('input',e=>{const f=e.target.dataset?.f;if(f&&e.target.isContentEditable){const tr=e.target.closest('tr'),k=e.target.closest('section').id.slice(2);D[k][tr.dataset.i][f]=e.target.innerText.trim();persist();return}
@@ -3305,5 +3889,5 @@ panels.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)ret
 panels.addEventListener('focusout',e=>{const f=e.target.dataset?.f;if(!f)return;const tr=e.target.closest('tr'),k=e.target.closest('section').id.slice(2);
  const v=e.target.innerText.trim();if(D[k][tr.dataset.i][f]!==v){D[k][tr.dataset.i][f]=v;persist()}if(['status','method','app','service'].includes(f)){tools(k);render(k);cards()}});
 panels.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.f&&!e.shiftKey){e.preventDefault();e.target.blur()}});
-bEdit.onclick=()=>{document.body.classList.toggle('edit');bEdit.classList.toggle('on');bEdit.textContent=document.body.classList.contains('edit')?'✓ Done':'✎ Edit';Object.keys(S).forEach(render);if(!document.body.classList.contains('edit'))cards()};
+bEdit.onclick=()=>{document.body.classList.toggle('edit');bEdit.classList.toggle('on');bEdit.textContent=document.body.classList.contains('edit')?'✓ Done':'✎ Edit';Object.keys(S).filter(k=>!S[k].html).forEach(render);if(!document.body.classList.contains('edit'))cards()};
 </script></body></html>

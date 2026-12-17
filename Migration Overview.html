@@ -1,0 +1,4022 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Migration Overview for DAS</title>
+<style>
+:root{--primary:#0057b8;--primary-dark:#003f87;--bg:#f4f6fa;--card:#fff;--text:#1d2530;--muted:#6b7685;--border:#e2e7ef;
+--ok:#1e8e3e;--ok-bg:#e6f4ea;--prog:#b06000;--prog-bg:#fef3e0;--todo:#5b5fc7;--todo-bg:#ecebfb;--blk:#c5221f;--blk-bg:#fce8e6;--obs:#6b7685;--obs-bg:#eef0f3;--new:#007c89;--new-bg:#e0f4f6}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+header{background:linear-gradient(135deg,var(--primary-dark),var(--primary));color:#fff;padding:28px 40px 70px;position:relative}
+header h1{margin:0 0 6px;font-size:26px;font-weight:600}header p{margin:0;opacity:.85}
+.hbtns{position:absolute;right:40px;top:28px;display:flex;gap:8px}
+.hbtns button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:7px;padding:7px 13px;cursor:pointer;font-size:13px}
+#bSave{display:none}body.edit #bSave{display:inline-block}#bSave.dirty{background:#fbbc04;color:#202124;border-color:#fbbc04}
+.grp2 td{background:#f6f8fb;color:var(--muted);font-weight:600;font-size:12px;padding-left:22px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#202124;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}#toast.on{opacity:1}
+.hbtns button:hover{background:rgba(255,255,255,.28)}.hbtns button.on{background:#fff;color:var(--primary)}
+.wrap{max-width:1400px;margin:-48px auto 40px;padding:0 24px;position:relative;z-index:1}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.card{background:var(--card);border-radius:10px;padding:16px 18px;box-shadow:0 2px 8px rgba(0,30,80,.08);cursor:pointer;border:2px solid transparent;transition:.15s}
+.card:hover{border-color:var(--primary)}.card h3{margin:0;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.card .big{font-size:30px;font-weight:700;margin:6px 0 2px}.card .sub{font-size:12px;color:var(--muted)}
+.bar{display:flex;height:7px;border-radius:4px;overflow:hidden;background:#eee;margin-top:10px}.bar span{display:block;height:100%}
+nav{display:flex;gap:4px;flex-wrap:wrap;background:var(--card);padding:6px;border-radius:10px;box-shadow:0 2px 8px rgba(0,30,80,.06);margin-bottom:14px;position:sticky;top:0;z-index:5}
+nav button{border:0;background:none;padding:9px 16px;border-radius:7px;font-size:14px;cursor:pointer;color:var(--text);font-weight:500}
+nav button.active{background:var(--primary);color:#fff}nav button .n{opacity:.7;font-size:12px;margin-left:4px}
+.panel{background:var(--card);border-radius:10px;box-shadow:0 2px 8px rgba(0,30,80,.06);padding:18px 20px;display:none}.panel.active{display:block}
+.panel h2{margin:0 0 4px;font-size:19px}.panel .desc{color:var(--muted);margin:0 0 14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools input{padding:8px 11px;border:1px solid var(--border);border-radius:7px;font-size:14px;min-width:280px}
+.chip{border:1px solid var(--border);background:#fff;border-radius:16px;padding:5px 12px;font-size:12.5px;cursor:pointer}.chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--primary);border-radius:8px;overflow:hidden;margin-right:6px}
+.seg button{border:0;background:#fff;color:var(--primary);padding:7px 14px;cursor:pointer;font-size:13px;font-weight:600}.seg button+button{border-left:1px solid var(--primary)}
+.seg button.on{background:var(--primary);color:#fff}
+.count{margin-left:auto;color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse}th{background:#f0f4fa;text-align:left;padding:9px 10px;font-size:12px;text-transform:uppercase;letter-spacing:.3px;color:#3a4656;border-bottom:2px solid var(--border);position:sticky;top:52px}
+td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}tr:hover td{background:#f8faff}
+.code{font-family:Consolas,"Cascadia Mono",monospace;font-size:12.5px}td.arrow{color:var(--muted);text-align:center;width:24px}
+tr.grp td{background:#eef3fb;font-weight:600;color:var(--primary-dark);font-size:13px}
+.b{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.b-Migrated{background:var(--ok-bg);color:var(--ok)}.b-Inprogress{background:var(--prog-bg);color:var(--prog)}.b-Todo{background:var(--todo-bg);color:var(--todo)}
+.b-Blocker{background:var(--blk-bg);color:var(--blk)}.b-Obsolete,.b-Notneeded{background:var(--obs-bg);color:var(--obs)}.b-New{background:var(--new-bg);color:var(--new)}
+.m{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11px;font-weight:700;background:#e8eef8;color:var(--primary-dark)}
+.m-POST{background:#fff1dc;color:#9a5b00}.m-DELETE{background:#fde4e2;color:#b3261e}
+.note{font-size:12px;color:var(--muted);margin-top:3px}.small{font-size:12px;color:var(--muted)}b.t{font-weight:600}
+footer{text-align:center;color:var(--muted);font-size:12px;margin:24px 0}
+body.edit [data-f]{outline:1px dashed #b9c6da;outline-offset:1px;border-radius:3px;min-width:20px;display:inline-block;cursor:text}
+body.edit [data-f]:focus{outline:2px solid var(--primary);background:#fffbe6}
+.rowbtn{display:none;border:0;background:none;color:#c5221f;cursor:pointer;font-size:15px;padding:0 4px}body.edit .rowbtn{display:inline}
+.addrow{display:none}body.edit .addrow{display:inline-block}
+.btn{border:1px solid var(--primary);color:var(--primary);background:#fff;border-radius:7px;padding:6px 12px;cursor:pointer;font-size:13px}
+#editbar{display:none;background:#fff8e1;border:1px solid #f1d58a;border-radius:8px;padding:8px 14px;margin-bottom:12px;font-size:13px}body.edit #editbar{display:block}
+@media print{.hbtns,nav,.tools,.cards,#editbar,.rowbtn{display:none!important}header{padding:16px 20px}.wrap{margin-top:10px}.panel{display:block!important;box-shadow:none;page-break-before:always}th{position:static}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.stsel{font-size:12px;padding:2px 4px;border:1px solid #b9c6da;border-radius:5px;background:#fffbe6;cursor:pointer}
+#p-mapping td:first-child{min-width:300px;max-width:360px}
+.nw,#p-mapping th{white-space:nowrap}
+</style></head><body>
+<header><h1>Migration Overview for DAS</h1>
+<div class="hbtns"><button id="bSave">💾 Save</button><button id="bEdit">✎ Edit</button></div></header>
+<div class="wrap">
+<div class="cards" id="cards"></div>
+<nav id="nav"></nav>
+<div id="editbar">Edit mode: click any value to change it, use ✕ to delete a row and “+ Add row” to add one. Click <b>💾 Save</b> (or Ctrl+S) to write the changes into the HTML file – select this same file the first time.</div>
+<div id="panels"></div>
+</div>
+<script id="df-src" type="text/html"><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Data Flow in ABAP</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; color: #1a1a2e; }
+
+.page-title {
+  background: linear-gradient(135deg, #1a1a2e 0%, #2d3a6b 100%);
+  color: white; padding: 28px 40px;
+}
+.page-title h1 { font-size: 1.7rem; font-weight: 700; }
+.page-title p  { margin-top: 6px; color: #90aec0; font-size: 0.85rem; }
+
+.container { max-width: 1600px; margin: 0 auto; padding: 32px 24px; }
+
+.section-title {
+  font-size: 0.95rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1.2px; color: #4a5568; margin: 40px 0 18px;
+  border-left: 4px solid #667eea; padding-left: 12px;
+}
+
+.legend {
+  display: flex; flex-wrap: wrap; gap: 14px;
+  background: white; border-radius: 10px;
+  padding: 14px 20px; margin-bottom: 32px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.07);
+  font-size: 0.78rem;
+}
+.leg { display: flex; align-items: center; gap: 7px; }
+.dot { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+
+/* ── ROLES ── */
+.box-white {
+  background: white; border-radius: 12px;
+  padding: 24px 28px; box-shadow: 0 2px 8px rgba(0,0,0,.07);
+}
+.roles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.role-card { border-radius: 10px; padding: 16px 18px; border: 2px solid; }
+.rc-owner { background:#ebf8ff; border-color:#63b3ed; }
+.rc-tbs   { background:#faf5ff; border-color:#d6bcfa; }
+.role-badge {
+  font-size:0.65rem; font-weight:800; text-transform:uppercase;
+  letter-spacing:1px; padding:2px 8px; border-radius:20px;
+  display:inline-block; margin-bottom:8px;
+}
+.rb-owner { background:#ebf8ff; color:#2b6cb0; }
+.rb-tbs   { background:#faf5ff; color:#6b46c1; }
+.role-name  { font-weight:700; font-size:0.92rem; margin-bottom:6px; }
+.role-param { font-family:monospace; font-size:0.78rem; font-weight:700;
+  background:#f7fafc; border-radius:4px; padding:2px 6px;
+  display:inline-block; margin-bottom:8px; }
+.role-detail { font-size:0.75rem; color:#4a5568; line-height:1.7; }
+.role-detail b { color:#1a1a2e; }
+.role-note { margin-top:8px; font-size:0.69rem; color:#718096;
+  background:#f7fafc; border-radius:4px; padding:5px 8px; line-height:1.5; }
+
+/* ── SUMMARY CARDS ── */
+.sum-grid {
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(175px,1fr));
+  gap:12px; margin-top:14px;
+}
+.sum-card {
+  background:#f7fafc; border:1.5px solid #e2e8f0;
+  border-radius:8px; padding:12px 14px; text-align:center;
+}
+.sum-val   { font-size:1.1rem; font-weight:800; color:#2d3a6b; }
+.sum-label { font-size:0.7rem; color:#718096; margin-top:3px; }
+
+/* ── FIELDS GRID ── */
+.fields-grid {
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr));
+  gap:14px; margin-top:0;
+}
+.field-card {
+  background:white; border-radius:10px;
+  border-left:4px solid;
+  padding:14px 16px;
+  box-shadow:0 1px 5px rgba(0,0,0,.07);
+}
+.fc-blue   { border-color:#63b3ed; }
+.fc-green  { border-color:#68d391; }
+.fc-orange { border-color:#f6ad55; }
+.fc-purple { border-color:#d6bcfa; }
+.fc-red    { border-color:#fc8181; }
+.fc-teal   { border-color:#81e6d9; }
+.field-name  { font-weight:700; font-size:0.88rem; margin-bottom:5px; }
+.field-col   { font-family:monospace; font-size:0.75rem; color:#6b46c1;
+  background:#faf5ff; border-radius:3px; padding:1px 5px;
+  display:inline-block; margin-bottom:6px; }
+.field-body  { font-size:0.74rem; color:#4a5568; line-height:1.65; }
+.field-body b { color:#1a1a2e; }
+.field-biz {
+  margin-top:7px; font-size:0.69rem; color:#276749;
+  background:#f0fff4; border-radius:4px; padding:4px 8px; line-height:1.5;
+}
+.field-note {
+  margin-top:6px; font-size:0.68rem; color:#718096;
+  border-top:1px dashed #e2e8f0; padding-top:5px; line-height:1.5;
+}
+.formula-box {
+  margin:6px 0; background:#f7fafc; border-radius:5px;
+  padding:6px 10px; font-family:monospace; font-size:0.74rem;
+  color:#2d3a6b; line-height:1.7;
+}
+
+/* ── TREE ── */
+.tree-wrap {
+  background:white; border-radius:14px;
+  padding:36px 24px; box-shadow:0 2px 12px rgba(0,0,0,.08);
+  overflow-x:auto;
+}
+.root { display:flex; justify-content:center; }
+.node-root {
+  background:linear-gradient(135deg,#1a1a2e,#2d3a6b);
+  color:white; border-radius:12px; padding:16px 32px;
+  text-align:center; box-shadow:0 4px 14px rgba(45,58,107,.35); min-width:240px;
+}
+.node-root .n-title { font-size:1rem; font-weight:700; }
+.node-root .n-sub   { font-size:0.72rem; color:#90aec0; margin-top:4px; line-height:1.6; }
+.root-v { display:flex; justify-content:center; height:30px; }
+.root-v::before { content:''; width:2px; background:#cbd5e0; }
+.h-bar-wrap { position:relative; display:flex; margin:0 60px; }
+.h-bar-wrap::before {
+  content:''; position:absolute; top:0;
+  left:calc(16.66% + 10px); width:calc(66.66% - 20px);
+  height:2px; background:#cbd5e0;
+}
+.branch-col { flex:1; display:flex; flex-direction:column; align-items:center; padding:0 10px; }
+.branch-v   { width:2px; height:26px; background:#cbd5e0; }
+.node-branch {
+  border-radius:10px; padding:13px 16px;
+  text-align:center; width:100%; box-shadow:0 2px 8px rgba(0,0,0,.1);
+}
+.node-branch .n-title { font-size:0.88rem; font-weight:700; }
+.node-branch .n-sub   { font-size:0.7rem; margin-top:4px; line-height:1.6; }
+.nb-over  { background:#ebf8ff; border:2px solid #63b3ed; }
+.nb-under { background:#f0fff4; border:2px solid #68d391; }
+.nb-excl  { background:#fff5f5; border:2px solid #fc8181; }
+.step-v { width:2px; height:18px; background:#e2e8f0; }
+.node-step {
+  border-radius:8px; padding:12px 14px; width:100%; font-size:0.74rem;
+  box-shadow:0 1px 5px rgba(0,0,0,.07);
+}
+.s-name { font-weight:700; font-size:0.8rem; margin-bottom:5px; font-family:monospace; }
+.s-what { color:#2d3748; line-height:1.65; }
+.s-what b { color:#1a1a2e; }
+.s-note  { margin-top:7px; font-size:0.69rem; color:#718096; border-top:1px dashed #e2e8f0; padding-top:5px; line-height:1.5; }
+.s-biz   { margin-top:7px; font-size:0.69rem; color:#276749; background:#f0fff4; border-radius:4px; padding:4px 8px; line-height:1.5; }
+.st-facade { background:#f7fafc; border:1.5px solid #a0aec0; }
+.st-allpo  { background:#fffaf0; border:1.5px solid #fbd38d; }
+.st-query  { background:#fff5f5; border:1.5px solid #fc8181; }
+.st-scalar { background:#faf5ff; border:1.5px solid #d6bcfa; }
+.st-sap    { background:#e6fffa; border:1.5px solid #81e6d9; }
+.st-z      { background:#fffbea; border:1.5px solid #f6e05e; }
+.st-excl   { background:#fff5f5; border:1.5px solid #feb2b2; }
+.st-write  { background:#fff8f3; border:1.5px solid #f6ad55; }
+.st-notify { background:#faf5ff; border:1.5px solid #d6bcfa; }
+.tag {
+  display:inline-block; font-size:0.62rem; font-weight:700;
+  padding:2px 7px; border-radius:20px; margin-bottom:6px;
+}
+.tag-fn    { background:#ebf8ff; color:#2b6cb0; }
+.tag-sap   { background:#e6fffa; color:#234e52; }
+.tag-z     { background:#fffbea; color:#744210; }
+.tag-write { background:#fff8f3; color:#c05621; }
+.tag-proc  { background:#faf5ff; color:#6b46c1; }
+.tag-ui    { background:#f0fff4; color:#276749; }
+.shared-title {
+  text-align:center; color:#a0aec0; font-size:0.74rem;
+  margin:28px 0 14px; letter-spacing:.5px;
+}
+.shared-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:12px; }
+.write-grid  { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:14px; margin-top:14px; }
+.pstype-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+.pstype-badge {
+  font-size:0.68rem; font-weight:700; padding:3px 8px;
+  border-radius:4px; display:inline-flex; gap:5px; align-items:center;
+}
+.pb-9 { background:#ebf8ff; color:#2b6cb0; border:1px solid #90cdf4; }
+.pb-0 { background:#f0fff4; color:#276749; border:1px solid #9ae6b4; }
+code { background:#f7fafc; padding:1px 5px; border-radius:3px; font-size:0.8rem; }
+
+@media (max-width:900px) {
+  .h-bar-wrap { margin:0; flex-direction:column; align-items:center; }
+  .h-bar-wrap::before { display:none; }
+  .branch-col { width:100%; max-width:440px; }
+  .roles-grid { grid-template-columns:1fr; }
+}
+.s-diff { margin-top:7px; font-size:0.69rem; color:#2c5282; background:#ebf8ff; border-radius:4px; padding:4px 8px; line-height:1.5; }
+.st-report { background:#f0f5ff; border:1.5px solid #7f9cf5; }
+.tag-rep   { background:#ebf4ff; color:#434190; }
+.st-amdp   { background:#fff5f5; border:1.5px solid #fc8181; }
+
+/* timeline + process cards */
+.tl { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; margin:10px 0 6px; }
+.tl-d { border-radius:8px; padding:10px 10px 9px; font-size:0.72rem; line-height:1.5; border:1.5px solid #cbd5e0; background:#fff; }
+.tl-d b.day { display:block; font-size:0.95rem; color:#1a202c; margin-bottom:3px; }
+.tl-d.g { background:#fffaf0; border-color:#f6ad55; }
+.tl-d.r { background:#ebf8ff; border-color:#63b3ed; }
+.tl-d.n { background:#faf5ff; border-color:#b794f4; }
+.tl-d.m { background:#f0fff4; border-color:#68d391; }
+.tl-d.c { background:#fff5f5; border-color:#fc8181; }
+.tl-rec { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:8px; margin-top:10px; }
+.tl-rec div { background:#f7fafc; border:1px dashed #a0aec0; border-radius:8px; padding:8px 10px; font-size:0.72rem; line-height:1.5; }
+.proc-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:14px; }
+.proc { background:#fff; border:1.5px solid #e2e8f0; border-left:5px solid #a0aec0; border-radius:10px; padding:14px 16px; font-size:0.76rem; line-height:1.6; color:#2d3748; }
+.proc.p-ui { border-left-color:#f6ad55; } .proc.p-job { border-left-color:#7f9cf5; } .proc.p-auto { border-left-color:#d6bcfa; } .proc.p-cfg { border-left-color:#f6e05e; }
+.proc h3 { margin:0 0 2px; font-size:0.95rem; color:#1a202c; }
+.proc .obj { font-family:monospace; font-size:0.7rem; color:#4a5568; margin-bottom:8px; }
+.proc .kv { display:grid; grid-template-columns:78px 1fr; gap:3px 10px; margin-bottom:6px; }
+.proc .kv > span:nth-child(odd) { color:#718096; font-weight:600; font-size:0.7rem; text-transform:uppercase; letter-spacing:.03em; padding-top:2px; }
+.proc ol { margin:2px 0 0; padding-left:18px; } .proc li { margin-bottom:2px; }
+.proc .biz { margin-top:8px; background:#f0fff4; color:#276749; border-radius:6px; padding:6px 9px; font-size:0.72rem; }
+@media (max-width:900px){ .tl{grid-template-columns:repeat(2,1fr);} }
+body{background:#fff}
+</style>
+</head>
+<body>
+
+
+
+
+  <!-- ═══ ① MONTHLY CYCLE ═══ -->
+  <div class="section-title">① Monthly Accrual Cycle</div>
+  <div class="box-white">
+    <div class="tl">
+      <div class="tl-d g"><b class="day">Day 1 – 6</b>Grace period: dashboard read-only (P5), last month's reviews still count (P4). Reads use the monthly snapshot until REPLICATION_TO = 6 (P10).</div>
+      <div class="tl-d r"><b class="day">Day 5</b>Review day ACCRUAL_REVIEW_DATE — reviews saved earlier in the month become Pending again (P4).</div>
+      <div class="tl-d r"><b class="day">Day 7 →</b>Review window opens — REVIEW_START_DATE. Owners review and save (P3), Finance notifies owners (P6), lines can be closed (P8).</div>
+      <div class="tl-d n"><b class="day">15 · 20 · 27</b>Reminders (P12): 15th to everybody incl. PO owners and preparers; 20th and 27th to TBS, Finance and Admin.</div>
+      <div class="tl-d n"><b class="day">24 · 25</b>24th: escalation of pending lines to line managers — MANAGER_REMINDER_DATE (P13). 25th: older reconciliation snapshots are archived (P14).</div>
+      <div class="tl-d c"><b class="day">Last day</b>Dashboard closes after CUTOFF_TIME 23:31 CET (P5). 23:48 reconciliation snapshot (P14).</div>
+      <div class="tl-d m"><b class="day">Every day</b>07:30 closure file · 23:45 accrual files to RISE (P16) · 23:50 SOX e-mail (P15) · 23:55 closure results (P8).</div>
+    </div>
+    <div class="tl-rec">
+      <div><b>Every 30 min</b> — exclusion staging (P9)</div>
+      <div><b>Hourly</b> — release closed lines (P8) · WTD discrepancy (P17)</div>
+      <div><b>Friday 05:00</b> — weekly closure e-mail to POCLOSURE_EMAIL_TO (P8)</div>
+      <div><b>Monthly</b> — replication snapshot (P10)</div>
+      <div><b>Yearly, April</b> — exchange rates (P11)</div>
+      <div><b>On demand</b> — configuration (P18)</div>
+    </div>
+  </div>
+
+  <!-- ═══ ② PROCESSES ═══ -->
+  <div class="section-title">② Processes</div>
+  <div class="legend" style="margin-bottom:4px;">
+    <div class="leg"><div class="dot" style="background:#f6ad55"></div>Triggered by the user</div>
+    <div class="leg"><div class="dot" style="background:#7f9cf5"></div>Background job</div>
+    <div class="leg"><div class="dot" style="background:#d6bcfa"></div>Automatic, calculated on read</div>
+    <div class="leg"><div class="dot" style="background:#f6e05e"></div>Administration</div>
+  </div>
+    <div class="shared-title" style="margin-top:22px;">─────── Reviewer processes — triggered from the dashboard ───────</div>
+    <div class="proc-grid">
+      <div class="proc p-ui">
+        <h3>P1 · Login and role resolution</h3>
+        <div class="obj">userRole · roleParameters · user · cutoff · RoundingThreshold</div>
+        <div class="kv"><span>Trigger</span><span>User opens the dashboard (SAPUI5, e-mail of the logged-in user).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>roleParameters</b> checks whether the e-mail exists in ZFI_DAS_ROLES.</li><li>Found → <b>userRole</b> returns USER_ROLE (TBS Finance / Finance / Admin) with company code, cost center and management unit scope. The UI sends IP_POOWNER = ''.</li><li>Not found → the user works as PO Owner / Preparer. The UI sends IP_POOWNER = 'X' and only lines where the user is requestor or preparer are returned.</li><li>In parallel the UI loads <b>cutoff</b> (edit lock, P5), <b>RoundingThreshold</b>, help and video links (P19) and user details for name display.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_ROLES · USR21 · ADRP · ADR6 · USR02 · ZFI_DAS_RND_THR</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>Role and scope used by every following dashboard call (see ③).</span></div>
+        <div class="biz">💼 One app for everybody — the role decides which PO lines and actions the user sees.</div>
+      </div>
+      <div class="proc p-ui">
+        <h3>P2 · Dashboard load — Over / Under / For Information Only</h3>
+        <div class="obj">thresholdParameters · openPOParameters · exclusionPOParameters → ZCL_FI_DAS_DASHBOARD</div>
+        <div class="kv"><span>Trigger</span><span>User opens a tab, changes the PO type (Service / Material) or a filter; OData paging ($skip / $top).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>get_use_replication</b>: live ECC or snapshot (P10).</li><li><b>get_keys</b> (AMDP): open PO lines in the user's scope, split by the USD threshold from ZFI_DAS_THRESH (Over &gt; threshold, Under ≤ threshold); excluded lines (ZFI_DAS_PO_EXCL) go only to For Information Only.</li><li>Enrichment: PO header and item, account assignment with distribution %, cost center text, supplier, GR and invoice values up to the cutoff date.</li><li>Merge of saved reviewer values from ZFI_DAS_POSTATUS (Services Completed Amount / %, Straight Line flag, Eligible for Closure, review date).</li><li><b>calculate_accrual</b>: Work To Date or Straight Line → Amount to be Accrued in PO currency and USD (ZFI_DAS_EXCHRT).</li><li><b>determine_status</b>: Pending / Reviewed for the current month (P4).</li><li><b>apply_odata_format</b>: amounts in the user's decimal format (USR01).</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>CDS ZI_FI_DAS_* (EKKO · EKPO · EKKN · EKBE · T001 · LFA1 · CSKS · CSKT) · ZFI_DAS_POSTATUS · ZFI_DAS_THRESH · ZFI_DAS_PO_EXCL · ZFI_DAS_EXCHRT · ZFI_DAS_AUDITLOG (last month work completed)</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>One row per open PO line with all dashboard columns. Technical call tree in ⑥.</span></div>
+        <div class="biz">💼 The reviewer sees every open PO line with a proposed accrual amount, without any manual calculation.</div>
+      </div>
+      <div class="proc p-ui">
+        <h3>P3 · Review and save</h3>
+        <div class="obj">updateServPOStatus → mark_as_reviewed</div>
+        <div class="kv"><span>Trigger</span><span>"Mark as Reviewed" for one or more lines (PO Owner) or in bulk (TBS / Finance).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>The UI sends the edited lines (deep create ServPOStatusItems).</li><li><b>save_review</b>: status Reviewed with UTC date, time and timestamp on every line.</li><li><b>create_audit_entries</b>: one audit row per changed field (Status, Amount to be Accrued, Services Completed Amount / %, Straight Line, Accrual Method, Eligible for Closure) with old and new value. The previous active row of the same user and field is deactivated.</li><li>MODIFY ZFI_DAS_POSTATUS and COMMIT.</li><li>Lines with Eligible for Closure = true are handed over to the PO closure process (P8).</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_POSTATUS · ZFI_DAS_AUDITLOG</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_POSTATUS · ZFI_DAS_AUDITLOG · ZFI_DAS_ECC_STAT (via P8)</span></div>
+        <div class="kv"><span>Output</span><span>Saved review; history visible in the audit popup (auditParameters).</span></div>
+        <div class="biz">💼 Monthly confirmation of each PO line and a full audit trail of who changed what.</div>
+      </div>
+      <div class="proc p-auto">
+        <h3>P4 · Monthly review reset</h3>
+        <div class="obj">determine_status / get_review_action — calculated on every read</div>
+        <div class="kv"><span>Trigger</span><span>No job. Calculated every time a line is read (P2, P6, P12, P13, P14, P15).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Line with Eligible for Closure = true → always Reviewed.</li><li>Never reviewed → Pending.</li><li>Reviewed in the current month → Reviewed. If the review happened before the review day (ACCRUAL_REVIEW_DATE), it becomes Pending again on the review day.</li><li>Reviewed last month → still Reviewed during the grace period (days 1–6), then Pending.</li><li>Older review → Pending.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_POSTATUS · ZFI_DAS_CONF_VAL (ACCRUAL_REVIEW_DATE)</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>Review status shown on the dashboard and counted by reminders.</span></div>
+        <div class="biz">💼 Every PO line has to be confirmed again each month — nothing has to be reset manually.</div>
+      </div>
+      <div class="proc p-ui">
+        <h3>P5 · Review window and cutoff</h3>
+        <div class="obj">cutoff → get_cutoff_flag</div>
+        <div class="kv"><span>Trigger</span><span>Read by the UI on start and before saving.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Date and time are converted to CET.</li><li>Days 1–6 of the month → closed (grace period, last month's accruals are being posted).</li><li>Last day of the month after CUTOFF_TIME (ZFI_DAS_CONF_VAL) → closed.</li><li>Otherwise → open.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_CONF_VAL (CUTOFF_TIME)</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>Flag true / false — the UI disables editing and saving when closed.</span></div>
+        <div class="biz">💼 No changes after the accounting cutoff, so posted accruals match the dashboard.</div>
+      </div>
+      <div class="proc p-ui">
+        <h3>P6 · Notify PO owners</h3>
+        <div class="obj">reviewPOLine → notify_po_owners</div>
+        <div class="kv"><span>Trigger</span><span>TBS / Finance selects lines and clicks "Notify PO Owners".</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>get_notify_rows</b>: reads the selected lines with full data.</li><li><b>split_notify_rows</b>: lines notified in the last 24 hours (ZFI_DAS_PO_AUDIT) are skipped.</li><li><b>log_notification</b>: INSERT into ZFI_DAS_PO_AUDIT, COMMIT.</li><li><b>send_notify_emails</b>: one e-mail per owner / preparer, template REVIEW_PO, attachment OpenPOs.csv.</li><li>Result message from ZFI_DAS_TEXT_TR: sent · already notified · no e-mail address.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Dashboard (P2) · ZFI_DAS_PO_AUDIT · ZFI_DAS_EMAIL · ZFI_DAS_TEXT_TR</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_PO_AUDIT</span></div>
+        <div class="kv"><span>Output</span><span>E-mail to the PO owner; "Last Notified" column on the dashboard.</span></div>
+        <div class="biz">💼 Finance can chase a specific PO owner directly; the 24 h cooldown prevents duplicate e-mails.</div>
+      </div>
+      <div class="proc p-ui">
+        <h3>P7 · E-mail Excel report</h3>
+        <div class="obj">getAllOpenPOs → send_export_via_email</div>
+        <div class="kv"><span>Trigger</span><span>"Email Excel Report" button.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Reads all 5 sections for the user's scope: Over Service · Over Material · Under Service · Under Material · For Information Only.</li><li>Reads in pages of 20 000 lines.</li><li>Builds CSV files; a new e-mail is started every 50 000 lines.</li><li>Sends template NOTIFY_USER_ALLPO to the requesting user.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Dashboard (P2) · ZFI_DAS_EMAIL</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>E-mail(s) with CSV attachments.</span></div>
+        <div class="biz">💼 Users with a large portfolio get the complete list for offline work.</div>
+      </div>
+    </div>
+    <div class="shared-title" style="margin-top:22px;">─────── PO closure — end to end ───────</div>
+    <div class="proc-grid">
+      <div class="proc p-job">
+        <h3>P8 · PO closure</h3>
+        <div class="obj">close_po · ZFI_DAS_PO_CLOSURE_MAIL · ZFI_DAS_UPDATE_PO_CLOSURE · ZFI_DAS_PO_CLOSURE_EXPORT · ZFI_DAS_NOTIFY_CLOSURE</div>
+        <div class="kv"><span>Trigger</span><span>Reviewer ticks "Eligible for Closure" and saves (P3).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>close_po</b> (immediately, in the save): per PO <code>BAPI_PO_CHANGE</code> sets the final invoice indicator on the selected lines; commit on success, rollback on error.</li><li>Result per line → ZFI_DAS_ECC_STAT: Ariba number (EKKO.UNSEZ), UTC date / time, Success / Fail, FLAG = 'X'.</li><li>Final invoice indicator set → the line no longer meets the open-PO selection and leaves the dashboard.</li><li><b>ZFI_DAS_PO_CLOSURE_MAIL</b> (daily 23:55): all results with FLAG = 'X' → CSV WebService_PO_Success_Failure → template WEBSERVICE_EMAIL to WEBSERVICE_EMAIL_TO → FLAG cleared.</li><li><b>ZFI_DAS_UPDATE_PO_CLOSURE</b> (hourly): lines with Eligible for Closure = true that are no longer open in EKPO → set to false in ZFI_DAS_POSTATUS + audit entry.</li><li><b>ZFI_DAS_PO_CLOSURE_EXPORT</b> (daily 07:30): all Over / Under / For Information lines with Eligible for Closure = true, sorted by company code → CSV &lt;prefix&gt;_&lt;timestamp&gt;.csv (PO Number, Line Item; default prefix Accrual_US) in the target directory.</li><li><b>ZFI_DAS_NOTIFY_CLOSURE</b> (Friday 05:00): the same lines as the closure file with full dashboard data (33 columns: section, company, PO, line, supplier, values in PO currency and USD, status, service dates, work completed, GR, invoices, Amount to be Accrued, method, owner, preparer, reviewer, last update, account assignment) → pipe CSV Accruals_POClosure_&lt;timestamp&gt;.csv → one e-mail per address in POCLOSURE_EMAIL_TO, template POCLOSURE_EMAIL in the recipient's language. Nothing is sent when there are no lines.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_POSTATUS · EKKO / EKPO (CDS) · ZFI_DAS_CONF_VAL</span></div>
+        <div class="kv"><span>Writes</span><span>EKPO (via BAPI) · ZFI_DAS_ECC_STAT · ZFI_DAS_POSTATUS · ZFI_DAS_AUDITLOG</span></div>
+        <div class="kv"><span>Output</span><span>Closed PO lines in ECC, daily result e-mail, daily closure file, weekly closure e-mail to Finance.</span></div>
+        <div class="biz">💼 Fully consumed POs are closed directly from the dashboard and stop producing accruals.</div>
+      </div>
+    </div>
+    <div class="shared-title" style="margin-top:22px;">─────── Data preparation — background jobs ───────</div>
+    <div class="proc-grid">
+      <div class="proc p-job">
+        <h3>P9 · Exclusion staging</h3>
+        <div class="obj">ZFI_DAS_EXCLUSION → ZFI_DAS_PO_EXCL</div>
+        <div class="kv"><span>Trigger</span><span>Background job every 30 minutes.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Reads exclusion rules from ZFI_ACCRUAL_EXCL (maintained in ECC by Finance).</li><li>Reads all open PO lines of both threshold sides as candidates.</li><li>Matches each line against the rules: company code with GL account, cost center, internal order, profit center, vendor or PO number (single values or intervals).</li><li>Locks the table, DELETE + INSERT of all matches (full refresh), COMMIT.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZI_FI_DAS_ACCRUAL_EXCL · EKPO · EKKO · T001 · EKKN (CDS)</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_PO_EXCL</span></div>
+        <div class="kv"><span>Output</span><span>Excluded lines disappear from Over / Under and appear in For Information Only with the rule type.</span></div>
+        <div class="biz">💼 Lines that must not be accrued (e.g. intercompany, specific GL accounts) are filtered out automatically.</div>
+      </div>
+      <div class="proc p-job">
+        <h3>P10 · Replication snapshot</h3>
+        <div class="obj">ZFI_DAS_REPLICATION → ZFI_DAS_*</div>
+        <div class="kv"><span>Trigger</span><span>Background job once a month, one step per table (parameter P_TABLE, value help).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Locks the target table.</li><li>Optionally deletes the previous snapshot (checkbox P_DEL).</li><li>Reads the live data through the same CDS views as the dashboard, in packages of 100 000 rows.</li><li>Inserts into the Z-copy and COMMITs; prints selected / deleted / inserted counts.</li><li>Dashboard switch: while today ≤ REPLICATION_TO (ZFI_DAS_CONF_VAL) all reads use the snapshot, afterwards live ECC.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>EKKO · EKPO · EKKN · EKBE · T001 · LFA1 · CSKS · CSKT · USR01 · USR02 · USR21 · ADRP · ADR6 · ZFI_ACCRUAL_EXCL</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_EKKO … ZFI_DAS_ADR6 · ZFI_DAS_ACC_EXCL</span></div>
+        <div class="kv"><span>Output</span><span>Frozen copy of the source data.</span></div>
+        <div class="biz">💼 Reviewers work on stable month-end data while ECC keeps changing.</div>
+      </div>
+      <div class="proc p-job">
+        <h3>P11 · Exchange rates</h3>
+        <div class="obj">ZFI_DAS_EXCHANGE_RATE → ZFI_DAS_EXCHRT</div>
+        <div class="kv"><span>Trigger</span><span>Background job once a year (April); parameter date, default 1 April of the current year.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>CDS ZI_FI_DAS_EXCHANGE_RATE converts 1 unit of every currency to USD with rate type NYB2 (TCURR, currency_conversion).</li><li>Locks the table, DELETE + INSERT (full replace), COMMIT.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>TCURR (via CDS)</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_EXCHRT</span></div>
+        <div class="kv"><span>Output</span><span>Yearly budget rate per currency.</span></div>
+        <div class="biz">💼 All USD amounts and the Over / Under threshold use one fixed rate for the whole fiscal year.</div>
+      </div>
+    </div>
+    <div class="shared-title" style="margin-top:22px;">─────── Notifications — background jobs ───────</div>
+    <div class="proc-grid">
+      <div class="proc p-job">
+        <h3>P12 · Review reminders</h3>
+        <div class="obj">ZFI_DAS_NOTIFY_REMINDER (one variant per role)</div>
+        <div class="kv"><span>Trigger</span><span>Daily job per role (TBS · Finance · Admin · Owner · Preparer). Sends only on 1ST / 2ND / 3RD_REVIEW_NOTIFICATION_DATE (15 · 20 · 27); invalid value → default 15 / 20 / 26. PO Owner and Preparer only on the first date, TBS / Finance / Admin on all three.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>Recipients</b> — TBS (ZFI_DAS_ROLES role "GF CoE"), Finance and Admin: every role entry with its company code ("*" → All). Owner: owner e-mail of every pending Over / Under line. Preparer: preparer of the line, only when different from the owner. Only @takeda.com addresses.</li><li><b>Pending</b> = no row in ZFI_DAS_POSTATUS, or Reviewed before REVIEW_START_DATE (7) of the current month.</li><li><b>Counts</b> per recipient: total, Service and Material pending lines in Over + Under (TBS / Finance / Admin within their role scope).</li><li><b>E-mail</b>: template NOTIFY_TBS_FINANCE · NOTIFY_ADMIN · NOTIFY_POOWNER · NOTIFY_POPREPARER in the recipient's language (fallback EN), with name, month, year, counts, company codes and link ACCRUALS_EDGE_LINK.</li><li>Every e-mail is logged in ZFI_DAS_MAIL_LOG (S / E with counts or PO:line list).</li><li>Selection screen: test run (count only) and force (ignore the date).</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Dashboard keys (get_po_keys) · ZFI_DAS_POSTATUS · ZFI_DAS_ROLES · ZFI_DAS_CONF_VAL · ZFI_DAS_EMAIL · ZFI_DAS_USR_LANG</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_MAIL_LOG</span></div>
+        <div class="kv"><span>Output</span><span>Reminder e-mail with pending counts and dashboard link; result list per recipient.</span></div>
+        <div class="biz">💼 Everybody is reminded of open reviews before the accounting cutoff.</div>
+      </div>
+      <div class="proc p-job">
+        <h3>P13 · Manager escalation</h3>
+        <div class="obj">ZFI_DAS_NOTIFY_MANAGER</div>
+        <div class="kv"><span>Trigger</span><span>Daily job; sends only on MANAGER_REMINDER_DATE (24).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Reads all Under and Over lines for all users (pages of 2 000) and keeps lines with status Pending and a @takeda.com owner.</li><li>Assigns a dashboard section: Indirect Services / Material, Below $50k Indirect Service / Material.</li><li>Finds the line manager of every PO owner (MDG tables ZMD_CONTACT_INFO / ZMD_POSITN_INFO); owners without a @takeda.com manager are skipped.</li><li>One e-mail per manager: TO manager, CC all his PO owners, template NOTIFY_POMANAGER in the manager's language (fallback EN).</li><li>Attachment POOwners_Consolidated_Pending_PO.csv (separator ~): owner, PO, line, description, value USD, last update, section, supplier, PO date, accrual method, service dates.</li><li>Log per owner in ZFI_DAS_MAIL_LOG; test run and force on the selection screen.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Dashboard over / under · MDG tables · ZFI_DAS_CONF_VAL · ZFI_DAS_EMAIL</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_MAIL_LOG</span></div>
+        <div class="kv"><span>Output</span><span>Escalation e-mail with the consolidated pending list.</span></div>
+        <div class="biz">💼 Managers see which of their people still have unreviewed POs.</div>
+      </div>
+    </div>
+    <div class="shared-title" style="margin-top:22px;">─────── Month-end and outbound files — background jobs ───────</div>
+    <div class="proc-grid">
+      <div class="proc p-job">
+        <h3>P14 · Month-end reconciliation</h3>
+        <div class="obj">ZFI_DAS_RECONCILIATION · ZFI_DAS_RECONCILIATION_ARCHIVE</div>
+        <div class="kv"><span>Trigger</span><span>Reconciliation on the last day of the month 23:48; archive on the 25th 00:05.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>Reconciliation</b>: reads all 6 sections (Indirect Services / Material, Below Threshold Service / Material, Exclusion Service / Material) for all users, in pages of 50 000.</li><li>Stores every line with amounts in PO currency, company code currency and USD, account assignment, review status and posting date = last day of the month.</li><li><b>Archive</b>: marks all earlier snapshot rows with ARCHIVE_FLAG = 'Yes' before the next month-end run.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Dashboard (P2)</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_RECON</span></div>
+        <div class="kv"><span>Output</span><span>Month-end snapshot table for reporting.</span></div>
+        <div class="biz">💼 Evidence of what was accrued and reviewed at month end.</div>
+      </div>
+      <div class="proc p-job">
+        <h3>P15 · SOX point in time</h3>
+        <div class="obj">ZFI_DAS_NOTIFY_SOX → ZCL_FI_DAS_ACCRUAL_PROVIDER</div>
+        <div class="kv"><span>Trigger</span><span>Daily 23:50.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Reads the accrual rows of all companies from ZCL_FI_DAS_ACCRUAL_PROVIDER — the same rows as the RISE files (P16).</li><li>Adds Activity Number as the second column (27 columns: company, activity, cost center, GL, owner, posting date, split, PO, line, order, supplier, asset, profit center, service dates, currencies, quantity, net price, invoice amount, exchange rate, Amount to be Accrued in company and document currency).</li><li>Splits into pipe-separated CSV files of max. 50 000 rows: Accruals_&lt;Month&gt;&lt;YY&gt;_&lt;n&gt;.csv.</li><li>Sends one e-mail per file to every address in DAILY_SOX_EMAIL_TO, template SOX_TEMPLATE in the recipient's language. Nothing is sent when there are no rows.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Accrual provider (dashboard) · ZFI_DAS_CONF_VAL · ZFI_DAS_EMAIL</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>SOX e-mails with the accrual population.</span></div>
+        <div class="biz">💼 Audit evidence of the accrual population at a point in time.</div>
+      </div>
+      <div class="proc p-job">
+        <h3>P16 · Accrual files for RISE</h3>
+        <div class="obj">ZFI_DAS_FILE_EXPORT → ZCL_FI_DAS_ACCRUAL_PROVIDER → ZCL_FI_DAS_EXPORT</div>
+        <div class="kv"><span>Trigger</span><span>Daily 23:45, one variant per file (listbox of enabled ZFI_DAS_SPLIT entries, e.g. EUC1, US1, US2, US3).</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Reads the ZFI_DAS_SPLIT entry: region, file number and comma-separated company codes.</li><li>Gets the accrual rows for these company codes from ZCL_FI_DAS_ACCRUAL_PROVIDER (open lines with Amount to be Accrued, split by account assignment).</li><li>Writes a 26-column CSV Accrual_&lt;REGION&gt;&lt;n&gt; to the target directory (FTP_REMOTE_DIR). No file when there are no rows.</li><li>Test mode builds and displays the file without writing.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Accrual provider (dashboard) · ZFI_DAS_SPLIT</span></div>
+        <div class="kv"><span>Writes</span><span>Application server file</span></div>
+        <div class="kv"><span>Output</span><span>Accrual file per region.</span></div>
+        <div class="biz">💼 Accrual postings in the target ledgers are created from these files.</div>
+      </div>
+      <div class="proc p-job">
+        <h3>P17 · WTD discrepancy report</h3>
+        <div class="obj">WTD Discrepancy</div>
+        <div class="kv"><span>Trigger</span><span>Background job every hour.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Reads Service lines with a saved Services Completed Amount.</li><li>Compares it with the value on the PO (EKPO.ZSERV_AMT).</li><li>Mails the differences as CSV to DISCREPANCY_TO.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_POSTATUS · EKPO</span></div>
+        <div class="kv"><span>Writes</span><span>—</span></div>
+        <div class="kv"><span>Output</span><span>Discrepancy e-mail.</span></div>
+        <div class="biz">💼 Finance sees where the dashboard and the PO disagree on work completed.</div>
+      </div>
+    </div>
+    <div class="shared-title" style="margin-top:22px;">─────── Administration ───────</div>
+    <div class="proc-grid">
+      <div class="proc p-cfg">
+        <h3>P18 · Configuration</h3>
+        <div class="obj">ZFI_DAS_CONFIGURATION_SRV → ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT → ZCL_FI_DAS_CONFIG_UTIL</div>
+        <div class="kv"><span>Trigger</span><span>Admin works in the Configuration app.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li>Every entity supports read, create and delete (threshold and userRole also update; lang is read-only). Each call is a direct single-table access.</li><li><b>threshold</b> → ZFI_DAS_THRESH → Over / Under split (P2).</li><li><b>userRole</b> → ZFI_DAS_ROLES → role and scope (P1).</li><li><b>configValues</b> → ZFI_DAS_CONF_VAL → review day, reminder days, cutoff time, replication day, e-mail recipients, links.</li><li><b>emailTemplate</b> → ZFI_DAS_EMAIL → all e-mails.</li><li><b>configLang</b> / <b>lang</b> → ZFI_DAS_LANG · <b>ctryConfigPO</b> → ZFI_DAS_COUNTRY.</li><li><b>helpLinks</b> / <b>videoLinks</b> → ZFI_DAS_HELPLINK / ZFI_DAS_VIDEOLNK → shown in the dashboard by language.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>Z-config tables</span></div>
+        <div class="kv"><span>Writes</span><span>Z-config tables</span></div>
+        <div class="kv"><span>Output</span><span>Settings used immediately by dashboard and jobs.</span></div>
+        <div class="biz">💼 Admins change thresholds, access, dates, texts and e-mails without a transport.</div>
+      </div>
+      <div class="proc p-ui">
+        <h3>P19 · User language, help and training</h3>
+        <div class="obj">userLanguage · helpLinksParameters · videoLinksParameters</div>
+        <div class="kv"><span>Trigger</span><span>User changes the language in the dashboard or opens help / training.</span></div>
+        <div class="kv"><span>Steps</span><span><ol><li><b>userLanguage</b> (create) stores the preferred language in ZFI_DAS_USR_LANG.</li><li>Reminder and notification e-mails use templates in that language.</li><li>Help and video links are returned for the selected language.</li></ol></span></div>
+        <div class="kv"><span>Reads</span><span>ZFI_DAS_HELPLINK · ZFI_DAS_VIDEOLNK</span></div>
+        <div class="kv"><span>Writes</span><span>ZFI_DAS_USR_LANG</span></div>
+        <div class="kv"><span>Output</span><span>Localized e-mails and help content.</span></div>
+        <div class="biz">💼 Users get e-mails and guidance in their own language.</div>
+      </div>
+    </div>
+
+
+  <!-- ═══ ③ USER ROLES ═══ -->
+  <div class="section-title">③ User Roles — How the System Identifies Who Is Logged In</div>
+
+  <div class="box-white">
+    <div style="font-size:0.82rem;color:#4a5568;line-height:1.7;">
+      On login, the UI calls OData entity <strong>userRole</strong> (service <code>ZFI_DAS_SRV</code>)
+      → <code>ZCL_ZFI_DAS_DPC_EXT→userrole_get_entityset</code>
+      → <code>ZCL_FI_DAS_DASHBOARD→zif_fi_das_dashboard~user_role</code>
+      → reads Z-table <strong>ZFI_DAS_ROLES</strong> (OData <code>$filter</code> is passed as a dynamic WHERE).<br>
+      <code>roleParameters</code> → <code>role_parameters</code> only returns a flag whether the e-mail exists in ZFI_DAS_ROLES.
+      The UI then sends <strong>IP_POOWNER</strong> with every dashboard call — this single parameter controls which rows the user sees on all 3 tabs.
+    </div>
+
+    <div style="margin:12px 0 6px;font-size:0.72rem;color:#718096;">
+      <strong>ZFI_DAS_ROLES</strong> fields: USER_ROLE · USER_EMAILID · USER_ACCESS · COMPANY_CODE · MANAGEMENT_UNIT · COST_CENTER<br>
+      Managed by Admin via <code>ZFI_DAS_CONFIGURATION_SRV</code> entity <strong>userRole</strong> (create / update / delete) → <code>ZCL_FI_DAS_CONFIG_UTIL</code>
+    </div>
+
+    <div class="roles-grid">
+      <div class="role-card rc-owner">
+        <div class="role-badge rb-owner">PO Owner / PO Preparer</div>
+        <div class="role-name">👤 PO Owner Role</div>
+        <div class="role-param">IP_POOWNER = 'X'</div>
+        <div class="role-detail">
+          <b>Who:</b> Person responsible for a PO (EKPO.PO_REQUESTOR or EKPO.PO_PREPARER)<br>
+          <b>What they see:</b> Only lines where their e-mail matches PO_REQUESTOR <em>or</em> PO_PREPARER<br>
+          <b>Filter in AMDP <code>get_keys</code>:</b><br>
+          &nbsp;<code>LOWER(porequestor) LIKE :email OR LOWER(popreparer) LIKE :email</code><br>
+          <b>Scope:</b> <code>get_access_scope</code> returns wildcard company code / cost center / management unit — no role scope applied<br>
+          <b>Can edit:</b> Services Completed Amount, % of Services Completed, Straight Line Method checkbox<br>
+          <b>Can do:</b> Mark as Reviewed, set Eligible for Closure
+        </div>
+        <div class="role-note">PO owner e-mail on the row = LOWER(EKPO.PO_REQUESTOR)</div>
+      </div>
+
+      <div class="role-card rc-tbs">
+        <div class="role-badge rb-tbs">TBS / Finance / Admin</div>
+        <div class="role-name">👥 TBS Finance / Admin Role</div>
+        <div class="role-param">IP_POOWNER = '' → scope from ZFI_DAS_ROLES</div>
+        <div class="role-detail">
+          <b>Who:</b> TBS Finance, Finance or Admin — USER_ROLE in ZFI_DAS_ROLES<br>
+          <b>What they see:</b> All lines within their scope — Company Code + Cost Center + Management Unit<br>
+          <b>Scope build:</b> <code>get_role</code> → <code>get_company_codes</code> / <code>get_cost_centers</code> / <code>get_management_units</code><br>
+          &nbsp;'*' = wildcard only when it is the single value · 'NULL' = lines without cost center / management unit<br>
+          <b>Filter in AMDP <code>get_keys</code>:</b> LEFT JOIN ZI_FI_DAS_EKKN + ZI_FI_DAS_CSKS (CSKS.ZZRPTUN = management unit)<br>
+          <b>Additional actions:</b> Notify PO Owners (reviewPOLine), bulk Mark as Reviewed
+        </div>
+        <div class="role-note">E-mail '*' is converted to '%' (all users) — used by background jobs (e.g. ZFI_DAS_NOTIFY_MANAGER).</div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══ ④ DATA SOURCE ═══ -->
+  <div class="section-title">④ Data Source — Live ECC vs Replicated Snapshot</div>
+
+  <div class="box-white">
+    <div style="font-size:0.82rem;color:#4a5568;line-height:1.7;margin-bottom:14px;">
+      All dashboard reads go through CDS views <code>ZI_FI_DAS_*</code> on ECC. Each view can read either the live ECC table or a frozen copy of it, so that month-end review can work on a stable snapshot while ECC keeps changing.
+      Every view has the parameter <code>p_use_replication</code> and a <code>*_SRC</code> view with a UNION of the live table and its replicated copy <code>ZFI_DAS_*</code>.
+      <code>ZCL_FI_DAS_DASHBOARD=&gt;get_use_replication</code> decides which one is used.
+    </div>
+    <div class="sum-grid">
+      <div class="sum-card"><div class="sum-val">REPLICATION_TO</div><div class="sum-label">ZFI_DAS_CONF_VAL day. Today ≤ day → replicated snapshot, else live ECC. Missing / empty → live.</div></div>
+      <div class="sum-card"><div class="sum-val">ZFI_DAS_REPLICATION</div><div class="sum-label">Report copying EKKO, EKPO, EKKN, EKBE, T001, LFA1, CSKS, CSKT, USR01/02/21, ADRP, ADR6, ZFI_ACCRUAL_EXCL → ZFI_DAS_*</div></div>
+      <div class="sum-card"><div class="sum-val">ZFI_DAS_BUKRS</div><div class="sum-label">Company code scope per table for live reads (table name + company code)</div></div>
+      <div class="sum-card"><div class="sum-val">ZI_FI_DAS_PO_BASE</div><div class="sum-label">EKPO ⋈ EKKO ⋈ T001 ⟕ LFA1 — one row per open PO line</div></div>
+    </div>
+    <div style="margin-top:14px;font-size:0.74rem;color:#4a5568;line-height:1.7;">
+      <b>Open PO line selection (CDS):</b>
+      EKPO: EBELN 8000000000–8999999999 · PSTYP '0'/'9' · EREKZ = '' · LOEKZ = '' · company in ZFI_DAS_BUKRS (2780 only if XERSY = '' or XERSY = 'X' with ZSTART_DATE) ·
+      EKKO: BSART = 'ZARP' · REASON_CODE = ''
+    </div>
+  </div>
+
+
+  <!-- ═══ ⑤ KEY FIELDS ═══ -->
+  <div class="section-title">⑤ Key Editable & Calculated Fields</div>
+
+  <div class="fields-grid">
+
+    <div class="field-card fc-blue">
+      <div class="field-name">Services Completed Amount</div>
+      <div class="field-col">TOTWRKCOMPAMT · TOTALWORKCOMPLTODATE</div>
+      <div class="field-body">
+        <b>What:</b> Amount of the service contract completed to date.<br><br>
+        <b>Stored in:</b> <code>ZFI_DAS_POSTATUS.TOTALWORKCOMPLTODATE</code> via <code>mark_as_reviewed</code> (MODIFY)<br>
+        <b>Read in:</b> <code>calculate_accrual</code> — WTD basis is <code>EKPO.ZSERV_AMT</code> (ZI_FI_DAS_PO_BASE.ServiceAmount); stored value is returned as <code>EDGEWTDAMT</code><br>
+        <b>Last month:</b> <code>LASTMONTHWRKCOMP</code> — Over: AMDP <code>get_services_completed</code> (latest ZFI_DAS_AUDITLOG entry of the previous month) · Under: ZFI_DAS_POSTATUS.WORKCOMPLASTMONTHAMT
+      </div>
+      <div class="field-biz">💼 Business: The amount of work confirmed completed to date. Used as the WTD (Work To Date) basis for the accrual.</div>
+    </div>
+
+    <div class="field-card fc-blue">
+      <div class="field-name">% of Services Completed</div>
+      <div class="field-col">TOTWRKCOMPPER · TOTALWORKCOMPLPERCENT</div>
+      <div class="field-body">
+        <b>What:</b> Percentage of the service contract completed.<br><br>
+        <b>Stored in:</b> <code>ZFI_DAS_POSTATUS.TOTALWORKCOMPLPERCENT</code> via <code>mark_as_reviewed</code><br>
+        <b>WTD:</b> parsed from <code>EKPO.ZSERV_PERC</code> (<code>zcl_fi_das_utility=&gt;parse_percentage</code>)<br>
+        <b>STL:</b> <code>ROUND(amount / PO value × 100, 1)</code>
+      </div>
+      <div class="field-biz">💼 Business: Works in tandem with Services Completed Amount.</div>
+    </div>
+
+    <div class="field-card fc-teal">
+      <div class="field-name">Goods Received to Date</div>
+      <div class="field-col">GRVALUE</div>
+      <div class="field-body">
+        <b>What:</b> Read-only — value of goods received (GR) in SAP.<br><br>
+        <b>Source:</b> <code>ZI_FI_DAS_EKBE</code>, <code>BEWTP = 'E'</code>, only for effective Material lines<br>
+        <b>Calculated in:</b> <code>get_history</code> (ABAP loop)<br>
+        <div class="formula-box">
+          grvalue = SUM( menge × netpr / peinh ) × currency factor<br>
+          SHKZG = 'H' → negative<br>
+          JPY / VND: × 100<br>
+          Cutoff BUDAT: day 1–6 → last day of previous month, else last day of current month
+        </div>
+        <b>Invoice:</b> same loop, <code>BEWTP IN ('Q','N') AND VGABE IN ('2','3')</code> → INVVALUE (WRBTR), INVVALUE_COCDECURR (DMBTR), INVVALUE_USD
+      </div>
+      <div class="field-biz">💼 Business: For Material POs the GR value is the basis of the accrual.</div>
+    </div>
+
+    <div class="field-card fc-orange">
+      <div class="field-name">Amount to be Accrued</div>
+      <div class="field-col">AMOUNTACCRUED</div>
+      <div class="field-body">
+        <b>What:</b> Read-only — amount to accrue this month.<br><br>
+        <b>Calculated in:</b> <code>apply_calculation</code> → <code>calculate_accrued_amount</code><br>
+        <div class="formula-box">
+          INVVALUE_CAL = MAX(0, INVVALUE)<br>
+          Service: MAX(0, TOTWRKCOMPAMT − INVVALUE_CAL)<br>
+          Material: MAX(0, GRVALUE − INVVALUE_CAL)<br>
+          AMOUNTACCRUED_USD = ROUND(AMOUNTACCRUED × EXCHANGERATE, 2)
+        </div>
+      </div>
+      <div class="s-diff">ℹ Negative invoice values are treated as 0. Exchange rate comes from ZFI_DAS_EXCHRT (PO currency → USD); missing rate raises an error for the whole request.</div>
+      <div class="field-biz">💼 Business: The journal entry amount Finance needs to post as accrual.</div>
+    </div>
+
+    <div class="field-card fc-green">
+      <div class="field-name">Mark as Reviewed</div>
+      <div class="field-col">STATUS · MARKASREVIEWED</div>
+      <div class="field-body">
+        <b>What:</b> Reviewer confirms the line for the current month.<br><br>
+        <b>Saved to ZFI_DAS_POSTATUS:</b> STATUS · ACCRUALMETHOD · amounts from UI · REVIEWED_BY · CHANGEDDATE / CHANGEDTIME / CHANGED_ON (UTC)<br>
+        <b>Audit:</b> <code>create_audit_entries</code> → ZFI_DAS_AUDITLOG (old/new per changed field)<br>
+        <b>Monthly reset:</b> no batch job — read-time logic in <code>determine_status</code> / <code>get_review_action</code>
+      </div>
+      <div class="field-biz">💼 Business: Monthly confirmation that expires automatically after the review cutoff.</div>
+    </div>
+
+    <div class="field-card fc-purple">
+      <div class="field-name">Straight Line Method / Accrual Method</div>
+      <div class="field-col">STRAIGHTLINEMTHD · ACCRUALMETHOD</div>
+      <div class="field-body">
+        <b>What:</b> Switch between WTD and STL (Service lines only).<br><br>
+        <b>Chain when the checkbox changes:</b><br>
+        UI → OData <code>methodParameters(IV_POVALUE, IV_POCURRENCY, IV_WRKSTRTDATE, IV_WRKENDDATE, IV_ACCRUALMETHOD, IV_TOTWRKCOMPAMT, IV_TOTWRKCOMPPER, IV_PSTYP, IV_COMPANY)</code><br>
+        → <code>method_get_entityset</code> → <code>method_parameters</code><br>
+        • not effective Service → STL, no amounts<br>
+        • STL, or WTD without amount → <code>calculate_method_stl</code><br>
+        • WTD with amount → amount + USD<br>
+        Not saved — save happens on Mark as Reviewed.
+      </div>
+      <div class="s-diff">ℹ The same calculate_straight_line / get_month_difference logic is used for the grid rows, so the preview always matches the value shown after reload.</div>
+      <div class="field-biz">💼 Business: The reviewer sees the impact of the method change before saving.</div>
+    </div>
+
+    <div class="field-card fc-red">
+      <div class="field-name">Eligible for Closure</div>
+      <div class="field-col">PO_CLOSURE · POCLOSURE_FLAG</div>
+      <div class="field-body">
+        <b>What:</b> Marks a PO line as complete and ready to close.<br><br>
+        <b>Flow:</b><br>
+        1. UI confirmation popup → PO_CLOSURE = 'true' in the save payload<br>
+        2. <code>save_review</code> → ZFI_DAS_POSTATUS.PO_CLOSURE = 'true'<br>
+        3. <code>close_po</code> → <b>BAPI_PO_CHANGE</b> with FINAL_INV = 'X' per PO (commit / rollback)<br>
+        4. Result to <b>ZFI_DAS_ECC_STAT</b> (Success / Fail, EP number = EKKO.UNSEZ, FLAG = 'X')<br>
+        5. Status stays 'Reviewed' permanently; POCLOSURE_FLAG = 1 disables editing
+      </div>
+      <div class="s-diff">ℹ BAPI errors do not roll back the review save — the line stays Reviewed and the failure is reported by ZFI_DAS_PO_CLOSURE_MAIL. ZFI_DAS_UPDATE_PO_CLOSURE later resets the flag once the line is no longer open in EKPO.</div>
+      <div class="field-biz">💼 Business: A completed contract is closed without a manual step.</div>
+    </div>
+
+    <div class="field-card fc-teal">
+      <div class="field-name">Last Notification / 24h Flag</div>
+      <div class="field-col">LAST_NOTIF_ON · NOTIF_24_HR</div>
+      <div class="field-body">
+        <b>Source:</b> <code>get_notifications</code> → latest ZFI_DAS_PO_AUDIT.CHANGEDON per line (Over tab only)<br>
+        <b>Format:</b> UTC → CET; NOTIF_24_HR = notified on the current UTC day
+      </div>
+      <div class="field-biz">💼 Business: Shows when the owner was last notified and prevents spamming.</div>
+    </div>
+
+    <div class="field-card fc-green">
+      <div class="field-name">Monthly Status Reset</div>
+      <div class="field-col">STATUS (read-time logic, no DB reset)</div>
+      <div class="field-body">
+        <b>How:</b> ZFI_DAS_POSTATUS.STATUS stays 'Reviewed'. <code>determine_status</code> + <code>get_review_action</code> evaluate it on every read.<br>
+        <b>Review day:</b> <code>ACCRUAL_REVIEW_DATE</code> in ZFI_DAS_CONF_VAL (missing / not numeric → 7, outside 1–31 → error)<br>
+        Rules → see the Status Calculation box in ④.
+      </div>
+      <div class="field-biz">💼 Business: Reviewers must re-confirm their POs every month.</div>
+    </div>
+
+  </div>
+
+
+  <!-- ═══ ⑥ DATA FLOW ═══ -->
+  <div class="section-title">⑥ Dashboard Read Engine — Technical Call Tree</div>
+
+  <div class="tree-wrap">
+
+    <div class="root">
+      <div class="node-root">
+        <div class="n-title">📊 PO Accruals Dashboard</div>
+        <div class="n-sub">
+          SAPUI5 → SEGW service <b>ZFI_DAS_SRV</b> (ZCL_ZFI_DAS_DPC_EXT)<br>
+          One OData request per tab → <code>build_request</code> (IP_EMAIL · IP_PSTYPE · IP_POOWNER · $filter · $orderby · $top · $skip · $inlinecount)<br>
+          → <b>ZCL_FI_DAS_DASHBOARD</b> (interface ZIF_FI_DAS_DASHBOARD)
+        </div>
+      </div>
+    </div>
+    <div class="root-v"></div>
+
+    <div class="h-bar-wrap">
+
+      <!-- ═══ BRANCH 1: OVER ═══ -->
+      <div class="branch-col">
+        <div class="branch-v"></div>
+        <div class="node-branch nb-over">
+          <div class="n-title">🔵 To Act Upon — Over $50k</div>
+          <div class="n-sub" style="color:#2b6cb0;">
+            EntitySet <code>openPOParameters</code> → <code>openpotypeset_get_entityset</code><br>
+            <div class="pstype-row">
+              <span class="pstype-badge pb-9">IP_PSTYPE = '9' → Indirect Services</span>
+              <span class="pstype-badge pb-0">IP_PSTYPE = '0' → Indirect Materials</span>
+            </div>
+            <code>over( )</code> → mode '1' (PO total &gt; threshold)
+          </div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-facade">
+          <div class="tag tag-fn">Orchestrator</div>
+          <div class="s-name">execute_request</div>
+          <div class="s-what">
+            1. <b>validate_request</b><br>
+            2. <b>adjust_request</b>: use_replication · e-mail normalised ('*' → '%') · <b>extract_filters</b> (PONUMBER / ITEMNO / SUPPLIERNAME pushed to the AMDP, other $filter → generic APPLY_FILTER)<br>
+            3. <b>get_required_keys</b> → AMDP <b>get_keys</b> (paged keys + count)<br>
+            4. <b>get_context</b> → all lookups for the page in bulk<br>
+            5. <b>get_results</b> → <b>get_row</b> per key (packages of 10 000)<br>
+            6. Full processing only if sort / generic filter needs all rows → apply_sort · apply_paging
+          </div>
+          <div class="s-biz">💼 Business: Final output per row = one PO line item with all columns visible to the reviewer.</div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-allpo">
+          <div class="tag tag-fn">Enrichment (Context + Row Builder)</div>
+          <div class="s-name">get_context → get_row</div>
+          <div class="s-what">
+            <b>get_details</b>: ZI_FI_DAS_PO_BASE (EKPO · EKKO · T001 · LFA1)<br>
+            <b>get_accounts</b>: ZI_FI_DAS_EKKN ⟕ CSKT (E) ⟕ CSKS → ';' joined GL · Cost Center · Mgmt Unit · Order · Asset · Profit Center · Distribution %<br>
+            <b>get_history</b>: ZI_FI_DAS_EKBE → GR + invoice values<br>
+            <b>get_status</b>: ZFI_DAS_POSTATUS<br>
+            <b>get_users</b> (AMDP): USR21 · ADRP · ADR6 · USR01 · USR02 → name, decimal format<br>
+            <b>get_services_completed</b> (AMDP): ZFI_DAS_AUDITLOG last month<br>
+            <b>get_notifications</b>: ZFI_DAS_PO_AUDIT<br><br>
+            <b>get_row</b>: apply_detail → apply_user → apply_account → apply_history → apply_status → apply_calculation → apply_currency → apply_closure → apply_notification → apply_odata_format
+          </div>
+          <div class="s-diff">ℹ Lookups are done once per page with FOR ALL ENTRIES / AMDP and kept in hashed tables, so get_row only reads from memory. Amounts for JPY / VND are multiplied by 100 (SAP stores them with 2 decimals shifted).</div>
+          <div class="s-biz">💼 Business: PO value, service dates, accrual method, amount to accrue and review status combined into one row.</div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-query">
+          <div class="tag tag-fn">Query + Threshold Filter (AMDP)</div>
+          <div class="s-name">get_keys &nbsp;<small>(i_mode = '1')</small></div>
+          <div class="s-what">
+            Returns: PONUMBER · ITEMNO · PSTYPE · POOWNER_EMAIL<br><br>
+            <b>Indirect Services ('9'):</b> PSTYP = '9' with start + end date · OR Japan/Brazil PSTYP = '0' with start date (→ '9')<br><br>
+            <b>Indirect Materials ('0'):</b> PSTYP = '0' and not Japan/Brazil · OR Japan/Brazil without start date<br><br>
+            <b>Threshold:</b> SUM(NETWR) per PO (JPY/VND ×100) &gt; ZFI_DAS_THRESH (USD) × 1 / ZFI_DAS_EXCHRT rate<br><br>
+            <b>Exclusions:</b> NOT EXISTS in ZFI_DAS_PO_EXCL<br>
+            <b>Owner / scope:</b> see ③ · paging with ROW_NUMBER (sort PSTYPE, PONUMBER, ITEMNO)
+          </div>
+          <div class="s-biz">💼 Business: Only POs whose total value exceeds the configurable threshold.</div>
+        </div>
+      </div>
+
+
+      <!-- ═══ BRANCH 2: UNDER ═══ -->
+      <div class="branch-col">
+        <div class="branch-v"></div>
+        <div class="node-branch nb-under">
+          <div class="n-title">🟢 To Act Upon — Under $50k</div>
+          <div class="n-sub" style="color:#276749;">
+            EntitySet <code>thresholdParameters</code> → <code>thresholdset_get_entityset</code><br>
+            <div class="pstype-row">
+              <span class="pstype-badge pb-9">IP_PSTYPE = '9' → Indirect Services</span>
+              <span class="pstype-badge pb-0">IP_PSTYPE = '0' → Indirect Materials</span>
+            </div>
+            <code>under( )</code> → mode '2' (PO total ≤ threshold)
+          </div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-facade">
+          <div class="tag tag-fn">Orchestrator</div>
+          <div class="s-name">execute_request</div>
+          <div class="s-what">
+            Same method as Over — only the mode differs.<br>
+            ℹ Structurally identical; differences are listed below.
+          </div>
+          <div class="s-biz">💼 Business: POs below the threshold.</div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-allpo">
+          <div class="tag tag-fn">Enrichment (Context + Row Builder)</div>
+          <div class="s-name">get_context → get_row</div>
+          <div class="s-what">
+            Same lookups as Over, except:<br>
+            • <b>LASTMONTHWRKCOMP</b> from ZFI_DAS_POSTATUS.WORKCOMPLASTMONTHAMT (no audit-log read)<br>
+            • no notification columns (no ZFI_DAS_PO_AUDIT read)<br>
+            • closed lines (PO_CLOSURE = 'true') keep their review date (<code>determine_review</code>)<br>
+            • accrual method: same <code>calculate_accrual</code> as Over
+          </div>
+          <div class="s-note">ℹ Under uses the stored accrual method exactly like Over — STL is not forced. Without EKPO.ZSERV_AMT the line falls back to STL automatically.</div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-query">
+          <div class="tag tag-fn">Query + Threshold Filter (AMDP)</div>
+          <div class="s-name">get_keys &nbsp;<small>(i_mode = '2')</small></div>
+          <div class="s-what">
+            Same selection as Over.<br>
+            <b>Threshold:</b> SUM(NETWR) per PO <b>≤</b> converted threshold.
+          </div>
+          <div class="s-biz">💼 Business: Over + Under together cover 100% of open POs with the same split point.</div>
+        </div>
+      </div>
+
+
+      <!-- ═══ BRANCH 3: EXCLUSION ═══ -->
+      <div class="branch-col">
+        <div class="branch-v"></div>
+        <div class="node-branch nb-excl">
+          <div class="n-title">🔴 For Information Only</div>
+          <div class="n-sub" style="color:#c53030;">
+            EntitySet <code>exclusionPOParameters</code> → <code>exclusionposet_get_entityset</code><br>
+            <code>exclude( )</code> → mode '3', PSTYPE forced to '*'<br>
+            <em style="font-size:0.68rem;">Excluded from accrual — shown for transparency only</em>
+          </div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-facade">
+          <div class="tag tag-fn">Orchestrator</div>
+          <div class="s-name">execute_request</div>
+          <div class="s-what">
+            1. <b>get_keys</b> with mode '3': both threshold sides, <b>EXISTS</b> in ZFI_DAS_PO_EXCL (inverse filter)<br>
+            2. <b>get_exclusions</b>: ZFI_DAS_PO_EXCL → RULETYPE joined with ';'<br>
+            3. Rule text: GL → "Cost Element (GL/BL)" · CC → "Cost Center" · PC → "Profit Centre" · PO → "Purchase Order" · VD → "Vendor" · IV → "Internal Order"<br>
+            4. <b>apply_exclusion</b> clears COSTCENTERDESC
+          </div>
+          <div class="s-biz">💼 Business: Reviewers see why a PO was excluded. No accrual action needed.</div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-z">
+          <div class="tag tag-z">Z-Table — Staged by Report</div>
+          <div class="s-name">ZFI_DAS_PO_EXCL</div>
+          <div class="s-what">
+            Filled by report <b>ZFI_DAS_EXCLUSION</b>:<br>
+            1. Rules from <code>ZI_FI_DAS_ACCRUAL_EXCL</code> (ZFI_ACCRUAL_EXCL or its replica)<br>
+            2. Candidates: <code>get_po_keys</code> Over + Under, without exclusion filter<br>
+            3. Rule match (index by value / interval)<br>
+            4. DELETE + INSERT (full refresh, with lock)
+          </div>
+          <div class="s-biz">💼 Business: New exclusion rules take effect after the next run.</div>
+        </div>
+
+        <div class="step-v"></div>
+        <div class="node-step st-query">
+          <div class="tag tag-fn">Exclusion Check</div>
+          <div class="s-name">ZFI_DAS_EXCLUSION → match</div>
+          <div class="s-what">
+            Reads EKPO · EKKO · T001 · EKKN (CDS) per candidate and checks:<br>
+            company code · SAKTO (GL) · KOSTL · AUFNR · PRCTR · LIFNR (vendor) · EBELN (PO)<br>
+            Returns PONUMBER · ITEMNO · RULETYPE · PSTYPE per match
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /h-bar-wrap -->
+
+
+    <div class="shared-title">─────── Shared components used by all 3 branches ───────</div>
+
+    <div class="shared-grid">
+
+      <div class="node-step st-scalar">
+        <div class="tag tag-fn">Calculation Method — once per row</div>
+        <div class="s-name">calculate_accrual</div>
+        <div class="s-what">
+          <b>Material</b> (effective PSTYPE ≠ '9') → method STL, no amounts<br>
+          <b>Unknown method</b> (not WTD / STL) → empty<br>
+          <b>Method ≠ STL and EKPO.ZSERV_AMT filled</b> → <b>WTD</b>: amount, USD, % from ZSERV_PERC<br>
+          <b>Otherwise</b> → <b>STL</b> via calculate_straight_line
+        </div>
+        <div class="s-biz">💼 Business: The driver of "Amount to be Accrued".</div>
+      </div>
+
+      <div class="node-step st-scalar">
+        <div class="tag tag-fn">Calculation Method</div>
+        <div class="s-name">calculate_straight_line</div>
+        <div class="s-what">
+          Elapsed contract months via <b>get_month_difference</b> (day &gt; 15 → next month).<br>
+          All periods elapsed → 1 / 1 (full amount). Missing dates → no amount.<br>
+          <div class="formula-box">
+            monthly = TRUNC(povalue / total months, 8)<br>
+            stl_amt = ROUND(monthly × elapsed, 2), max povalue<br>
+            stl_per = ROUND(stl_amt / povalue × 100, 1)
+          </div>
+        </div>
+        <div class="s-biz">💼 Business: 12-month contract $120k — after 3 months = $30,000 (25%).</div>
+      </div>
+
+      <div class="node-step st-scalar">
+        <div class="tag tag-fn">Calculation Method</div>
+        <div class="s-name">convert_to_usd / get_exchange_rate</div>
+        <div class="s-what">
+          Rate from <b>ZFI_DAS_EXCHRT</b> (buffered in the constructor) — missing rate → error.<br>
+          JPY / VND: amount × 100 before conversion.<br>
+          ZFI_DAS_EXCHRT is filled by report <b>ZFI_DAS_EXCHANGE_RATE</b> (CDS <code>ZI_FI_DAS_EXCHANGE_RATE</code>: currency_conversion, rate type <b>NYB2</b> on TCURR; DELETE + INSERT).
+        </div>
+        <div class="s-biz">💼 Business: All amounts in PO currency and USD.</div>
+      </div>
+
+      <div class="node-step st-scalar">
+        <div class="tag tag-fn">Format Method</div>
+        <div class="s-name">apply_odata_format</div>
+        <div class="s-what">
+          Decimal format from USR01.DCPFM of the user (<code>get_decimal_format</code>, default 'X').<br>
+          *_CHAR amounts formatted, booleans to 'true' / 'false', method code → "Work To Date" / "Straight Line", PSTYPE_TEXT Service / Material.
+        </div>
+      </div>
+
+      <div class="node-step st-sap">
+        <div class="tag tag-sap">SAP Standard Tables (via CDS ZI_FI_DAS_*)</div>
+        <div class="s-what">
+          <b>EKPO</b> — pstyp · netwr · brtwr · netpr · peinh · menge · txz01 · zstart_date · zend_date · zserv_amt · zserv_perc · po_requestor · po_preparer · zactivitynbr<br>
+          <b>EKKO</b> — bsart ('ZARP') · waers · lifnr · bukrs · aedat · bedat · ekorg · unsez<br>
+          <b>EKBE</b> — GR (E) and invoices (Q/N with VGABE 2/3) up to the cutoff date<br>
+          <b>T001</b> — butxt · land1 · waers<br>
+          <b>LFA1</b> — name1<br>
+          <b>EKKN</b> — sakto · kostl · aufnr · anln1 · prctr · zekkn · vproz · menge<br>
+          <b>CSKS</b> — zzrptun (management unit) · datbi<br>
+          <b>CSKT</b> — ltext, language E<br>
+          <b>USR21 · ADRP · ADR6 · USR01 · USR02</b> — dialog users (not RPA, valid today)<br>
+          <b>TCURR</b> — via currency_conversion in ZFI_DAS_EXCHANGE_RATE
+        </div>
+      </div>
+
+      <div class="node-step st-z">
+        <div class="tag tag-z">Z-Custom Tables</div>
+        <div class="s-what">
+          <b>ZFI_DAS_POSTATUS</b> — reviewer write table<br>
+          <b>ZFI_DAS_AUDITLOG</b> — change log, written by ABAP on save<br>
+          <b>ZFI_DAS_PO_AUDIT</b> — notification log<br>
+          <b>ZFI_DAS_ROLES</b> — user role and scope<br>
+          <b>ZFI_DAS_THRESH</b> — threshold in USD<br>
+          <b>ZFI_DAS_EXCHRT</b> — exchange rates<br>
+          <b>ZFI_DAS_PO_EXCL</b> — staged exclusions<br>
+          <b>ZFI_DAS_CONF_VAL</b> — Japan_Brazil · ACCRUAL_REVIEW_DATE · ACCRUALS_EDGE_LINK · REPLICATION_TO · CUTOFF_TIME<br>
+          <b>ZFI_DAS_USR_LANG</b> — user e-mail language<br>
+          <b>ZFI_DAS_TEXT_TR</b> — UI messages NOTIFY_NO_EMAIL · NOTIFY_SENT · NOTIFIED_24<br>
+          <b>ZFI_DAS_EMAIL</b> — e-mail templates<br>
+          <b>ZFI_DAS_ECC_STAT</b> — PO closure results<br>
+          <b>ZFI_DAS_BUKRS</b> — company scope for live reads<br><b>ZFI_DAS_MAIL_LOG</b> — manager e-mail log<br><b>ZFI_DAS_RECON</b> — monthly reconciliation snapshot<br><b>ZFI_DAS_RND_THR</b> — rounding threshold
+        </div>
+      </div>
+
+      <div class="node-step" style="background:#f7fafc;border:1.5px solid #a0aec0;">
+        <div class="tag tag-fn">Status Calculation — determine_status / get_review_action</div>
+        <div class="s-what">
+          <b>PO_CLOSURE = 'true'</b> → always <b>Reviewed</b><br>
+          <b>STATUS empty / 'Pending'</b> → <b>Pending</b><br>
+          <b>STATUS 'Reviewed'</b> (grace period = days 1–6):<br>
+          • Previous year → Reviewed only in the grace period, if reviewed in the immediately preceding month after today's day number<br>
+          • Previous month → same grace-period rule, else <b>Pending</b><br>
+          • Older → <b>Pending</b><br>
+          • Same month, reviewed before review day → Reviewed until the review day, then <b>Pending</b><br>
+          • Same month, reviewed on / after review day → Reviewed<br>
+          <b>Other values</b> → empty
+        </div>
+        <div class="s-biz">💼 Business: Reviewed expires every month after ACCRUAL_REVIEW_DATE — no overnight job.</div>
+      </div>
+
+      <div class="node-step" style="background:#f7fafc;border:1.5px solid #a0aec0;">
+        <div class="tag tag-fn">Other Read Endpoints (ZFI_DAS_SRV)</div>
+        <div class="s-what">
+          <b>auditParameters</b> → <code>audit_parameters</code>: ZFI_DAS_AUDITLOG per line, negative "Amount to be Accrued" shown as 0, CET time<br>
+          <b>cutoff</b> → <code>cutoff</code>: false on days 1–6 or on the last day after CUTOFF_TIME (CET)<br>
+          <b>user</b> → <code>user_details</code>: AMDP get_users (all users)<br>
+          <b>RoundingThreshold</b> → <code>rounding_threshold</code>: ZFI_DAS_RND_THR<br>
+          <b>userLanguage</b> (create) → <code>update_user_language</code>: ZFI_DAS_USR_LANG
+        </div>
+      </div>
+
+    </div>
+
+
+
+
+
+  </div><!-- /tree-wrap -->
+
+</div><!-- /container -->
+</body>
+</html>
+</script>
+<script id="das-data" type="application/json">{
+"tables": [
+{
+"hana": "EKKO",
+"ecc": "ZFI_DAS_EKKO",
+"status": "Migrated"
+},
+{
+"hana": "EKPO",
+"ecc": "ZFI_DAS_EKPO",
+"status": "Migrated"
+},
+{
+"hana": "EKKN",
+"ecc": "ZFI_DAS_EKKN",
+"status": "Migrated"
+},
+{
+"hana": "EKBE",
+"ecc": "ZFI_DAS_EKBE",
+"status": "Migrated"
+},
+{
+"hana": "T001",
+"ecc": "ZFI_DAS_T001",
+"status": "Migrated"
+},
+{
+"hana": "LFA1",
+"ecc": "ZFI_DAS_LFA1",
+"status": "Migrated"
+},
+{
+"hana": "CSKS",
+"ecc": "ZFI_DAS_CSKS",
+"status": "Migrated"
+},
+{
+"hana": "CSKT",
+"ecc": "ZFI_DAS_CSKT",
+"status": "Migrated"
+},
+{
+"hana": "USR01",
+"ecc": "ZFI_DAS_USR01",
+"status": "Migrated"
+},
+{
+"hana": "USR02",
+"ecc": "ZFI_DAS_USR02",
+"status": "Migrated"
+},
+{
+"hana": "USR21",
+"ecc": "ZFI_DAS_USR21",
+"status": "Migrated"
+},
+{
+"hana": "ADR6",
+"ecc": "ZFI_DAS_ADR6",
+"status": "Migrated"
+},
+{
+"hana": "ADRP",
+"ecc": "ZFI_DAS_ADRP",
+"status": "Migrated"
+},
+{
+"hana": "ZFI_ACCRUAL_EXCL",
+"ecc": "ZFI_DAS_ACC_EXCL",
+"status": "Migrated"
+},
+{
+"hana": "TCURR",
+"ecc": "TCURR",
+"status": "Not needed"
+},
+{
+"hana": "TCURX",
+"ecc": "TCURX",
+"status": "Not needed"
+},
+{
+"hana": "TCURN",
+"ecc": "TCURN",
+"status": "Not needed"
+},
+{
+"hana": "TCURV",
+"ecc": "TCURV",
+"status": "Not needed"
+},
+{
+"hana": "TCURF",
+"ecc": "TCURF",
+"status": "Not needed"
+},
+{
+"hana": "MSEG",
+"ecc": "—",
+"status": "Obsolete"
+},
+{
+"hana": "ZT_EDGE_SERVICEPO_STATUS",
+"ecc": "ZFI_DAS_POSTATUS",
+"status": "Migrated"
+},
+{
+"hana": "ZT_EDGE_AUDITLOG",
+"ecc": "ZFI_DAS_AUDITLOG",
+"status": "Migrated"
+},
+{
+"hana": "ZT_POLINE_AUDIT",
+"ecc": "ZFI_DAS_PO_AUDIT",
+"status": "Migrated"
+},
+{
+"hana": "ZT_MONTHLY_RECONCILIATION",
+"ecc": "ZFI_DAS_RECON",
+"status": "Migrated"
+},
+{
+"hana": "ZT_EDGE_EXCLUSIONPO",
+"ecc": "ZFI_DAS_PO_EXCL",
+"status": "Migrated"
+},
+{
+"hana": "ZT_EDGE_EXCHANGERATE",
+"ecc": "ZFI_DAS_EXCHRT",
+"status": "Migrated"
+},
+{
+"hana": "ZT_REC_ARIBA_STAT",
+"ecc": "ZFI_DAS_ECC_STAT",
+"status": "Migrated"
+},
+{
+"hana": "ZT_PO_THRESHOLD",
+"ecc": "ZFI_DAS_THRESH",
+"status": "Migrated"
+},
+{
+"hana": "TB_PO_THRESHOLD",
+"ecc": "ZFI_DAS_RND_THR",
+"status": "Migrated"
+},
+{
+"hana": "ZT_CONFIG_ROLES",
+"ecc": "ZFI_DAS_ROLES",
+"status": "Migrated"
+},
+{
+"hana": "ZT_CONFIG_VALUES",
+"ecc": "ZFI_DAS_CONF_VAL",
+"status": "Migrated"
+},
+{
+"hana": "ZT_CONFIG_COUNTRY",
+"ecc": "ZFI_DAS_COUNTRY",
+"status": "Migrated"
+},
+{
+"hana": "ZT_CONFIG_LANGUAGES",
+"ecc": "ZFI_DAS_LANG",
+"status": "Migrated"
+},
+{
+"hana": "ZT_CONFIG_HELPLINKS",
+"ecc": "ZFI_DAS_HELPLINK",
+"status": "Migrated"
+},
+{
+"hana": "ZT_CONFIG_VIDEOLINKS",
+"ecc": "ZFI_DAS_VIDEOLNK",
+"status": "Migrated"
+},
+{
+"hana": "ZT_EMAIL_TEMPLATE_CONFIG",
+"ecc": "ZFI_DAS_EMAIL",
+"status": "Migrated"
+},
+{
+"hana": "ZT_USER_LANGUAGE",
+"ecc": "ZFI_DAS_USR_LANG",
+"status": "Migrated"
+},
+{
+"hana": "ZT_TEXT_TRANSLATIONS",
+"ecc": "ZFI_DAS_TEXT_TR",
+"status": "Migrated"
+},
+{
+"hana": "ZT_EDGE_EMAIL_LOG",
+"ecc": "ZFI_DAS_MAIL_LOG",
+"status": "Migrated"
+},
+{
+"hana": "ZT_EDGE_SPLITFILE",
+"ecc": "ZFI_DAS_SPLIT",
+"status": "Migrated"
+},
+{
+"hana": "TB_PENDING_PO_DETAILS",
+"ecc": "—",
+"status": "To do"
+},
+{
+"hana": "SAPHANADB_ZMD_CONTACT_INFO",
+"ecc": "—",
+"status": "To do"
+},
+{
+"hana": "SAPHANADB_ZMD_POSITN_INFO",
+"ecc": "—",
+"status": "To do"
+},
+{
+"hana": "SAPHANADB_ZMD_WORKER_NAME",
+"ecc": "—",
+"status": "To do"
+},
+{
+"hana": "ZT_POST_POCHANGE_AUDIT",
+"ecc": "—",
+"status": "Obsolete"
+},
+{
+"hana": "ZT_EDGE_UNAPPROVEDINV",
+"ecc": "—",
+"status": "Obsolete"
+},
+{
+"hana": "TB_PENDING_PO_DETAILS_BKP",
+"ecc": "—",
+"status": "Obsolete"
+},
+{
+"hana": "—",
+"ecc": "ZFI_DAS_BUKRS",
+"status": "New"
+}
+],
+"endpoints": [
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "openPOParameters(...)/Results",
+"method": "GET",
+"xsa": "openOwnerPO.xsodata/openPOParameters(...)/Results",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->openpotypeset_get_entityset / ZCL_FI_DAS_DASHBOARD->over",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "thresholdParameters(...)/Results",
+"method": "GET",
+"xsa": "thresholdPO.xsodata/thresholdParameters(...)/Results",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->thresholdset_get_entityset / ZCL_FI_DAS_DASHBOARD->under",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "exclusionPOParameters(...)/Results",
+"method": "GET",
+"xsa": "exclusionPO.xsodata/exclusionPOParameters(...)/Results",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->exclusionposet_get_entityset / ZCL_FI_DAS_DASHBOARD->exclude",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "methodParameters(...)/Results",
+"method": "GET",
+"xsa": "accrualMethod.xsodata/methodParameters(...)/Results",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->method_get_entityset / ZCL_FI_DAS_DASHBOARD->method_parameters",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "auditParameters(...)/Results",
+"method": "GET",
+"xsa": "auditLog.xsodata/auditParameters(...)/Results",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->audit_get_entityset / ZCL_FI_DAS_DASHBOARD->audit_parameters",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "cutoff",
+"method": "GET",
+"xsa": "cutOffCheck.xsjs",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->cutoff_get_entityset / ZCL_FI_DAS_DASHBOARD->cutoff",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "roleParameters(IP_EMAIL='...')/Results",
+"method": "GET",
+"xsa": "userRoleID.xsodata/roleParameters(...)/Results",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->roletypeset_get_entityset / ZCL_FI_DAS_DASHBOARD->role_parameters",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "userRole",
+"method": "GET",
+"xsa": "userRole.xsodata/userRole",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->userrole_get_entityset / ZCL_FI_DAS_DASHBOARD->user_role",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "user",
+"method": "GET",
+"xsa": "userDetails.xsodata/user",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->usertypeset_get_entityset / ZCL_FI_DAS_DASHBOARD->user_details",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "RoundingThreshold",
+"method": "GET",
+"xsa": "thresholdPO.xsodata/RoundingThreshold",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->roundingthreshol_get_entityset / ZCL_FI_DAS_DASHBOARD->rounding_threshold",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "userLanguage",
+"method": "POST",
+"xsa": "updateUserLang.xsjs",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->userlanguage_create_entity / ZCL_FI_DAS_DASHBOARD->update_user_language",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "reviewPOLine",
+"method": "POST",
+"xsa": "reviewPOLine.xsjs",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->notify_po_owners / ZCL_FI_DAS_DASHBOARD->notify_po_owners",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "getAllOpenPOs",
+"method": "POST",
+"xsa": "getAllOpenPOs.xsjs",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->get_all_open_pos / ZCL_FI_DAS_DASHBOARD->send_export_via_email",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_SRV",
+"ep": "updateServPOStatus",
+"method": "POST",
+"xsa": "updateServPOStatus.xsjs",
+"abap": "ZCL_ZFI_DAS_DPC_EXT->mark_as_reviewed / ZCL_FI_DAS_DASHBOARD->mark_as_reviewed",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "helpLinksParameters(IP_LANG='EN')/Results",
+"method": "GET",
+"xsa": "helpLinks.xsodata/helpLinksParameters(...)/Results",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->helplinks_get_entityset / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "videoLinksParameters(IP_LANG='EN')/Results",
+"method": "GET",
+"xsa": "videoLinks.xsodata/videoLinksParameters(...)/Results",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->videolinks_get_entityset / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "configValues",
+"method": "GET",
+"xsa": "readConfigValues.xsodata/configValues",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->configvalues_get_entityset",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "ctryConfigPO",
+"method": "GET",
+"xsa": "readCtryConfig.xsodata/ctryConfigPO",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->ctryconfigpo_get_entityset",
+"status": "Migrated"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "updateThresholdPOClosure.xsjs",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "dailypoClosureEmail.xsjs",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "notifyOpenPO.xsjs",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "cutOffTime.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "dashboard.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "revPendCount.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "service.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Dashboard",
+"service": "—",
+"ep": "—",
+"method": "—",
+"xsa": "test.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "configValues",
+"method": "GET",
+"xsa": "readConfigValues.xsodata/configValues",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->configvalues_get_entityset / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "configValues",
+"method": "POST",
+"xsa": "insertConfigValues.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->configvalues_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "configValues(...)",
+"method": "DELETE",
+"xsa": "deleteConfigValues.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->configvalues_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "emailTemplate",
+"method": "GET",
+"xsa": "readConfigValues.xsodata/emailTemplate",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->emailtemplate_get_entityset / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "emailTemplate",
+"method": "POST",
+"xsa": "insertEmailTemplate.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->emailtemplate_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "emailTemplate(...)",
+"method": "DELETE",
+"xsa": "deleteEmailTemplate.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->emailtemplate_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "configLang",
+"method": "GET",
+"xsa": "readConfigValues.xsodata/configLang",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->configlang_get_entityset / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "configLang",
+"method": "POST",
+"xsa": "insertLanguage.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->configlang_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "configLang(...)",
+"method": "DELETE",
+"xsa": "deleteLanguages.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->configlang_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "ctryConfigPO",
+"method": "GET",
+"xsa": "readCtryConfig.xsodata/ctryConfigPO",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->ctryconfigpo_get_entityset / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "ctryConfigPO",
+"method": "POST",
+"xsa": "insertCountry.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->ctryconfigpo_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "ctryConfigPO(...)",
+"method": "DELETE",
+"xsa": "deleteCountry.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->ctryconfigpo_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "threshold",
+"method": "GET",
+"xsa": "readThreshold.xsodata/threshold",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->threshold_get_entityset / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "threshold",
+"method": "POST",
+"xsa": "insertThreshold.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->threshold_create_entity / threshold_update_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "threshold(...)",
+"method": "DELETE",
+"xsa": "deleteThreshold.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->threshold_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "userRole",
+"method": "GET",
+"xsa": "userRole.xsodata/userRole",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->userrole_get_entityset / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "userRole",
+"method": "POST",
+"xsa": "insertUserRole.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->userrole_create_entity / userrole_update_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "userRole(...)",
+"method": "DELETE",
+"xsa": "deleteUserRole.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->userrole_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "link",
+"method": "GET",
+"xsa": "helpLinks.xsodata/link",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->link_get_entityset / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "helpLinks",
+"method": "POST",
+"xsa": "insertHelpLinks.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->helplinks_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "helpLinks(...)",
+"method": "DELETE",
+"xsa": "deleteHelpLinks.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->helplinks_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "videoLinks",
+"method": "GET",
+"xsa": "videolinks.xsodata/link",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->videolinks_get_entityset / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "videoLinks",
+"method": "POST",
+"xsa": "insertVideoLinks.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->videolinks_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "videoLinks(...)",
+"method": "DELETE",
+"xsa": "deleteVideoLinks.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->videolinks_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"app": "Configuration",
+"service": "ZFI_DAS_CONFIGURATION_SRV",
+"ep": "lang",
+"method": "GET",
+"xsa": "langdrop.xsodata/lang",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->lang_get_entityset / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+}
+],
+"jobs": [
+{
+"job": "notifyPOOwnerMangers",
+"sched": "Daily 01:00 (24th, MANAGER_REMINDER_DATE)",
+"xsa": "notifyPOOwnerManager.xsjs",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
+"status": "In progress"
+},
+{
+"job": "insertPendingPODetails",
+"sched": "Daily 00:45 (MANAGER_REMINDER_DATE)",
+"xsa": "insertPendingPODetails.xsjs",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
+"status": "In progress"
+},
+{
+"job": "PO Closure Ariba Webservice",
+"sched": "Daily 23:55",
+"xsa": "updateServPOStatusMail.xsjs",
+"abap": "ZFI_DAS_PO_CLOSURE_MAIL",
+"status": "Migrated"
+},
+{
+"job": "PO Daily Closure",
+"sched": "Daily 07:30",
+"xsa": "myNode5.js /node5/checkFTP",
+"abap": "ZFI_DAS_PO_CLOSURE_EXPORT",
+"status": "In progress"
+},
+{
+"job": "Update PO Closure",
+"sched": "Every hour",
+"xsa": "updatePOClosure.xsjs",
+"abap": "ZFI_DAS_UPDATE_PO_CLOSURE",
+"status": "Migrated"
+},
+{
+"job": "Reconciliation_Archive",
+"sched": "25th 00:05",
+"xsa": "monthlyReconcile_archive.xsjs",
+"abap": "ZFI_DAS_RECONCILIATION_ARCHIVE",
+"status": "Migrated"
+},
+{
+"job": "Monthly_Reconciliation",
+"sched": "Last day 23:48",
+"xsa": "monthlyReconciliation.xsjs",
+"abap": "ZFI_DAS_RECONCILIATION",
+"status": "Migrated"
+},
+{
+"job": "PO closure Notification",
+"sched": "Friday 05:00",
+"xsa": "poClosureEmail.xsjs",
+"abap": "ZFI_DAS_NOTIFY_CLOSURE",
+"status": "Blocker"
+},
+{
+"job": "File_Upload_US3_RISE",
+"sched": "Daily 23:45",
+"xsa": "myNode4.js /node4/checkFTP",
+"abap": "ZFI_DAS_FILE_EXPORT",
+"status": "In progress"
+},
+{
+"job": "File_Upload_US2_RISE",
+"sched": "Daily 23:45",
+"xsa": "myNode3.js /node3/checkFTP",
+"abap": "ZFI_DAS_FILE_EXPORT",
+"status": "In progress"
+},
+{
+"job": "File_Upload_US1_RISE",
+"sched": "Daily 23:45",
+"xsa": "myNode2.js /node2/checkFTP",
+"abap": "ZFI_DAS_FILE_EXPORT",
+"status": "In progress"
+},
+{
+"job": "File_Upload_EUC_RISE",
+"sched": "Daily 23:45",
+"xsa": "myNode.js /node/checkFTP",
+"abap": "ZFI_DAS_FILE_EXPORT",
+"status": "In progress"
+},
+{
+"job": "DiscrepancyWTDReports",
+"sched": "Every hour",
+"xsa": "wtdDiscrepancyFile.xsjs",
+"abap": "—",
+"status": "Blocker"
+},
+{
+"job": "notifyPOPreparer",
+"sched": "Daily 04:30 (15th, 1ST_REVIEW_NOTIFICATION_DATE)",
+"xsa": "notifyPOPreparer.xsjs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
+},
+{
+"job": "notifyPOOwners",
+"sched": "Daily 04:30 (15th, 1ST_REVIEW_NOTIFICATION_DATE)",
+"xsa": "notifyPOOwner.xsjs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
+},
+{
+"job": "notifyAdminUsers",
+"sched": "Daily 04:30 (15th/20th/27th, 1ST/2ND/3RD_REVIEW_NOTIFICATION_DATE)",
+"xsa": "notifyAdmin.xsjs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
+},
+{
+"job": "notifyFinanceUsers",
+"sched": "Daily 04:30 (15th/20th/27th, 1ST/2ND/3RD_REVIEW_NOTIFICATION_DATE)",
+"xsa": "notifyFinance.xsjs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
+},
+{
+"job": "notifyTBSUsers",
+"sched": "Daily 04:30 (15th/20th/27th, 1ST/2ND/3RD_REVIEW_NOTIFICATION_DATE)",
+"xsa": "notifyTbs.xsjs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
+},
+{
+"job": "exchangeRate",
+"sched": "Yearly, April 7 06:00",
+"xsa": "exchangeRate.xsjs",
+"abap": "ZFI_DAS_EXCHANGE_RATE",
+"status": "Migrated"
+},
+{
+"job": "exclusionPO",
+"sched": "Every 30 min",
+"xsa": "exclusionPO.xsjs",
+"abap": "ZFI_DAS_EXCLUSION",
+"status": "Migrated"
+},
+{
+"job": "pointInTime",
+"sched": "Daily 23:50",
+"xsa": "monthlyOpenPOs.xsjs",
+"abap": "ZFI_DAS_NOTIFY_SOX",
+"status": "In progress"
+},
+{
+"job": "Replication",
+"sched": "Monthly",
+"xsa": "—",
+"abap": "ZFI_DAS_REPLICATION",
+"status": "Migrated"
+}
+],
+"xsa": [
+{
+"type": "xsodata",
+"obj": "openOwnerPO.xsodata",
+"abap": "ZFI_DAS_SRV openPOParameters → ZCL_FI_DAS_DASHBOARD->over",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "thresholdPO.xsodata",
+"abap": "ZFI_DAS_SRV thresholdParameters, RoundingThreshold → ZCL_FI_DAS_DASHBOARD->under / rounding_threshold",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "exclusionPO.xsodata",
+"abap": "ZFI_DAS_SRV exclusionPOParameters → ZCL_FI_DAS_DASHBOARD->exclude",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "accrualMethod.xsodata",
+"abap": "ZFI_DAS_SRV methodParameters → ZCL_FI_DAS_DASHBOARD->method_parameters",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "auditLog.xsodata",
+"abap": "ZFI_DAS_SRV auditParameters → ZCL_FI_DAS_DASHBOARD->audit_parameters",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "userRoleID.xsodata",
+"abap": "ZFI_DAS_SRV roleParameters → ZCL_FI_DAS_DASHBOARD->role_parameters",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "userRole.xsodata",
+"abap": "ZFI_DAS_SRV/ZFI_DAS_CONFIGURATION_SRV userRole",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "userDetails.xsodata",
+"abap": "ZFI_DAS_SRV user → ZCL_FI_DAS_DASHBOARD->user_details",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "helpLinks.xsodata",
+"abap": "ZFI_DAS_CONFIGURATION_SRV helpLinksParameters, link",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "videoLinks.xsodata",
+"abap": "ZFI_DAS_CONFIGURATION_SRV videoLinksParameters, videoLinks",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "readConfigValues.xsodata",
+"abap": "ZFI_DAS_CONFIGURATION_SRV configValues, emailTemplate, configLang",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "readCtryConfig.xsodata",
+"abap": "ZFI_DAS_CONFIGURATION_SRV ctryConfigPO",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "readThreshold.xsodata",
+"abap": "ZFI_DAS_CONFIGURATION_SRV threshold",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "langDrop.xsodata",
+"abap": "ZFI_DAS_CONFIGURATION_SRV lang",
+"status": "Migrated"
+},
+{
+"type": "xsodata",
+"obj": "dashboard.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "xsodata",
+"obj": "cutOffTime.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "xsodata",
+"obj": "revPendCount.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "xsodata",
+"obj": "test.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "xsodata",
+"obj": "service.xsodata",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "xsjs (UI)",
+"obj": "cutOffCheck.xsjs",
+"abap": "ZFI_DAS_SRV cutoff → ZCL_FI_DAS_DASHBOARD->cutoff",
+"status": "Migrated"
+},
+{
+"type": "xsjs (UI)",
+"obj": "updateUserLang.xsjs",
+"abap": "ZFI_DAS_SRV userLanguage → ZCL_FI_DAS_DASHBOARD->update_user_language",
+"status": "Migrated"
+},
+{
+"type": "xsjs (UI)",
+"obj": "reviewPOLine.xsjs",
+"abap": "ZFI_DAS_SRV reviewPOLine → ZCL_FI_DAS_DASHBOARD->notify_po_owners",
+"status": "Migrated"
+},
+{
+"type": "xsjs (UI)",
+"obj": "getAllOpenPOs.xsjs",
+"abap": "ZFI_DAS_SRV getAllOpenPOs → ZCL_FI_DAS_DASHBOARD->send_export_via_email",
+"status": "Migrated"
+},
+{
+"type": "xsjs (UI)",
+"obj": "updateServPOStatus.xsjs",
+"abap": "ZFI_DAS_SRV updateServPOStatus → ZCL_FI_DAS_DASHBOARD->mark_as_reviewed",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "insertConfigValues.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->configvalues_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "deleteConfigValues.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->configvalues_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "insertEmailTemplate.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->emailtemplate_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "deleteEmailTemplate.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->emailtemplate_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "insertLanguage.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->configlang_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "deleteLanguages.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->configlang_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "insertCountry.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->ctryconfigpo_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "deleteCountry.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->ctryconfigpo_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "insertThreshold.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->threshold_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "deleteThreshold.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->threshold_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "insertUserRole.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->userrole_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "deleteUserRole.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->userrole_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "insertHelpLinks.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->helplinks_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "deleteHelpLinks.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->helplinks_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "insertVideoLinks.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->videolinks_create_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (Config UI)",
+"obj": "deleteVideoLinks.xsjs",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->videolinks_delete_entity / ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (UI)",
+"obj": "updateThresholdPOClosure.xsjs",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "xsjs (job)",
+"obj": "updateServPOStatusMail.xsjs",
+"abap": "ZFI_DAS_PO_CLOSURE_MAIL",
+"status": "Migrated"
+},
+{
+"type": "xsjs (job)",
+"obj": "updatePOClosure.xsjs",
+"abap": "ZFI_DAS_UPDATE_PO_CLOSURE",
+"status": "Migrated"
+},
+{
+"type": "xsjs (job)",
+"obj": "monthlyReconcile_archive.xsjs",
+"abap": "ZFI_DAS_RECONCILIATION_ARCHIVE",
+"status": "Migrated"
+},
+{
+"type": "xsjs (job)",
+"obj": "monthlyReconciliation.xsjs",
+"abap": "ZFI_DAS_RECONCILIATION",
+"status": "Migrated"
+},
+{
+"type": "xsjs (job)",
+"obj": "exchangeRate.xsjs",
+"abap": "ZFI_DAS_EXCHANGE_RATE",
+"status": "Migrated"
+},
+{
+"type": "xsjs (job)",
+"obj": "exclusionPO.xsjs",
+"abap": "ZFI_DAS_EXCLUSION",
+"status": "Migrated"
+},
+{
+"type": "xsjs (job)",
+"obj": "poClosureEmail.xsjs",
+"abap": "ZFI_DAS_NOTIFY_CLOSURE",
+"status": "Blocker"
+},
+{
+"type": "xsjs (job)",
+"obj": "monthlyOpenPOs.xsjs",
+"abap": "ZFI_DAS_NOTIFY_SOX",
+"status": "In progress"
+},
+{
+"type": "xsjs (job)",
+"obj": "notifyPOOwner.xsjs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
+},
+{
+"type": "xsjs (job)",
+"obj": "notifyPOPreparer.xsjs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
+},
+{
+"type": "xsjs (job)",
+"obj": "notifyAdmin.xsjs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
+},
+{
+"type": "xsjs (job)",
+"obj": "notifyFinance.xsjs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
+},
+{
+"type": "xsjs (job)",
+"obj": "notifyTbs.xsjs",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
+},
+{
+"type": "xsjs (job)",
+"obj": "notifyPOOwnerManager.xsjs",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
+"status": "In progress"
+},
+{
+"type": "xsjs (job)",
+"obj": "insertPendingPODetails.xsjs",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
+"status": "In progress"
+},
+{
+"type": "xsjs (job)",
+"obj": "wtdDiscrepancyFile.xsjs",
+"abap": "—",
+"status": "Blocker"
+},
+{
+"type": "xsjs (job)",
+"obj": "dailypoClosureEmail.xsjs",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "xsjs (job)",
+"obj": "notifyOpenPO.xsjs",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Node.js",
+"obj": "myNode.js",
+"abap": "ZFI_DAS_FILE_EXPORT, ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"status": "In progress"
+},
+{
+"type": "Node.js",
+"obj": "myNode2.js",
+"abap": "ZFI_DAS_FILE_EXPORT, ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"status": "In progress"
+},
+{
+"type": "Node.js",
+"obj": "myNode3.js",
+"abap": "ZFI_DAS_FILE_EXPORT, ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"status": "In progress"
+},
+{
+"type": "Node.js",
+"obj": "myNode4.js",
+"abap": "ZFI_DAS_FILE_EXPORT, ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"status": "In progress"
+},
+{
+"type": "Node.js",
+"obj": "myNode5.js",
+"abap": "ZFI_DAS_PO_CLOSURE_EXPORT",
+"status": "In progress"
+},
+{
+"type": "Node.js",
+"obj": "monthlyPosting.js",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Node.js",
+"obj": "testrun.js",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Procedure",
+"obj": "cutOffCheck",
+"abap": "ZCL_FI_DAS_DASHBOARD->cutoff / get_cutoff_flag",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "updateUserLang",
+"abap": "ZCL_FI_DAS_DASHBOARD->update_user_language",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "reviewPOLine",
+"abap": "ZCL_FI_DAS_DASHBOARD->notify_po_owners (get_notify_rows, log_notification)",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "getAllOpenPOs",
+"abap": "ZCL_FI_DAS_DASHBOARD->send_export_via_email (get_section, export_to_csv)",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "updateServPOStatus",
+"abap": "ZCL_FI_DAS_DASHBOARD->mark_as_reviewed (save_review, close_po)",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "insertWebService",
+"abap": "ZFI_DAS_ECC_STAT in mark_as_reviewed / ZFI_DAS_PO_CLOSURE_MAIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "updatePOClosure",
+"abap": "ZFI_DAS_UPDATE_PO_CLOSURE",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "monthly_reconciliation",
+"abap": "ZFI_DAS_RECONCILIATION",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "monthlyReconcile_archive",
+"abap": "ZFI_DAS_RECONCILIATION_ARCHIVE",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "populateExchangeRate",
+"abap": "ZFI_DAS_EXCHANGE_RATE (CDS ZI_FI_DAS_EXCHANGE_RATE)",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "exclusionStaging",
+"abap": "ZFI_DAS_EXCLUSION",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "insertConfigValues",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "deleteConfigValues",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "insertEmailTemplate",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "deleteEmailTemplate",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "insertConfigLanguages",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "deleteConfigLanguages",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "insertCountryConfig",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "deleteCountryConfig",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "insertPoThreshold",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "deletePoThreshold",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "insertUserRoleConfig",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "deleteUserRoleConfig",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "insertHelpLinks",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "deleteHelpLinks",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "insertVideoLinks",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "deleteVideoLinks",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL",
+"status": "Migrated"
+},
+{
+"type": "Procedure",
+"obj": "POClosureEmail",
+"abap": "ZFI_DAS_NOTIFY_CLOSURE / ZFI_DAS_PO_CLOSURE_EXPORT",
+"status": "In progress"
+},
+{
+"type": "Procedure",
+"obj": "monthlyPointInTime",
+"abap": "ZFI_DAS_NOTIFY_SOX",
+"status": "In progress"
+},
+{
+"type": "Procedure",
+"obj": "getOpenPOCSV",
+"abap": "ZFI_DAS_FILE_EXPORT, ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"status": "In progress"
+},
+{
+"type": "Procedure",
+"obj": "getPendingCounts",
+"abap": "ZFI_DAS_NOTIFY_REMINDER",
+"status": "In progress"
+},
+{
+"type": "Procedure",
+"obj": "jobSchedulerDates",
+"abap": "ZFI_DAS_NOTIFY_REMINDER / ZFI_DAS_NOTIFY_MANAGER",
+"status": "In progress"
+},
+{
+"type": "Procedure",
+"obj": "jobSchedulerWD2Dates",
+"abap": "ZFI_DAS_NOTIFY_REMINDER / ZFI_DAS_NOTIFY_MANAGER",
+"status": "In progress"
+},
+{
+"type": "Procedure",
+"obj": "getEmailManagersperPO",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
+"status": "In progress"
+},
+{
+"type": "Procedure",
+"obj": "discrepancyWTDAmounts",
+"abap": "—",
+"status": "Blocker"
+},
+{
+"type": "Procedure",
+"obj": "notifyOpenPO",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Procedure",
+"obj": "notifyOpenPOUsersList_CA",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Procedure",
+"obj": "updateThresholdPOClosure",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_getOpenPO",
+"abap": "ZCL_FI_DAS_DASHBOARD->over",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getOpenPOFinal",
+"abap": "ZCL_FI_DAS_DASHBOARD->over",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getOpenThresholdPO",
+"abap": "ZCL_FI_DAS_DASHBOARD->under (get_threshold)",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getOpenThresholdPOFinal",
+"abap": "ZCL_FI_DAS_DASHBOARD->under (get_threshold)",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getExclusionPOs",
+"abap": "ZCL_FI_DAS_DASHBOARD->exclude (get_exclusions)",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getExclusionPOFinal",
+"abap": "ZCL_FI_DAS_DASHBOARD->exclude (get_exclusions)",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_checkPOExcl_Mod",
+"abap": "ZCL_FI_DAS_DASHBOARD->exclude (get_exclusions)",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getOpenAllPO",
+"abap": "ZCL_FI_DAS_DASHBOARD->get_po_keys, get_details; CDS ZI_FI_DAS_PO_BASE",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getOpenAllThresholdPO",
+"abap": "ZCL_FI_DAS_DASHBOARD->get_po_keys, get_details; CDS ZI_FI_DAS_PO_BASE",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getPODetail",
+"abap": "ZCL_FI_DAS_DASHBOARD->get_po_keys, get_details; CDS ZI_FI_DAS_PO_BASE",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getPODetailQuery",
+"abap": "ZCL_FI_DAS_DASHBOARD->get_po_keys, get_details; CDS ZI_FI_DAS_PO_BASE",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getOpenPOQuery",
+"abap": "ZCL_FI_DAS_DASHBOARD->get_po_keys, get_details; CDS ZI_FI_DAS_PO_BASE",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getOpenPOQueryWithEmail",
+"abap": "ZCL_FI_DAS_DASHBOARD->get_po_keys, get_details; CDS ZI_FI_DAS_PO_BASE",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_UserConfigCompanyCodes",
+"abap": "ZCL_FI_DAS_DASHBOARD->get_access_scope (get_company_codes, get_cost_centers, get_management_units)",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_UserConfigCostCenter",
+"abap": "ZCL_FI_DAS_DASHBOARD->get_access_scope (get_company_codes, get_cost_centers, get_management_units)",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_UserConfigManagementUnit",
+"abap": "ZCL_FI_DAS_DASHBOARD->get_access_scope (get_company_codes, get_cost_centers, get_management_units)",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getPOGRValue",
+"abap": "ZCL_FI_DAS_DASHBOARD->get_history (EKBE GR)",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getPOInvValue",
+"abap": "ZCL_FI_DAS_DASHBOARD->calculate_invoice_value",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_calcInvValue",
+"abap": "ZCL_FI_DAS_DASHBOARD->calculate_invoice_value",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "SF_CalcConvertedInvValue",
+"abap": "ZCL_FI_DAS_DASHBOARD->calculate_invoice_value",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "SF_ConvertCurrency",
+"abap": "ZCL_FI_DAS_DASHBOARD->convert_amount_to_usd, get_currency_factor",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "SF_getExchangeRate",
+"abap": "ZCL_FI_DAS_DASHBOARD->get_exchange_rate / ZFI_DAS_EXCHANGE_RATE",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "SF_getInvoiceCurrency",
+"abap": "ZCL_FI_DAS_DASHBOARD->apply_currency",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getDistinctInvoiceCurr",
+"abap": "ZCL_FI_DAS_DASHBOARD->apply_currency",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "SF_accrualMethod",
+"abap": "ZCL_FI_DAS_DASHBOARD->calculate_accrual, calculate_straight_line, get_month_difference",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "SF_calcSTL_wtdAmountPer",
+"abap": "ZCL_FI_DAS_DASHBOARD->calculate_accrual, calculate_straight_line, get_month_difference",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "SF_getMonthDiff",
+"abap": "ZCL_FI_DAS_DASHBOARD->calculate_accrual, calculate_straight_line, get_month_difference",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_accrualMethod",
+"abap": "ZCL_FI_DAS_DASHBOARD->method_parameters (calculate_method_stl)",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_auditLog",
+"abap": "ZCL_FI_DAS_DASHBOARD->audit_parameters (get_audit_records)",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getSingleUserDetails",
+"abap": "ZCL_FI_DAS_DASHBOARD->user_details / get_users",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getUserRole",
+"abap": "ZCL_FI_DAS_DASHBOARD->role_parameters",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getOpenPOReport",
+"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getOpenThresholdPOReport",
+"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getExclusionPOReport",
+"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_recordCount",
+"abap": "ABAP native (lines( ), SPLIT)",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_splitString",
+"abap": "ABAP native (lines( ), SPLIT)",
+"status": "Migrated"
+},
+{
+"type": "Function",
+"obj": "TF_getPendingPO",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
+"status": "In progress"
+},
+{
+"type": "Function",
+"obj": "TF_getPendingPODetails",
+"abap": "ZFI_DAS_NOTIFY_MANAGER",
+"status": "In progress"
+},
+{
+"type": "Function",
+"obj": "TF_getPOOwnerDash",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_cutOffTime",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "cutOffTime",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "CopyOfTF_getPOInvValue",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_getOpenPOQueryWithEmail_old",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_getOpenPOQueryWithEmail_bck",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_getOpenPOQueryWithEmailbck2",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_checkPOExclusion",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_exclusionConsolidated",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_filterPOByThreshold",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_getMonthDiff",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_getReviewedPendingCounts",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_getServPOStatus",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_getServicePOStatus",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_updatePOChange",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_getUserDetails",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Function",
+"obj": "TF_WTDAudit",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Calc view",
+"obj": "CV_getOpenPO",
+"abap": "ZCL_FI_DAS_DASHBOARD->over",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getOpenPOFinal",
+"abap": "ZCL_FI_DAS_DASHBOARD->over",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getThresholdPO",
+"abap": "ZCL_FI_DAS_DASHBOARD->under",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getThresholdPOFinal",
+"abap": "ZCL_FI_DAS_DASHBOARD->under",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getExclusionPO",
+"abap": "ZCL_FI_DAS_DASHBOARD->exclude",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getExclusionPOFinal",
+"abap": "ZCL_FI_DAS_DASHBOARD->exclude",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getPO_GRValue",
+"abap": "ZCL_FI_DAS_DASHBOARD->get_history, calculate_invoice_value",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getPO_INVvalue",
+"abap": "ZCL_FI_DAS_DASHBOARD->get_history, calculate_invoice_value",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getOpenPOReport",
+"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getExclusionPOReport",
+"abap": "ZFI_DAS_RECONCILIATION, notify_po_owners; ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_accrualMethod",
+"abap": "ZCL_FI_DAS_DASHBOARD->method_parameters",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_auditLog",
+"abap": "ZCL_FI_DAS_DASHBOARD->audit_parameters",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getUserDetails",
+"abap": "ZCL_FI_DAS_DASHBOARD->user_details; CDS ZI_FI_DAS_USR21/ADR6/ADRP",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getAllUserDetails",
+"abap": "ZCL_FI_DAS_DASHBOARD->user_details; CDS ZI_FI_DAS_USR21/ADR6/ADRP",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getUserRole",
+"abap": "ZCL_FI_DAS_DASHBOARD->role_parameters",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getUserRoleConfig",
+"abap": "ZCL_FI_DAS_DASHBOARD->user_role / ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->userrole_get_entityset",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_read_PO_Rounding_Threshold",
+"abap": "ZCL_FI_DAS_DASHBOARD->rounding_threshold",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_AllHelpLinks",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL / ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT (get_entityset)",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getHelpLinks",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL / ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT (get_entityset)",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_AllVideoLinks",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL / ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT (get_entityset)",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getVideoLinks",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL / ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT (get_entityset)",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getConfigLanguages",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL / ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT (get_entityset)",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getEmailTemplates",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL / ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT (get_entityset)",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_languages",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL / ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT (get_entityset)",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_readConfigValues",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL / ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT (get_entityset)",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_readCountryConfig",
+"abap": "ZCL_FI_DAS_CONFIG_UTIL / ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT (get_entityset)",
+"status": "Migrated"
+},
+{
+"type": "Calc view",
+"obj": "CV_getEmailManagerPO",
+"abap": "ZFI_DAS_NOTIFY_MANAGER (get_managers)",
+"status": "To do"
+},
+{
+"type": "Calc view",
+"obj": "CV_getPO_ManagerEmail",
+"abap": "ZFI_DAS_NOTIFY_MANAGER (get_managers)",
+"status": "To do"
+},
+{
+"type": "Calc view",
+"obj": "CV_getDashboard",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Calc view",
+"obj": "CV_cutOffTime",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Calc view",
+"obj": "CV_getReviewedPendingCount",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Calc view",
+"obj": "CV_test",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Calc view",
+"obj": "CV_exclusionConsolidated",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Calc view",
+"obj": "CV_getCountryConfig",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Calc view",
+"obj": "CV_getPOData",
+"abap": "—",
+"status": "Obsolete"
+},
+{
+"type": "Calc view",
+"obj": "CV_getOpenThresholdPOReport",
+"abap": "ZFI_DAS_RECONCILIATION; ZCL_FI_DAS_ACCRUAL_PROVIDER",
+"status": "Migrated"
+},
+{
+"type": "View",
+"obj": "readPoThreshold",
+"abap": "ZCL_ZFI_DAS_CONFIGURAT_DPC_EXT->threshold_get_entityset",
+"status": "Migrated"
+},
+{
+"type": "View",
+"obj": "serviceTest",
+"abap": "—",
+"status": "Obsolete"
+}
+],
+"mapping": [
+{
+"ui": "Company Code",
+"technical": "COMPANYCODE",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "EKKO.BUKRS, read via the shared PO enrichment functions (TF_getPODetail) and returned by the final dashboard functions.",
+"abap": "ZI_FI_DAS_PO_BASE-COMPANYCODE (EKKO.BUKRS) → get_details / apply_detail.",
+"business": "SAP company code (EKKO-BUKRS) the PO belongs to. Drives the user's access scope (ZFI_DAS_ROLES), the Japan/Brazil service rule and the company code currency.",
+"note": ""
+},
+{
+"ui": "Company",
+"technical": "PURCHASINGUNIT",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "T001.BUTXT joined on EKKO.BUKRS = T001.BUKRS.",
+"abap": "ZI_FI_DAS_PO_BASE-PURCHASINGUNIT (T001.BUTXT) → get_details / apply_detail.",
+"business": "Name of the company code (T001-BUTXT), shown next to the code so reviewers recognise the legal entity.",
+"note": ""
+},
+{
+"ui": "Region",
+"technical": "REGION",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "T001.LAND1.",
+"abap": "ZI_FI_DAS_PO_BASE-REGION (T001.LAND1) → get_details / apply_detail.",
+"business": "Country key of the company code (T001-LAND1). Used for grouping and filtering POs by country.",
+"note": ""
+},
+{
+"ui": "Company Code Currency",
+"technical": "COCDECURR",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "T001.WAERS.",
+"abap": "ZI_FI_DAS_PO_BASE-COCDECURR (T001.WAERS) → get_details / apply_detail.",
+"business": "Local currency of the company code (T001-WAERS) – the currency in which the books of the entity are kept.",
+"note": ""
+},
+{
+"ui": "PO Number",
+"technical": "PONUMBER",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "EKPO.EBELN / EKKO.EBELN; key of the candidate PO selection.",
+"abap": "ZI_FI_DAS_PO_BASE-PONUMBER (EKPO.EBELN); candidate keys from get_keys (AMDP on ZI_FI_DAS_PO_BASE) → get_details / apply_detail.",
+"business": "Purchase order number (EKPO-EBELN, range 80xxxxxxxx). Together with Line Item it identifies the row; it is the key for review status, audit log and notifications.",
+"note": ""
+},
+{
+"ui": "Line Item",
+"technical": "ITEMNO",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "EKPO.EBELP.",
+"abap": "ZI_FI_DAS_PO_BASE-ITEMNO (EKPO.EBELP) → get_details / apply_detail.",
+"business": "PO line item (EKPO-EBELP). Every line is reviewed and accrued separately.",
+"note": ""
+},
+{
+"ui": "PO Line Description",
+"technical": "POLINEDESC",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "EKPO.TXZ01.",
+"abap": "ZI_FI_DAS_PO_BASE-POLINEDESC (EKPO.TXZ01) → get_details / apply_detail.",
+"business": "Short text of the PO line (EKPO-TXZ01) – what was ordered. Helps the reviewer recognise the service or material.",
+"note": ""
+},
+{
+"ui": "Type",
+"technical": "PSTYPE / PSTYPE_TEXT",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "EKPO.PSTYP. Japan/Brazil material items with a service start date are reclassified from 0 to 9. Text: 9 = Service, 0 = Material.",
+"abap": "ZI_FI_DAS_PO_BASE-PSTYPE (EKPO.PSTYP); effective type (Japan/Brazil reclassification via get_japan_brazil) computed in get_keys → apply_detail; text via get_pstype_text in apply_odata_format.",
+"business": "Service or Material. Taken from the item category (EKPO-PSTYP: 9 = Service, 0 = Material); in Japan/Brazil a Material line with a service start date is treated as Service. Decides whether the accrual is based on services completed or on goods received.",
+"note": ""
+},
+{
+"ui": "PO Creation Date",
+"technical": "POCREATEDAT",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "EKKO.AEDAT.",
+"abap": "ZI_FI_DAS_PO_BASE-POCREATEDAT (EKKO.AEDAT) → get_details / apply_detail.",
+"business": "Date the PO was created/changed (EKKO-AEDAT). The UI uses it to highlight new POs.",
+"note": ""
+},
+{
+"ui": "Document Date",
+"technical": "DOCUMENTDATE",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "EKKO.BEDAT.",
+"abap": "ZI_FI_DAS_PO_BASE-DOCUMENTDATE (EKKO.BEDAT) → get_details / apply_detail; converted to char8 in apply_odata_format.",
+"business": "Purchasing document date (EKKO-BEDAT) as entered on the PO.",
+"note": ""
+},
+{
+"ui": "Purchasing Organization",
+"technical": "PURCHASINGORGANIZATION",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "EKKO.EKORG.",
+"abap": "ZI_FI_DAS_PO_BASE-PURCHASINGORGANIZATION (EKKO.EKORG) → get_details / apply_detail.",
+"business": "Purchasing organisation that issued the PO (EKKO-EKORG).",
+"note": ""
+},
+{
+"ui": "PR Number",
+"technical": "EPNUMBER",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "EKKO.UNSEZ.",
+"abap": "ZI_FI_DAS_PO_BASE-EPNUMBER (EKKO.UNSEZ) → get_details / apply_detail.",
+"business": "Reference number of the purchase requisition / EP (EKKO-UNSEZ). Shown to identify the original request and written to the PO closure log (ZFI_DAS_ECC_STAT).",
+"note": ""
+},
+{
+"ui": "Supplier Code",
+"technical": "SUPPLIERID",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Formatted",
+"xsa": "EKKO.LIFNR; XSA removes leading zeros with LTRIM.",
+"abap": "ZI_FI_DAS_PO_BASE-SUPPLIERID (EKKO.LIFNR) → get_details / apply_detail (ALPHA = OUT).",
+"business": "Vendor number (EKKO-LIFNR) without leading zeros.",
+"note": ""
+},
+{
+"ui": "Supplier Name",
+"technical": "SUPPLIERNAME",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "LFA1.NAME1 via LEFT JOIN on EKKO.LIFNR.",
+"abap": "ZI_FI_DAS_PO_BASE-SUPPLIERNAME (LFA1.NAME1) → get_details / apply_detail.",
+"business": "Vendor name (LFA1-NAME1). Can be used as search filter.",
+"note": ""
+},
+{
+"ui": "Document Currency",
+"technical": "POCURRENCY",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "EKKO.WAERS.",
+"abap": "ZI_FI_DAS_PO_BASE-POCURRENCY (EKKO.WAERS) → get_details / apply_detail.",
+"business": "Currency of the PO (EKKO-WAERS). All amounts without (USD) are in this currency.",
+"note": ""
+},
+{
+"ui": "Invoice Currency",
+"technical": "INVOICE_CURRENCY",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Synthetic",
+"xsa": "Final XSA output returns a blank literal.",
+"abap": "Not read from any source; apply_odata_format sets a space when initial.",
+"business": "Not used – always empty. Kept only because the UI model contains it.",
+"note": ""
+},
+{
+"ui": "PO Value",
+"technical": "POVALUE",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "EKPO.BRTWR. For JPY/VND the historical ×100 factor is applied in the dashboard output.",
+"abap": "ZI_FI_DAS_PO_BASE-GROSSVALUE (EKPO.BRTWR) × get_currency_factor (×100 for JPY/VND) → get_details / apply_detail.",
+"business": "Gross value of the PO line (EKPO-BRTWR) in PO currency. Upper limit for the Straight Line amount. JPY/VND values are multiplied by 100 to show the real amount.",
+"note": ""
+},
+{
+"ui": "PO Value (USD)",
+"technical": "POVALUE_USD",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "POVALUE converted via SF_ConvertCurrency using ZT_EDGE_EXCHANGERATE.",
+"abap": "apply_currency: convert_to_usd(GROSSVALUE) with the rate from get_exchange_rate (ZFI_DAS_EXCHRT, loaded by get_exchrt).",
+"business": "PO line value converted to USD with the yearly rate from ZFI_DAS_EXCHRT – makes POs in different currencies comparable.",
+"note": ""
+},
+{
+"ui": "Exchange Rate",
+"technical": "EXCHANGERATE / EXCHANGERATE_DEC",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Formatted",
+"xsa": "Rate taken from ZT_EDGE_EXCHANGERATE. The text field is formatted with mask 0.000000 according to the user decimal format.",
+"abap": "ZFI_DAS_EXCHRT (loaded by get_exchrt) → get_exchange_rate / apply_currency; EXCHANGERATE text via zcl_fi_das_utility=>format_odata_amount (6 decimals, user decimal format) in apply_odata_format.",
+"business": "Rate PO currency → USD used for all USD columns on the row (ZFI_DAS_EXCHRT, rate type NYB2, loaded by ZFI_DAS_EXCHANGE_RATE).",
+"note": ""
+},
+{
+"ui": "Service Start Date",
+"technical": "WRKSTRTDATE",
+"sections": "Over, Under, Information",
+"poTypes": "Service",
+"processing": "Read",
+"xsa": "EKPO.ZSTART_DATE. Mandatory for the regular Service PO selection.",
+"abap": "ZI_FI_DAS_PO_BASE-WRKSTRTDATE (EKPO.ZSTART_DATE) → get_details / apply_detail.",
+"business": "Start of the service period (EKPO-ZSTART_DATE). Start point of the Straight Line calculation; Service lines without start date are not shown.",
+"note": ""
+},
+{
+"ui": "Service End Date",
+"technical": "WRKENDDATE",
+"sections": "Over, Under, Information",
+"poTypes": "Service",
+"processing": "Read",
+"xsa": "EKPO.ZEND_DATE.",
+"abap": "ZI_FI_DAS_PO_BASE-WRKENDDATE (EKPO.ZEND_DATE) → get_details / apply_detail.",
+"business": "End of the service period (EKPO-ZEND_DATE). Together with the start date it defines how many months the PO value is spread over.",
+"note": ""
+},
+{
+"ui": "Services Completed Amount",
+"technical": "TOTWRKCOMPAMT",
+"sections": "Over, Under, Information",
+"poTypes": "Service",
+"processing": "Calculated",
+"xsa": "SF_accrualMethod selects the WTD value or the STL result based on the persisted method and ZSERV_AMT availability.",
+"abap": "apply_calculation → calculate_accrual: WTD = ZI_FI_DAS_PO_BASE-SERVICEAMOUNT (EKPO.ZSERV_AMT), otherwise calculate_straight_line (get_stl_periods, calculate_stl_result).",
+"business": "Value of services delivered up to now. Work To Date: amount entered on the PO (EKPO-ZSERV_AMT). Straight Line: PO value × elapsed months / total months. Base for Amount to be Accrued on Service lines.",
+"note": ""
+},
+{
+"ui": "Services Completed Amount – formatted",
+"technical": "TOTWRKCOMPAMT_CHAR",
+"sections": "Over, Under",
+"poTypes": "Service",
+"processing": "Formatted",
+"xsa": "Final functions use TO_NVARCHAR with mask 0.00 or 0,0.00 and the user decimal format.",
+"abap": "apply_odata_format: zcl_fi_das_utility=>format_odata_amount (2 decimals, grouping, decimal format from get_decimal_format).",
+"business": "Services Completed Amount as text in the user's decimal notation (e.g. 1.234,56 or 1,234.56) – what the grid actually displays.",
+"note": ""
+},
+{
+"ui": "% of Services Completed",
+"technical": "TOTWRKCOMPPER",
+"sections": "Over, Under, Information",
+"poTypes": "Service",
+"processing": "Calculated",
+"xsa": "SF_accrualMethod returns the manual WTD percentage or the STL percentage rounded to one decimal.",
+"abap": "calculate_accrual: WTD = zcl_fi_das_utility=>parse_percentage(ZI_FI_DAS_PO_BASE-SERVICEPERCENTAGE), otherwise calculate_straight_line (rounded to 1 decimal).",
+"business": "Services completed as % of PO value. Work To Date: percentage from the PO (EKPO-ZSERV_PERC); Straight Line: elapsed share of the service period (1 decimal).",
+"note": ""
+},
+{
+"ui": "% of Services Completed – formatted",
+"technical": "TOTWRKCOMPPER_CHAR",
+"sections": "Over, Under",
+"poTypes": "Service",
+"processing": "Formatted",
+"xsa": "Final XSA wrappers format the text field with mask 0.00 / 0,0.00.",
+"abap": "apply_odata_format: zcl_fi_das_utility=>format_odata_amount (2 decimals, no grouping).",
+"business": "% of Services Completed as display text (2 decimals).",
+"note": "ABAP does not group thousands; irrelevant because percentages are below 1000."
+},
+{
+"ui": "Services Completed Amount (USD)",
+"technical": "TOTWRKCOMPAMT_USD",
+"sections": "Over, Under, Information",
+"poTypes": "Service",
+"processing": "Calculated",
+"xsa": "SF_ConvertCurrency on the resulting TOTWRKCOMPAMT using ZT_EDGE_EXCHANGERATE; for JPY/VND the call-site /100 cancels the internal factor.",
+"abap": "calculate_accrual / calculate_straight_line: convert_to_usd(amount / get_currency_factor) with the rate from get_exchange_rate (ZFI_DAS_EXCHRT).",
+"business": "Services Completed Amount converted to USD.",
+"note": ""
+},
+{
+"ui": "Services Completed Amount (USD) – formatted",
+"technical": "TOTWRKCOMPAMT_USD_CHAR",
+"sections": "Over, Under",
+"poTypes": "Service",
+"processing": "Formatted",
+"xsa": "Final XSA wrapper formats the value with two decimals.",
+"abap": "apply_odata_format: zcl_fi_das_utility=>format_odata_amount (2 decimals, grouping).",
+"business": "Services Completed Amount (USD) as display text in the user's decimal notation.",
+"note": ""
+},
+{
+"ui": "Last Month Services Completed",
+"technical": "LASTMONTHWRKCOMP",
+"sections": "Over, Under, Information",
+"poTypes": "Service",
+"processing": "Calculated",
+"xsa": "Over reads the latest Services Completed Amount entry for the previous month from ZT_EDGE_AUDITLOG; Under and Information use WORKCOMPLASTMONTHAMT from ZT_EDGE_SERVICEPO_STATUS.",
+"abap": "apply_status: Over from get_services_completed (AMDP on ZFI_DAS_AUDITLOG, previous month); Under/Information from ZFI_DAS_POSTATUS-WORKCOMPLASTMONTHAMT (get_status).",
+"business": "Services Completed Amount confirmed in the previous month – lets the reviewer compare progress month over month. Over: last value from the audit log of the previous month; Under: value stored on the status record.",
+"note": "Only Over uses the audit log; Under/Information use the status table value (same in both systems)."
+},
+{
+"ui": "Straight Line Method",
+"technical": "STRAIGHTLINEMTHD",
+"sections": "Over, Under, Information",
+"poTypes": "Service",
+"processing": "Calculated",
+"xsa": "SF_accrualMethod returns technical X or blank; final Open/Under wrappers map it to true/false text.",
+"abap": "calculate_accrual / calculate_straight_line set X; apply_odata_format maps to true/false via zcl_fi_das_utility=>bool_to_text (Over/Under).",
+"business": "Checkbox: spread the PO value evenly over the service period. Ticking/unticking recalculates the amounts immediately (methodParameters); the choice is saved with Mark as Reviewed.",
+"note": ""
+},
+{
+"ui": "Accrual Method",
+"technical": "ACCRUALMETHOD",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "SF_accrualMethod chooses between WTD and STL (material always STL). The active Under path (TF_getOpenAllThresholdPO → TF_getPODetail) does not force STL.",
+"abap": "ZFI_DAS_POSTATUS-ACCRUALMETHOD (get_status / apply_status) → calculate_accrual; text via zcl_fi_das_utility=>get_accrual_method_text in apply_odata_format.",
+"business": "How completed services are determined: Work To Date (amount entered on the PO) or Straight Line (time-based). Material lines are always Straight Line without amounts. Stored per line in ZFI_DAS_POSTATUS.",
+"note": "The forced STL for Under exists only in TF_getOpenAllPO with threshold 2, which is not used by the active Under flow."
+},
+{
+"ui": "Goods Received to Date",
+"technical": "GRVALUE",
+"sections": "Over, Under, Information",
+"poTypes": "Material",
+"processing": "Aggregated",
+"xsa": "TF_getPOGRValue uses material PSTYPE 0 and EKBE.BEWTP = E; MENGE × NETPR / PEINH with SHKZG sign and JPY/VND factor.",
+"abap": "ZI_FI_DAS_EKBE (BEWTP E, BUDAT ≤ get_history_cutoff_date) → get_history / apply_history (truncated to 2 decimals).",
+"business": "Value of goods received on the PO line up to the cutoff date (GR postings in EKBE, quantity × price; reversals subtract). Base for Amount to be Accrued on Material lines. Cutoff = end of previous month on days 1–6, else end of current month.",
+"note": ""
+},
+{
+"ui": "Goods Received to Date (USD)",
+"technical": "GRVALUE_USD",
+"sections": "Over, Under, Information",
+"poTypes": "Material",
+"processing": "Aggregated",
+"xsa": "Each GR history row is converted to USD, rounded and then summed; NULL when no GR exists (left join, no IFNULL).",
+"abap": "get_history: per-row convert_to_usd (rate from ZFI_DAS_EXCHRT), summed → apply_history.",
+"business": "Goods Received to Date converted to USD.",
+"note": "ABAP returns 0 when there is no GR history, XSA returns NULL; displayed value is the same, filtering/sorting on empty values differs."
+},
+{
+"ui": "Invoice Amount to Date",
+"technical": "INVVALUE",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Aggregated",
+"xsa": "TF_getPOInvValue aggregates EKBE invoice history for BEWTP Q/N and VGABE 2/3 with SHKZG sign; IFNULL to 0 in CV_getOpenPO.",
+"abap": "ZI_FI_DAS_EKBE (BEWTP Q/N, VGABE 2/3, WRBTR) → get_history / apply_history.",
+"business": "Invoices posted to the PO line up to the cutoff date (EKBE invoice postings, document currency). Already invoiced amounts are not accrued again.",
+"note": ""
+},
+{
+"ui": "Invoice Amount to Date (USD)",
+"technical": "INVVALUE_USD",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Aggregated",
+"xsa": "Individual invoice history rows are converted to USD before aggregation; NULL when no invoice exists.",
+"abap": "get_history: per-row convert_to_usd of WRBTR (rate from ZFI_DAS_EXCHRT), summed → apply_history.",
+"business": "Invoice Amount to Date converted to USD.",
+"note": "ABAP returns 0 when there is no invoice history, XSA returns NULL; displayed value is the same, filtering/sorting on empty values differs."
+},
+{
+"ui": "Invoice Value – calculated",
+"technical": "INVVALUE_CAL",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "The calculation view maps a negative or zero invoice amount to zero.",
+"abap": "apply_calculation → calculate_invoice_value (max(0, INVVALUE)).",
+"business": "Invoice value used in the calculation – negative totals (credit memos above invoices) are treated as 0.",
+"note": ""
+},
+{
+"ui": "Amount to be Accrued",
+"technical": "AMOUNTACCRUED",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "Service: MAX(0, TOTWRKCOMPAMT − INVVALUE_CAL). Material: MAX(0, GRVALUE − INVVALUE_CAL).",
+"abap": "apply_calculation → calculate_accrued_amount (service TOTWRKCOMPAMT, material GRVALUE, minus INVVALUE_CAL, floored at 0).",
+"business": "The result of the review: amount Finance accrues this month. Service: Services Completed − invoiced; Material: Goods Received − invoiced; never below 0.",
+"note": ""
+},
+{
+"ui": "Amount to be Accrued – formatted",
+"technical": "AMOUNTACCRUED_CHAR",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Formatted",
+"xsa": "Final wrapper formats the value with two decimals according to the user decimal format.",
+"abap": "apply_odata_format: zcl_fi_das_utility=>format_odata_amount (2 decimals, grouping).",
+"business": "Amount to be Accrued as display text in the user's decimal notation.",
+"note": ""
+},
+{
+"ui": "Amount to be Accrued (USD)",
+"technical": "AMOUNTACCRUED_USD",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "ROUND(EXCHANGERATE × AMOUNTACCRUED, 2) in CV_getOpenPO; rate from ZT_EDGE_EXCHANGERATE.",
+"abap": "apply_currency: round(AMOUNTACCRUED × EXCHANGERATE, 2) half-up; rate from get_exchange_rate (ZFI_DAS_EXCHRT).",
+"business": "Amount to be Accrued in USD (rounded to 2 decimals) – used for reporting and the accrual files.",
+"note": ""
+},
+{
+"ui": "Status",
+"technical": "STATUS",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "ZT_EDGE_SERVICEPO_STATUS.STATUS with read-time CASE logic (review day). PO_CLOSURE = true always gives Reviewed; old Reviewed entries may be shown as Pending.",
+"abap": "ZFI_DAS_POSTATUS-STATUS (get_status / apply_status) → determine_status (get_review_action, get_review_day); Pending when no status row.",
+"business": "Pending or Reviewed for the current month. Reviewed is valid only for the current review cycle and turns back to Pending automatically in the next month after the review day (ACCRUAL_REVIEW_DATE); lines marked Eligible for Closure stay Reviewed.",
+"note": ""
+},
+{
+"ui": "Mark as Reviewed",
+"technical": "MARKASREVIEWED",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Synthetic",
+"xsa": "Final Open/Threshold functions return literal false; the UI state changes interactively.",
+"abap": "apply_status clears the flag; apply_odata_format maps it to false via zcl_fi_das_utility=>bool_to_text.",
+"business": "Checkbox the reviewer ticks to confirm the line. Always unticked when the data is loaded; on save the UI sends Status = Reviewed.",
+"note": ""
+},
+{
+"ui": "Reviewed By",
+"technical": "REVIWED_BY",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "ZT_EDGE_SERVICEPO_STATUS.REVIWED_BY (historical typo in the column name).",
+"abap": "ZFI_DAS_POSTATUS-REVIEWED_BY → get_status / apply_status, exposed as output field REVIWED_BY (ZFI_DAS_OVER_UNDER).",
+"business": "E-mail of the user who last saved the review.",
+"note": "Only the DB column is renamed (ZFI_DAS_POSTATUS-REVIEWED_BY); the OData field keeps the name REVIWED_BY, so the contract is unchanged."
+},
+{
+"ui": "Last Update On",
+"technical": "CHANGED_ON",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Formatted",
+"xsa": "ZT_EDGE_SERVICEPO_STATUS.CHANGED_ON; XSA uses UTCTOLOCAL(..., CET).",
+"abap": "ZFI_DAS_POSTATUS-CHANGED_ON → get_status / apply_status via zcl_fi_das_utility=>utc_to_cet_timestamp.",
+"business": "When the review was last saved (CET).",
+"note": ""
+},
+{
+"ui": "Eligible for Closure",
+"technical": "PO_CLOSURE",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "ZT_EDGE_SERVICEPO_STATUS.PO_CLOSURE; a missing value is mapped to false in the final wrappers.",
+"abap": "ZFI_DAS_POSTATUS-PO_CLOSURE → apply_status (is_closed); text via zcl_fi_das_utility=>bool_to_text in apply_odata_format.",
+"business": "Reviewer confirms that the PO line is fully delivered and can be closed. On save the line is closed in ECC (final invoice flag via BAPI_PO_CHANGE) and Finance is informed by e-mail.",
+"note": ""
+},
+{
+"ui": "Closure Flag",
+"technical": "POCLOSURE_FLAG",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "Derived from PO_CLOSURE: true = 1, otherwise 0.",
+"abap": "apply_closure: 1 if PO_CLOSURE is true, otherwise 0.",
+"business": "1 when the line is marked Eligible for Closure – the UI then locks all editable fields of the row.",
+"note": ""
+},
+{
+"ui": "PO Owner",
+"technical": "POOWNER_EMAIL",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "Derived from EKPO.PO_REQUESTOR in the PO Owner flow; selection also matches on EKPO.PO_PREPARER.",
+"abap": "ZI_FI_DAS_PO_BASE-POREQUESTOR (EKPO.PO_REQUESTOR) lowercased in get_keys (owner filter on requestor or preparer) → apply_detail (zcl_fi_das_utility=>normalize_email).",
+"business": "PO Owner (requestor on the PO, EKPO-PO_REQUESTOR) – the person responsible for reviewing the line and the recipient of notifications. PO Owners see only their own lines.",
+"note": ""
+},
+{
+"ui": "PO Preparer",
+"technical": "PO_PREPARER",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Formatted",
+"xsa": "LOWER(EKPO.PO_PREPARER).",
+"abap": "ZI_FI_DAS_PO_BASE-POPREPARER (EKPO.PO_PREPARER) → get_details / apply_detail (zcl_fi_das_utility=>normalize_email).",
+"business": "Person who created the PO (EKPO-PO_PREPARER). Sees the same lines as the PO Owner and also receives reminders.",
+"note": ""
+},
+{
+"ui": "GL Account",
+"technical": "GLACCOUNT",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Aggregated",
+"xsa": "EKKN.SAKTO; LTRIM of leading zeros and STRING_AGG with delimiter ;.",
+"abap": "ZI_FI_DAS_EKKN-SAKTO → get_accounts / apply_account (zcl_fi_das_utility=>alpha_output, append_delimited with ;).",
+"business": "GL account(s) of the account assignment (EKKN-SAKTO). Several assignments are separated by ';'.",
+"note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
+},
+{
+"ui": "Cost Center",
+"technical": "COSTCENTER",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Aggregated",
+"xsa": "EKKN.KOSTL; LTRIM of leading zeros and STRING_AGG.",
+"abap": "ZI_FI_DAS_EKKN-KOSTL → get_accounts / apply_account (alpha_output, append_delimited with ;).",
+"business": "Cost center(s) charged by the PO line (EKKN-KOSTL), ';'-separated. Used for the access scope of TBS/Finance users.",
+"note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
+},
+{
+"ui": "Cost Center Description",
+"technical": "COSTCENTERDESC",
+"sections": "Information",
+"poTypes": "All",
+"processing": "Synthetic",
+"xsa": "TF_getExclusionPOs explicitly returns NULL AS COSTCENTERDESC.",
+"abap": "apply_exclusion clears the field (ZFI_DAS_EXCLUDE).",
+"business": "Not used – always empty.",
+"note": ""
+},
+{
+"ui": "Management Unit",
+"technical": "MANAGEUNIT",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Aggregated",
+"xsa": "CSKS.ZZRPTUN via the EKKN cost-center assignment; STRING_AGG.",
+"abap": "ZI_FI_DAS_CSKS-ZZRPTUN (valid on today) → get_accounts / apply_account (append_delimited with ;).",
+"business": "Management unit of the cost center (CSKS-ZZRPTUN). Used for the access scope of TBS/Finance users.",
+"note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
+},
+{
+"ui": "Internal Order",
+"technical": "INTERNALORDER",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Aggregated",
+"xsa": "EKKN.AUFNR; LTRIM of leading zeros and STRING_AGG.",
+"abap": "ZI_FI_DAS_EKKN-AUFNR → get_accounts / apply_account (alpha_output, append_delimited with ;).",
+"business": "Internal order(s) of the account assignment (EKKN-AUFNR).",
+"note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
+},
+{
+"ui": "Profit Center",
+"technical": "PROFITCENTER",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Aggregated",
+"xsa": "EKKN.PRCTR; STRING_AGG.",
+"abap": "ZI_FI_DAS_EKKN-PRCTR → get_accounts / apply_account (append_delimited with ;).",
+"business": "Profit center(s) of the account assignment (EKKN-PRCTR).",
+"note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
+},
+{
+"ui": "Asset Id",
+"technical": "ASSETID",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Aggregated",
+"xsa": "EKKN.ANLN1; LTRIM of leading zeros and STRING_AGG (blank values skipped).",
+"abap": "ZI_FI_DAS_EKKN-ANLN1 → get_accounts / apply_account (alpha_output, append_delimited, trim_delimiters).",
+"business": "Asset number when the line is capitalised on an asset (EKKN-ANLN1).",
+"note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
+},
+{
+"ui": "Split Accounting %",
+"technical": "DISTPERCENTAGE",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Aggregated",
+"xsa": "EKKN.VPROZ; STRING_AGG for multiple account assignments.",
+"abap": "ZI_FI_DAS_EKKN-VPROZ → get_accounts / apply_account (NUMBER = RAW, append_delimited with ;).",
+"business": "Share of the line per account assignment in % (EKKN-VPROZ), in the same order as GL account / cost center.",
+"note": "XSA STRING_AGG has no ORDER BY, so the order of multiple account assignments is nondeterministic; ABAP sorts by EKKN-ZEKKN. Single-assignment values are identical."
+},
+{
+"ui": "Order Quantity",
+"technical": "ORDERQUANTITY",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "EKPO.MENGE.",
+"abap": "ZI_FI_DAS_PO_BASE-ORDERQUANTITY (EKPO.MENGE) → get_details / apply_detail (zcl_fi_das_utility=>truncate_decimal, 2 decimals).",
+"business": "Ordered quantity of the PO line (EKPO-MENGE).",
+"note": ""
+},
+{
+"ui": "Activity Number",
+"technical": "ZACTIVITYNBR",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "EKPO.ZACTIVITYNBR.",
+"abap": "ZI_FI_DAS_PO_BASE-ZACTIVITYNBR (EKPO.ZACTIVITYNBR) → get_details / apply_detail.",
+"business": "Activity number from the PO line (EKPO-ZACTIVITYNBR).",
+"note": ""
+},
+{
+"ui": "Last Notified On",
+"technical": "LAST_NOTIF_ON",
+"sections": "Over",
+"poTypes": "All",
+"processing": "Aggregated",
+"xsa": "MAX(ZT_POLINE_AUDIT.CHANGEDON) per PONUMBER + LINEITEM, UTCTOLOCAL(..., CET).",
+"abap": "ZFI_DAS_PO_AUDIT MAX(CHANGEDON) → get_notifications / apply_notification (zcl_fi_das_utility=>utc_to_cet_timestamp).",
+"business": "When TBS/Finance last sent \"Notify PO Owner\" for this line (CET). Over tab only.",
+"note": ""
+},
+{
+"ui": "Notified Today",
+"technical": "NOTIF_24_HR",
+"sections": "Over",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "DAYS_BETWEEN(CURRENT_UTCTIMESTAMP, MAX(CHANGEDON)) = 0.",
+"abap": "get_notifications / apply_notification: zcl_fi_das_utility=>is_current_utc_day(MAX CHANGEDON).",
+"business": "True when the owner was already notified today – the UI blocks another notification.",
+"note": ""
+},
+{
+"ui": "Exclusion Rule",
+"technical": "RULETYPE",
+"sections": "Information",
+"poTypes": "All",
+"processing": "Aggregated",
+"xsa": "ZT_EDGE_EXCLUSIONPO.RULETYPE; one PO item may have several rules aggregated with ;.",
+"abap": "ZFI_DAS_PO_EXCL-RULETYPE → get_exclusions (sorted, aggregated with ;) / apply_exclusion.",
+"business": "Code(s) of the exclusion rule(s) that removed the line from accrual: GL, CC, PC, PO, VD, IV.",
+"note": "XSA STRING_AGG has no ORDER BY (nondeterministic order); ABAP sorts rule types. Same set of values and delimiter."
+},
+{
+"ui": "Rule Type Text",
+"technical": "RULETYPETEXT",
+"sections": "Information",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "CASE mapping of GL, CC, PC, PO, VD and IV to user text, aggregated with ;.",
+"abap": "get_exclusions with get_rule_text (GL/CC/PC/PO/VD/IV texts) / apply_exclusion.",
+"business": "Readable reason for the exclusion, e.g. \"Cost Element (GL/BL)\", \"Cost Center\", \"Vendor\".",
+"note": "Texts identical; aggregation order follows RULETYPE (see RULETYPE ordering note)."
+},
+{
+"ui": "Check Flag",
+"technical": "CHECKFLAG",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Synthetic",
+"xsa": "Technical field of the final contract with no active business value (blank literal).",
+"abap": "apply_odata_format clears the field.",
+"business": "Not used – always empty.",
+"note": ""
+},
+{
+"ui": "PO Value (Company Code)",
+"technical": "POVALUE_COCO",
+"sections": "Over, Under, Information",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "EKPO.BRTWR ×100 for JPY/VND (TF_getPODetailQuery), i.e. same value as POVALUE.",
+"abap": "apply_currency: POVALUE_COCO = POVALUE.",
+"business": "Same value as PO Value; kept for the UI.",
+"note": ""
+},
+{
+"ui": "Services Completed Amount (CoCd field)",
+"technical": "TOTWRKCOMPAMT_COCDECURR",
+"sections": "Over, Under",
+"poTypes": "Service",
+"processing": "Calculated",
+"xsa": "totWrkCompAmt_cocdecurr = SF_accrualMethod totWrkCompAmt_usd_out (USD value despite the name).",
+"abap": "apply_currency: convert_to_usd(TOTWRKCOMPAMT).",
+"business": "Services Completed Amount in USD, delivered in the company code field for the UI.",
+"note": "Both systems fill it with the USD conversion despite the field name."
+},
+{
+"ui": "Amount to be Accrued (CoCd field)",
+"technical": "AMOUNTACCRUED_COCDECURR",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "TOTWRKCOMPAMT_COCDECURR − INVVALUE_COCDECURR in CV_getOpenPO.",
+"abap": "apply_currency: TOTWRKCOMPAMT_COCDECURR − INVVALUE_COCDECURR.",
+"business": "Amount to be Accrued in the company code field (Services Completed − invoices in local currency).",
+"note": ""
+},
+{
+"ui": "Amount to be Accrued (USD) – formatted",
+"technical": "AMOUNTACCRUED_USD_CHAR",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Formatted",
+"xsa": "Final wrapper formats AMOUNTACCRUED_USD with two decimals and the user decimal format.",
+"abap": "apply_odata_format: zcl_fi_das_utility=>format_odata_amount (2 decimals, grouping).",
+"business": "Amount to be Accrued (USD) as display text.",
+"note": ""
+},
+{
+"ui": "Goods Received to Date (CoCd field)",
+"technical": "GRVALUE_COCDECURR",
+"sections": "Over, Under",
+"poTypes": "Material",
+"processing": "Aggregated",
+"xsa": "TF_getPOGRValue grvalue_cocdecurr (same formula as GRVALUE), IFNULL to 0.",
+"abap": "apply_history: GRVALUE_COCDECURR = GRVALUE.",
+"business": "Same value as Goods Received to Date; kept for the UI.",
+"note": ""
+},
+{
+"ui": "Invoice Amount to Date (CoCd currency)",
+"technical": "INVVALUE_COCDECURR",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Aggregated",
+"xsa": "TF_getPOInvValue sum of DMBTR with SHKZG sign and JPY/VND factor, IFNULL to 0.",
+"abap": "ZI_FI_DAS_EKBE-DMBTR → get_history / apply_history.",
+"business": "Invoices posted so far in company code currency (EKBE-DMBTR).",
+"note": ""
+},
+{
+"ui": "Edge WTD Amount",
+"technical": "EDGEWTDAMT",
+"sections": "Over, Under",
+"poTypes": "Service",
+"processing": "Read",
+"xsa": "ZT_EDGE_SERVICEPO_STATUS.TOTALWORKCOMPLTODATE.",
+"abap": "ZFI_DAS_POSTATUS-TOTALWORKCOMPLTODATE → get_status / apply_status.",
+"business": "Services Completed Amount last saved by the reviewer (ZFI_DAS_POSTATUS).",
+"note": ""
+},
+{
+"ui": "Changed Date",
+"technical": "CHANGEDDATE",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "ZT_EDGE_SERVICEPO_STATUS.CHANGEDDATE with review-day CASE logic in TF_getPODetail.",
+"abap": "ZFI_DAS_POSTATUS → apply_status / determine_review.",
+"business": "Date of the last review save (UTC) – used to decide whether Reviewed is still valid this month.",
+"note": ""
+},
+{
+"ui": "Changed Time",
+"technical": "CHANGEDTIME",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Calculated",
+"xsa": "ZT_EDGE_SERVICEPO_STATUS.CHANGEDTIME with review-day CASE logic in TF_getPODetail.",
+"abap": "ZFI_DAS_POSTATUS → apply_status / determine_review.",
+"business": "Time of the last review save (UTC).",
+"note": ""
+},
+{
+"ui": "Account Assignment No.",
+"technical": "BBP_ACC_NO",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Aggregated",
+"xsa": "EKKN.ZEKKN aggregated per PO item.",
+"abap": "ZI_FI_DAS_EKKN-ZEKKN → get_accounts / apply_account (append_delimited with ;).",
+"business": "Sequence numbers of the account assignment lines (EKKN-ZEKKN).",
+"note": "Same aggregation-order caveat as other account fields (XSA STRING_AGG unordered, ABAP sorted by ZEKKN)."
+},
+{
+"ui": "User Name",
+"technical": "USERNAME",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "SAP user of the PO Owner via CV_getUserDetails (joined on POOWNER_EMAIL).",
+"abap": "get_users (AMDP on USR21/ADRP/ADR6/USR01/USR02) → apply_user.",
+"business": "SAP user ID of the PO Owner.",
+"note": ""
+},
+{
+"ui": "Full Name",
+"technical": "FULL_NAME",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "Full name of the PO Owner via CV_getUserDetails (joined on POOWNER_EMAIL).",
+"abap": "get_users (ADRP) → apply_user.",
+"business": "Full name of the PO Owner from the SAP user master.",
+"note": ""
+},
+{
+"ui": "Decimal Format",
+"technical": "DECIMAL_FORMAT",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "Decimal notation of the PO Owner via CV_getUserDetails (joined on POOWNER_EMAIL).",
+"abap": "get_users (USR01) → apply_user; also used by get_decimal_format (default X).",
+"business": "Decimal notation of the PO Owner's SAP user (USR01-DCPFM). The formatting of the *_CHAR amounts uses the notation of the logged-in user.",
+"note": ""
+},
+{
+"ui": "Date Format",
+"technical": "DATFM",
+"sections": "Over, Under",
+"poTypes": "All",
+"processing": "Read",
+"xsa": "Date format of the PO Owner via CV_getUserDetails (joined on POOWNER_EMAIL).",
+"abap": "get_users (USR01) → apply_user.",
+"business": "Date format of the PO Owner's SAP user (USR01-DATFM).",
+"note": ""
+}
+],
+"date": "17 Dec 2026"
+}</script>
+<script>
+const RAW=document.getElementById('das-data').textContent,ORIG=JSON.parse(RAW);
+let hsh=0;for(const c of RAW)hsh=(hsh*31+c.charCodeAt(0))|0;const KEY='das-mo:'+location.pathname;
+let D=ORIG,dirty=false;try{const dr=JSON.parse(localStorage.getItem(KEY)||'null');if(dr&&dr.base===hsh){D=dr.data;dirty=true}}catch(e){}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ORDER=['Migrated','New','In progress','To do','Blocker','Obsolete','Not needed'];
+const COL={'Migrated':'#1e8e3e','New':'#007c89','In progress':'#e8a33d','To do':'#5b5fc7','Blocker':'#c5221f','Obsolete':'#aab2bd','Not needed':'#cfd5dc'};
+// column: [header, key, style]  style: code | b (bold) | small | badge | method | arrow
+const S={
+tables:{title:'Tables',desc:'HANA tables used by XSA and their ECC equivalent',cols:[['HANA table','hana','code'],['ECC table','ecc','code'],['Status','status','badge']]},
+endpoints:{title:'Endpoints',desc:'Dashboard and Configuration app endpoints',group:'app',
+ cols:[['XSA endpoint','xsa','code'],['','','arrow'],['SEGW service','service','code'],['SEGW endpoint','ep','code'],['Method','method','method'],['ABAP implementation','abap','small code'],['Status','status','badge']]},
+jobs:{title:'Background jobs',desc:'',
+ cols:[['XSA job','job','b'],['Schedule (CET)','sched',''],['XSA implementation','xsa','code'],['','','arrow'],['ABAP report','abap','code'],['Status','status','badge']]},
+xsa:{title:'XSA objects',desc:'XSA development objects relevant for the migration and their ABAP replacement',group:'type',
+ cols:[['XSA object','obj','code'],['','','arrow'],['ABAP replacement','abap',''],['Status','status','badge']]},
+flow:{title:'Data flow',html:true},
+mapping:{title:'Dashboard fields',desc:'',sections:true,
+ cols:[['UI field','ui','b'],['Technical field','technical','code'],['PO type','poTypes','small nw'],['Processing','processing','small'],['XSA','xsa','small'],['ABAP','abap','small']]}
+};
+const ed=(r,k,cls)=>`<span data-f="${k}" class="${cls}">${esc(r[k])}</span>`;
+function cell(r,[h,k,s]){
+ if(s==='arrow')return `<td class="arrow">${'→'}</td>`;
+ if(s==='badge'&&document.body.classList.contains('edit'))return `<td><select class="stsel" data-sel="${k}">${(ORDER.includes(r[k])?ORDER:[r[k],...ORDER]).map(o=>`<option${o===r[k]?' selected':''}>${esc(o)}</option>`).join('')}</select></td>`;
+ if(s==='badge')return `<td><span data-f="${k}" class="b b-${String(r[k]).replace(/\s/g,'')}">${esc(r[k])}</span></td>`;
+ if(s==='method')return `<td><span data-f="${k}" class="m m-${esc(r[k])}">${esc(r[k])}</span></td>`;
+ if(k==='ui')return `<td><b>${ed(r,'ui','t')}</b><div class="note">${ed(r,'business','')}</div></td>`;
+ if(k==='abap'&&r.note!==undefined)return `<td class="small">${ed(r,'abap','')}${r.note||document.body.classList.contains('edit')?`<div class="note">ℹ ${ed(r,'note','')}</div>`:''}</td>`;
+ return `<td class="${s==='small code'?'small':s.startsWith('small')?s:''}">${s==='b'?'<b>':''}${ed(r,k,s.includes('code')?'code':'')}${s==='b'?'</b>':''}</td>`}
+const F={};Object.keys(S).forEach(k=>F[k]={q:'',st:new Set(),sec:'All',po:''});
+const sk='status';
+function cards(){let ch='';['tables','endpoints','jobs','xsa'].forEach(k=>{const R=D[k],c=R.reduce((a,r)=>(a[r.status]=(a[r.status]||0)+1,a),{}),n=R.length,act=n-(c['Obsolete']||0)-(c['Not needed']||0),done=(c['Migrated']||0)+(c['New']||0);
+ ch+=`<div class="card" data-k="${k}"><h3>${S[k].title}</h3><div class="big">${done} / ${act}</div><div class="sub">migrated of relevant · ${n} total</div><div class="bar">${ORDER.filter(s=>c[s]).map(s=>`<span title="${s}: ${c[s]}" style="width:${c[s]/n*100}%;background:${COL[s]}"></span>`).join('')}</div><div class="sub" style="margin-top:6px">${ORDER.filter(s=>c[s]).map(s=>`${s} ${c[s]}`).join(' · ')}</div></div>`});
+ document.getElementById('cards').innerHTML=ch}
+function tools(k){const s=S[k],f=F[k];let h=`<input placeholder="Search…" data-k="${k}" value="${esc(f.q)}">`;
+ if(s.sections){h+=`<span class="seg">${['All','Over','Under','Information'].map(x=>`<button data-sec="${x}" data-k="${k}" class="${f.sec===x?'on':''}">${x==='All'?'All':x==='Information'?'For Information Only':x==='Over'?'Over threshold':'Under threshold'}</button>`).join('')}</span>`;
+  h+=['All','Service','Material'].map(x=>`<button class="chip ${(f.po||'All')===x?'on':''}" data-po="${x}" data-k="${k}">${x}</button>`).join('')}
+ else if(s.cols.some(c=>c[2]==='badge')){h+=ORDER.filter(x=>D[k].some(r=>r.status===x)).map(x=>`<button class="chip ${f.st.has(x)?'on':''}" data-k="${k}" data-s="${x}">${x} (${D[k].filter(r=>r.status===x).length})</button>`).join('')}
+ h+=`<button class="btn addrow" data-add="${k}">+ Add row</button><span class="count" id="c-${k}"></span>`;
+ document.getElementById('tl-'+k).innerHTML=h}
+function render(k){const s=S[k],f=F[k];let h='',last=null,last2=null,n=0;const ncol=s.cols.length+1;
+ D[k].forEach((r,i)=>{if(f.st.size&&!f.st.has(r.status))return;if(f.q&&!JSON.stringify(r).toLowerCase().includes(f.q))return;
+  if(s.sections){const sec=r.sections||'';if(f.sec!=='All'&&!sec.includes(f.sec))return;if(f.po&&!(r.poTypes||'').match(new RegExp(f.po+'|All')))return}
+  if(s.group){const g=r[s.group];if(g!==last){h+=`<tr class="grp"><td colspan="${ncol}">${esc(g)}</td></tr>`;last=g;last2=null}}
+  if(s.sub){const g2=r[s.sub];if(g2&&g2!==last2){h+=`<tr class="grp2"><td colspan="${ncol}">${esc(g2)}</td></tr>`}last2=g2}
+  h+=`<tr data-i="${i}">${s.cols.map(c=>cell(r,c)).join('')}<td style="width:18px"><button class="rowbtn" title="Delete row" data-del="${k}" data-i="${i}">✕</button></td></tr>`;n++});
+ document.getElementById('t-'+k).innerHTML=h||`<tr><td colspan="${ncol}" class="small">No rows.</td></tr>`;
+ document.getElementById('c-'+k).textContent=`${n} of ${D[k].length}`;
+ document.querySelectorAll(`#t-${k} [data-f]`).forEach(e=>e.contentEditable=document.body.classList.contains('edit'))}
+function build(){let nh='',ph='';const cur=document.querySelector('nav button.active')?.dataset.k||'tables';
+ Object.entries(S).forEach(([k,s])=>{nh+=`<button data-k="${k}" class="${k===cur?'active':''}">${s.title}${s.html?'':`<span class="n">${D[k].length}</span>`}</button>`;
+  if(s.html){ph+=`<section class="panel ${k===cur?'active':''}" id="p-${k}" style="padding:0;overflow:hidden"><iframe id="df" title="Data flow" style="width:100%;height:5000px;border:0;display:block"></iframe></section>`;return}
+  ph+=`<section class="panel ${k===cur?'active':''}" id="p-${k}"><h2>${s.title}</h2>${s.desc?`<p class="desc">${s.desc}</p>`:''}<div class="tools" id="tl-${k}"></div>
+  <table><thead><tr>${s.cols.map(c=>`<th>${c[0]}</th>`).join('')}<th></th></tr></thead><tbody id="t-${k}"></tbody></table></section>`});
+ nav.innerHTML=nh;panels.innerHTML=ph;df.srcdoc=document.getElementById('df-src').textContent;df.onload=dfFit;Object.keys(S).filter(k=>!S[k].html).forEach(k=>{tools(k);render(k)});cards()}
+function dfFit(){try{const h=df.contentDocument.documentElement.scrollHeight;if(h)df.style.height=h+'px'}catch(e){}}
+build();
+const persist=()=>{localStorage.setItem(KEY,JSON.stringify({base:hsh,data:D}));dirty=true;bSave.classList.add('dirty')};
+if(dirty)bSave.classList.add('dirty');
+const toast=m=>{let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2500)};
+const idb=(mode,fn)=>new Promise((ok,ko)=>{const o=indexedDB.open('das-mo',1);o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>ko(o.error);o.onsuccess=()=>{try{const tx=o.result.transaction('h',mode),rq=fn(tx.objectStore('h'));tx.oncomplete=()=>ok(rq.result);tx.onerror=tx.onabort=()=>ko(tx.error)}catch(e){ko(e)}}});
+function fileHtml(){const doc=document.documentElement.cloneNode(true);doc.querySelector('body').className='';
+ doc.querySelector('#das-data').textContent=JSON.stringify(D).replace(/<\//g,'<\\/');
+ ['#cards','#nav','#panels'].forEach(s=>doc.querySelector(s).innerHTML='');doc.querySelector('#toast')?.remove();
+ doc.querySelector('#bEdit').textContent='✎ Edit';doc.querySelector('#bEdit').className='';doc.querySelector('#bSave').className='';
+ return '<!DOCTYPE html>\n'+doc.outerHTML}
+async function save(){document.activeElement?.blur?.();const html=fileHtml();
+ try{if(window.showSaveFilePicker){let h=null;try{h=await idb('readonly',s=>s.get(KEY))}catch(e){}
+   if(h&&(await h.requestPermission({mode:'readwrite'}))!=='granted')h=null;
+   if(!h){h=await showSaveFilePicker({suggestedName:decodeURIComponent(location.pathname.split('/').pop()||'DAS_Migration_Overview.html'),types:[{description:'HTML',accept:{'text/html':['.html']}}]});try{await idb('readwrite',s=>s.put(h,KEY))}catch(e){}}
+   const w=await h.createWritable();await w.write(html);await w.close();toast('Saved to '+h.name)}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=decodeURIComponent(location.pathname.split('/').pop()||'DAS_Migration_Overview.html');a.click();toast('Browser does not support direct save – file downloaded')}
+  localStorage.removeItem(KEY);dirty=false;bSave.classList.remove('dirty')}
+ catch(e){if(e.name!=='AbortError')toast('Save failed: '+e.message)}}
+bSave.onclick=save;
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}});
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+function show(k){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.k===k));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='p-'+k));if(S[k].html)dfFit()}
+nav.onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.k)};
+cards.onclick=e=>{const c=e.target.closest('.card');if(c){show(c.dataset.k);nav.scrollIntoView({behavior:'smooth'})}};
+panels.addEventListener('input',e=>{const f=e.target.dataset?.f;if(f&&e.target.isContentEditable){const tr=e.target.closest('tr'),k=e.target.closest('section').id.slice(2);D[k][tr.dataset.i][f]=e.target.innerText.trim();persist();return}
+ if(e.target.tagName==='INPUT'){const k=e.target.dataset.k;F[k].q=e.target.value.toLowerCase();render(k)}});
+panels.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+ if(b.dataset.s){F[k].st.has(b.dataset.s)?F[k].st.delete(b.dataset.s):F[k].st.add(b.dataset.s);tools(k);render(k)}
+ else if(b.dataset.sec){F[k].sec=b.dataset.sec;tools(k);render(k)}
+ else if(b.dataset.po){F[k].po=b.dataset.po==='All'?'':b.dataset.po;tools(k);render(k)}
+ else if(b.dataset.del){if(confirm('Delete this row?')){D[b.dataset.del].splice(+b.dataset.i,1);persist();build()}}
+ else if(b.dataset.add){const kk=b.dataset.add,tmpl=D[kk][D[kk].length-1]||{};const r={};Object.keys(tmpl).forEach(x=>r[x]=['group','app','service','type','area','sections','status'].includes(x)?tmpl[x]:'');
+  if(S[kk].sections)r.sections=F[kk].sec==='All'?'Over, Under, Information':F[kk].sec;D[kk].push(r);persist();F[kk].q='';F[kk].st.clear();tools(kk);render(kk);
+  document.querySelector(`#t-${kk} tr[data-i="${D[kk].length-1}"] [data-f]`)?.focus()}});
+panels.addEventListener('change',e=>{const f=e.target.dataset?.sel;if(!f)return;const tr=e.target.closest('tr'),k=e.target.closest('section').id.slice(2);D[k][tr.dataset.i][f]=e.target.value;persist();tools(k);render(k);cards()});
+panels.addEventListener('focusout',e=>{const f=e.target.dataset?.f;if(!f)return;const tr=e.target.closest('tr'),k=e.target.closest('section').id.slice(2);
+ const v=e.target.innerText.trim();if(D[k][tr.dataset.i][f]!==v){D[k][tr.dataset.i][f]=v;persist()}if(['status','method','app','service'].includes(f)){tools(k);render(k);cards()}});
+panels.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.f&&!e.shiftKey){e.preventDefault();e.target.blur()}});
+bEdit.onclick=()=>{document.body.classList.toggle('edit');bEdit.classList.toggle('on');bEdit.textContent=document.body.classList.contains('edit')?'✓ Done':'✎ Edit';Object.keys(S).filter(k=>!S[k].html).forEach(render);if(!document.body.classList.contains('edit'))cards()};
+</script></body></html>

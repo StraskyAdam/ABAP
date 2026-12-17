@@ -319,14 +319,14 @@ body{background:#fff}
 
   <div class="box-white">
     <div style="font-size:0.82rem;color:#4a5568;line-height:1.7;margin-bottom:14px;">
-      XSA read ECC tables replicated to HANA via SDI. ABAP reads ECC directly through CDS views <code>ZI_FI_DAS_*</code>.
+      All dashboard reads go through CDS views <code>ZI_FI_DAS_*</code> on ECC. Each view can read either the live ECC table or a frozen copy of it, so that month-end review can work on a stable snapshot while ECC keeps changing.
       Every view has the parameter <code>p_use_replication</code> and a <code>*_SRC</code> view with a UNION of the live table and its replicated copy <code>ZFI_DAS_*</code>.
       <code>ZCL_FI_DAS_DASHBOARD=&gt;get_use_replication</code> decides which one is used.
     </div>
     <div class="sum-grid">
       <div class="sum-card"><div class="sum-val">REPLICATION_TO</div><div class="sum-label">ZFI_DAS_CONF_VAL day. Today ≤ day → replicated snapshot, else live ECC. Missing / empty → live.</div></div>
       <div class="sum-card"><div class="sum-val">ZFI_DAS_REPLICATION</div><div class="sum-label">Report copying EKKO, EKPO, EKKN, EKBE, T001, LFA1, CSKS, CSKT, USR01/02/21, ADRP, ADR6, ZFI_ACCRUAL_EXCL → ZFI_DAS_*</div></div>
-      <div class="sum-card"><div class="sum-val">ZFI_DAS_BUKRS</div><div class="sum-label">Company code scope per table for live reads (replaces the SDI subscription filter)</div></div>
+      <div class="sum-card"><div class="sum-val">ZFI_DAS_BUKRS</div><div class="sum-label">Company code scope per table for live reads (table name + company code)</div></div>
       <div class="sum-card"><div class="sum-val">ZI_FI_DAS_PO_BASE</div><div class="sum-label">EKPO ⋈ EKKO ⋈ T001 ⟕ LFA1 — one row per open PO line</div></div>
     </div>
     <div style="margin-top:14px;font-size:0.74rem;color:#4a5568;line-height:1.7;">
@@ -397,7 +397,7 @@ body{background:#fff}
           AMOUNTACCRUED_USD = ROUND(AMOUNTACCRUED × EXCHANGERATE, 2)
         </div>
       </div>
-      <div class="s-diff">🔁 XSA: calculated attribute in the calculation views · ABAP: one method per row.</div>
+      <div class="s-diff">ℹ Negative invoice values are treated as 0. Exchange rate comes from ZFI_DAS_EXCHRT (PO currency → USD); missing rate raises an error for the whole request.</div>
       <div class="field-biz">💼 Business: The journal entry amount Finance needs to post as accrual.</div>
     </div>
 
@@ -426,7 +426,7 @@ body{background:#fff}
         • WTD with amount → amount + USD<br>
         Not saved — save happens on Mark as Reviewed.
       </div>
-      <div class="s-diff">🔁 XSA: CV_accrualMethod → TF_accrualMethod → SF_accrualMethod ×5 · ABAP: one method call.</div>
+      <div class="s-diff">ℹ The same calculate_straight_line / get_month_difference logic is used for the grid rows, so the preview always matches the value shown after reload.</div>
       <div class="field-biz">💼 Business: The reviewer sees the impact of the method change before saving.</div>
     </div>
 
@@ -442,7 +442,7 @@ body{background:#fff}
         4. Result to <b>ZFI_DAS_ECC_STAT</b> (Success / Fail, EP number = EKKO.UNSEZ, FLAG = 'X')<br>
         5. Status stays 'Reviewed' permanently; POCLOSURE_FLAG = 1 disables editing
       </div>
-      <div class="s-diff">🔁 XSA: Ariba SOAP LineItemsPOCloseImportRequest · ABAP: BAPI_PO_CHANGE in ECC + e-mail report ZFI_DAS_PO_CLOSURE_MAIL.</div>
+      <div class="s-diff">ℹ BAPI errors do not roll back the review save — the line stays Reviewed and the failure is reported by ZFI_DAS_PO_CLOSURE_MAIL. ZFI_DAS_UPDATE_PO_CLOSURE later resets the flag once the line is no longer open in EKPO.</div>
       <div class="field-biz">💼 Business: A completed contract is closed without a manual step.</div>
     </div>
 
@@ -533,7 +533,7 @@ body{background:#fff}
             <b>get_notifications</b>: ZFI_DAS_PO_AUDIT<br><br>
             <b>get_row</b>: apply_detail → apply_user → apply_account → apply_history → apply_status → apply_calculation → apply_currency → apply_closure → apply_notification → apply_odata_format
           </div>
-          <div class="s-diff">🔁 XSA: one SQL with LEFT JOINs + SF_accrualMethod ×5 per row · ABAP: bulk SELECTs per page + ABAP methods.</div>
+          <div class="s-diff">ℹ Lookups are done once per page with FOR ALL ENTRIES / AMDP and kept in hashed tables, so get_row only reads from memory. Amounts for JPY / VND are multiplied by 100 (SAP stores them with 2 decimals shifted).</div>
           <div class="s-biz">💼 Business: PO value, service dates, accrual method, amount to accrue and review status combined into one row.</div>
         </div>
 
@@ -591,7 +591,7 @@ body{background:#fff}
             • closed lines (PO_CLOSURE = 'true') keep their review date (<code>determine_review</code>)<br>
             • accrual method: same <code>calculate_accrual</code> as Over
           </div>
-          <div class="s-note">ℹ The XSA document says STL is forced for Under. In the XSA code the forcing exists only in TF_getOpenAllPO with IP_THRESHOLD = '2', which the Under path (TF_getOpenAllThresholdPO → TF_getPODetail) does not call. ABAP has no forcing either.</div>
+          <div class="s-note">ℹ Under uses the stored accrual method exactly like Over — STL is not forced. Without EKPO.ZSERV_AMT the line falls back to STL automatically.</div>
         </div>
 
         <div class="step-v"></div>
@@ -731,19 +731,19 @@ body{background:#fff}
       <div class="node-step st-z">
         <div class="tag tag-z">Z-Custom Tables</div>
         <div class="s-what">
-          <b>ZFI_DAS_POSTATUS</b> — reviewer write table (← ZT_EDGE_SERVICEPO_STATUS)<br>
-          <b>ZFI_DAS_AUDITLOG</b> — change log, written by ABAP on save (← ZT_EDGE_AUDITLOG)<br>
-          <b>ZFI_DAS_PO_AUDIT</b> — notification log (← ZT_POLINE_AUDIT)<br>
-          <b>ZFI_DAS_ROLES</b> — user role and scope (← ZT_CONFIG_ROLES)<br>
-          <b>ZFI_DAS_THRESH</b> — threshold in USD (← ZT_PO_THRESHOLD)<br>
-          <b>ZFI_DAS_EXCHRT</b> — exchange rates (← ZT_EDGE_EXCHANGERATE)<br>
-          <b>ZFI_DAS_PO_EXCL</b> — staged exclusions (← ZT_EDGE_EXCLUSIONPO)<br>
-          <b>ZFI_DAS_CONF_VAL</b> — Japan_Brazil · ACCRUAL_REVIEW_DATE · ACCRUALS_EDGE_LINK · REPLICATION_TO · CUTOFF_TIME (← ZT_CONFIG_VALUES)<br>
-          <b>ZFI_DAS_USR_LANG</b> — user e-mail language (← ZT_USER_LANGUAGE)<br>
-          <b>ZFI_DAS_TEXT_TR</b> — UI messages NOTIFY_NO_EMAIL · NOTIFY_SENT · NOTIFIED_24 (← ZT_TEXT_TRANSLATIONS)<br>
-          <b>ZFI_DAS_EMAIL</b> — e-mail templates (← ZT_EMAIL_TEMPLATE_CONFIG)<br>
-          <b>ZFI_DAS_ECC_STAT</b> — PO closure results (← ZT_ECC_PO_STATUS)<br>
-          <b>ZFI_DAS_BUKRS</b> — company scope for live reads (new)
+          <b>ZFI_DAS_POSTATUS</b> — reviewer write table<br>
+          <b>ZFI_DAS_AUDITLOG</b> — change log, written by ABAP on save<br>
+          <b>ZFI_DAS_PO_AUDIT</b> — notification log<br>
+          <b>ZFI_DAS_ROLES</b> — user role and scope<br>
+          <b>ZFI_DAS_THRESH</b> — threshold in USD<br>
+          <b>ZFI_DAS_EXCHRT</b> — exchange rates<br>
+          <b>ZFI_DAS_PO_EXCL</b> — staged exclusions<br>
+          <b>ZFI_DAS_CONF_VAL</b> — Japan_Brazil · ACCRUAL_REVIEW_DATE · ACCRUALS_EDGE_LINK · REPLICATION_TO · CUTOFF_TIME<br>
+          <b>ZFI_DAS_USR_LANG</b> — user e-mail language<br>
+          <b>ZFI_DAS_TEXT_TR</b> — UI messages NOTIFY_NO_EMAIL · NOTIFY_SENT · NOTIFIED_24<br>
+          <b>ZFI_DAS_EMAIL</b> — e-mail templates<br>
+          <b>ZFI_DAS_ECC_STAT</b> — PO closure results<br>
+          <b>ZFI_DAS_BUKRS</b> — company scope for live reads<br><b>ZFI_DAS_MAIL_LOG</b> — manager e-mail log<br><b>ZFI_DAS_RECON</b> — monthly reconciliation snapshot<br><b>ZFI_DAS_RND_THR</b> — rounding threshold
         </div>
       </div>
 
@@ -791,7 +791,7 @@ body{background:#fff}
           3. MODIFY <b>ZFI_DAS_POSTATUS</b> · COMMIT<br>
           4. <b>close_po</b> for lines with PO_CLOSURE = 'true' → BAPI_PO_CHANGE → ZFI_DAS_ECC_STAT
         </div>
-        <div class="s-diff">🔁 XSA wrote no audit log here; ABAP writes ZFI_DAS_AUDITLOG on save.</div>
+        <div class="s-diff">ℹ Audit rows are written only for fields whose value changed. The latest row per user + field is active (ACTIVEFLAG 'X'), older ones get 'O'. A new status row logs all changed fields with empty old values (Status old value = Pending). These rows feed auditParameters and LASTMONTHWRKCOMP on the Over tab.</div>
         <div class="s-biz">💼 Business: Saves the monthly confirmation and the audit trail.</div>
       </div>
 
@@ -826,10 +826,10 @@ body{background:#fff}
         <div class="tag tag-proc">Background Job — Reminders</div>
         <div class="s-name">ZFI_DAS_NOTIFY_REMINDER</div>
         <div class="s-what">
-          Replaces notifyPOOwner · notifyPOPreparer · notifyAdmin · notifyTbs · notifyFinance.<br>
+          One report for all reminder recipients — PO Owner, PO Preparer, TBS, Finance, Admin.<br>
           Role selected on the selection screen (TBS / Finance / Admin / Owner / Preparer).<br>
           Pending counts from the dashboard · template from ZFI_DAS_EMAIL in the user's language (ZFI_DAS_USR_LANG) · sent via ZCL_FI_DAS_EMAIL (BCS).<br>
-          XSA schedule: daily, sends only on review days (default 15 / 20 / 26).
+          Scheduled daily; mails are sent only when today matches <code>1ST / 2ND / 3RD_REVIEW_NOTIFICATION_DATE</code> in ZFI_DAS_CONF_VAL (default 15 / 20 / 26). Each recipient gets the count of lines still Pending in their scope.
         </div>
         <div class="s-note">Status: In progress (Radovan).</div>
         <div class="s-biz">💼 Business: Automated reminders before the accounting cutoff.</div>
@@ -839,14 +839,14 @@ body{background:#fff}
         <div class="tag tag-proc">Background Job — Manager Notification</div>
         <div class="s-name">ZFI_DAS_NOTIFY_MANAGER</div>
         <div class="s-what">
-          Replaces notifyPOOwnerManager + insertPendingPODetails.<br>
+          Escalation to line managers of PO owners who still have Pending lines.<br>
           1. Gate: MANAGER_REMINDER_DATE (default 24, UTC date)<br>
           2. Pending lines computed on the fly: <code>under( )</code> + <code>over( )</code>, e-mail '*', owner @takeda.com<br>
           3. Manager per owner (<b>stub</b> — Workday ZMD_CONTACT_INFO / ZMD_POSITN_INFO missing)<br>
           4. One e-mail per manager, CC owners, template <b>NOTIFY_POMANAGER</b>, CSV '~'<br>
           5. Log to ZFI_DAS_MAIL_LOG
         </div>
-        <div class="s-diff">🔁 XSA staged TB_PENDING_PO_DETAILS first; ABAP computes it at runtime.</div>
+        <div class="s-diff">ℹ No staging table — pending lines are read from the dashboard at runtime, so the e-mail always reflects the current status.</div>
         <div class="s-note">⚠ Section labels Over / Under are swapped in the current code.</div>
       </div>
 

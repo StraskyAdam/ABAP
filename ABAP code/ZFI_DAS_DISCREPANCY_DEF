@@ -94,7 +94,8 @@ CLASS lcl_discrepancy DEFINITION FINAL.
       mc_name_length           TYPE i VALUE 3,
       mc_weekday_names         TYPE string VALUE `SunMonTueWedThuFriSat`,
       mc_month_names           TYPE string VALUE `JanFebMarAprMayJunJulAugSepOctNovDec`,
-      mc_js_timezone           TYPE string VALUE `GMT+0000 (Coordinated Universal Time)`.
+      mc_js_timezone_summer    TYPE string VALUE `GMT+0200 (Central European Summer Time)`,
+      mc_js_timezone_standard  TYPE string VALUE `GMT+0100 (Central European Standard Time)`.
 
     DATA:
       m_reported        TYPE int8,
@@ -450,18 +451,22 @@ CLASS lcl_discrepancy IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(l_timestamp) = |{ CONV timestamp( trunc( i_timestamp ) ) NUMBER = RAW }|.
-
-    DATA(l_date) = CONV d( l_timestamp(8) ).
-    DATA(l_time) = CONV t( l_timestamp+8(6) ).
+    CONVERT TIME STAMP CONV timestamp( trunc( i_timestamp ) )
+      TIME ZONE zcl_fi_das_utility=>mc_timezone_cet
+      INTO DATE DATA(l_date)
+           TIME DATA(l_time)
+           DAYLIGHT SAVING TIME DATA(l_summer_time).
 
     DATA(l_weekday) = ( l_date - mc_reference_sunday ) MOD mc_days_per_week.
     DATA(l_month)   = CONV i( l_date+4(2) ) - mc_first_month.
 
-*   JavaScript Date.toString( ) as printed by XSA into the attachment
+*   JavaScript Date.toString( ) as printed by XSA (server time zone Europe/Berlin)
     r_text = |{ substring( val = mc_weekday_names off = l_weekday * mc_name_length len = mc_name_length ) } |
           && |{ substring( val = mc_month_names off = l_month * mc_name_length len = mc_name_length ) } |
-          && |{ l_date+6(2) } { l_date(4) } { l_time TIME = ISO } { mc_js_timezone }|.
+          && |{ l_date+6(2) } { l_date(4) } { l_time TIME = ISO } |
+          && COND string( WHEN l_summer_time = abap_true
+                            THEN mc_js_timezone_summer
+                            ELSE mc_js_timezone_standard ).
 
   ENDMETHOD.
 

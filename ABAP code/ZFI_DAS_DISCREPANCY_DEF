@@ -1,0 +1,523 @@
+CLASS lcl_discrepancy DEFINITION FINAL.
+
+  PUBLIC SECTION.
+
+    METHODS run
+      IMPORTING
+        i_test_mode TYPE abap_bool DEFAULT abap_true
+      RAISING
+        zcx_fi_das_error.
+
+  PRIVATE SECTION.
+
+    TYPES:
+      t_amount     TYPE p LENGTH 16 DECIMALS 2,
+      t_percentage TYPE p LENGTH 16 DECIMALS 1,
+
+      tt_company_codes TYPE RANGE OF bukrs,
+
+      BEGIN OF ts_candidate,
+        bukrs         TYPE ekpo-bukrs,
+        ebeln         TYPE ekpo-ebeln,
+        ebelp         TYPE ekpo-ebelp,
+        waers         TYPE ekko-waers,
+        brtwr         TYPE ekpo-brtwr,
+        zserv_amt     TYPE ekpo-zserv_amt,
+        zserv_perc    TYPE ekpo-zserv_perc,
+        accrualmethod TYPE zfi_das_postatus-accrualmethod,
+        reviewed_by   TYPE zfi_das_postatus-reviewed_by,
+        changed_on    TYPE zfi_das_postatus-changed_on,
+      END OF ts_candidate,
+
+      tt_candidates TYPE STANDARD TABLE OF ts_candidate WITH EMPTY KEY,
+
+      BEGIN OF ts_result,
+        companycode           TYPE ekpo-bukrs,
+        ponumber              TYPE ekpo-ebeln,
+        lineitem              TYPE ekpo-ebelp,
+        currency              TYPE ekko-waers,
+        accrualmethod         TYPE zfi_das_postatus-accrualmethod,
+        povalue               TYPE t_amount,
+        sap_service_completed TYPE t_amount,
+        sap_percentage        TYPE t_percentage,
+        calculated_percentage TYPE t_percentage,
+        percentage_difference TYPE t_percentage,
+        status                TYPE string,
+        message               TYPE string,
+        reviewed_by           TYPE zfi_das_postatus-reviewed_by,
+        changed_on            TYPE zfi_das_postatus-changed_on,
+      END OF ts_result,
+
+      tt_results TYPE STANDARD TABLE OF ts_result WITH EMPTY KEY.
+
+    CONSTANTS:
+      mc_source                TYPE tabname VALUE 'ZFI_DAS_POSTATUS',
+      mc_activity_display      TYPE activ_auth VALUE '03',
+      mc_template              TYPE string VALUE `DISCREPANCY_RECORDS`,
+      mc_param_count           TYPE string VALUE `NO`,
+      mc_config_to             TYPE zfi_das_conf_val-config_name VALUE 'DISCREPANCY_TO',
+      mc_config_japan_brazil   TYPE zfi_das_conf_val-config_name VALUE 'Japan_Brazil',
+      mc_currency_jpy          TYPE waers VALUE 'JPY',
+      mc_currency_vnd          TYPE waers VALUE 'VND',
+      mc_currency_factor       TYPE i VALUE 100,
+      mc_percent_factor        TYPE i VALUE 100,
+      mc_amount_decimals       TYPE i VALUE 2,
+      mc_percentage_decimals   TYPE i VALUE 1,
+      mc_max_difference        TYPE i VALUE 1,
+      mc_min_po_value          TYPE ekpo-brtwr VALUE '0.01',
+      mc_initial_date          TYPE ekpo-zstart_date VALUE '00000000',
+      mc_zero_percentage       TYPE string VALUE `0.0`,
+      mc_status_error          TYPE string VALUE `Error`,
+      mc_message_amount        TYPE string VALUE `Service Completed Amount is greater than Po Value`,
+      mc_message_percentage    TYPE string VALUE `Service Completed Percentage Mismatch`,
+      mc_separator             TYPE c LENGTH 1 VALUE '|',
+      mc_csv_sep_line          TYPE string VALUE `"sep=|"`,
+      mc_filename_prefix       TYPE string VALUE `Accruals_Discrepany_Report_`,
+      mc_filename_suffix       TYPE string VALUE `.csv`,
+      mc_col_company_code      TYPE string VALUE `Company Code`,
+      mc_col_ponumber          TYPE string VALUE `PONumber`,
+      mc_col_line_item         TYPE string VALUE `Line Item`,
+      mc_col_currency          TYPE string VALUE `PO Currency`,
+      mc_col_accrual_method    TYPE string VALUE `Accrual Method`,
+      mc_col_po_value          TYPE string VALUE `PO Value`,
+      mc_col_sap_amount        TYPE string VALUE `SAP Service Completed Amount`,
+      mc_col_sap_percentage    TYPE string VALUE `SAP Service Completed Percentage`,
+      mc_col_calculated        TYPE string VALUE `Service Completed Percentage Calculated`,
+      mc_col_difference        TYPE string VALUE `SAP Service Completed % - Service Completed Percentage Calculated`,
+      mc_col_status            TYPE string VALUE `Status`,
+      mc_col_message           TYPE string VALUE `Message`,
+      mc_col_reviewed_by       TYPE string VALUE `Reviewed By`,
+      mc_col_changed_on        TYPE string VALUE `Changed On`,
+      mc_reference_sunday      TYPE d VALUE '19000107',
+      mc_days_per_week         TYPE i VALUE 7,
+      mc_first_month           TYPE i VALUE 1,
+      mc_name_length           TYPE i VALUE 3,
+      mc_weekday_names         TYPE string VALUE `SunMonTueWedThuFriSat`,
+      mc_month_names           TYPE string VALUE `JanFebMarAprMayJunJulAugSepOctNovDec`,
+      mc_js_timezone_summer    TYPE string VALUE `GMT+0200 (Central European Summer Time)`,
+      mc_js_timezone_standard  TYPE string VALUE `GMT+0100 (Central European Standard Time)`.
+
+    DATA:
+      m_reported        TYPE int8,
+      m_sent            TYPE int8,
+      m_use_replication TYPE abap_bool.
+
+    METHODS:
+      report_results
+        RAISING
+          zcx_fi_das_error,
+
+      get_japan_brazil
+        RETURNING
+          VALUE(rt_company_codes) TYPE tt_company_codes
+        RAISING
+          zcx_fi_das_error,
+
+      get_candidates
+        RETURNING
+          VALUE(rt_candidates) TYPE tt_candidates
+        RAISING
+          zcx_fi_das_error,
+
+      get_results
+        RETURNING
+          VALUE(rt_results) TYPE tt_results
+        RAISING
+          zcx_fi_das_error,
+
+      calculate
+        IMPORTING
+          is_candidate     TYPE ts_candidate
+        RETURNING
+          VALUE(rs_result) TYPE ts_result
+        RAISING
+          zcx_fi_das_error,
+
+      get_recipients
+        RETURNING
+          VALUE(rt_recipients) TYPE zcl_fi_das_utility=>tt_string
+        RAISING
+          zcx_fi_das_error,
+
+      get_csv
+        IMPORTING
+          it_results    TYPE tt_results
+        RETURNING
+          VALUE(r_text) TYPE string,
+
+      format_changed_on
+        IMPORTING
+          i_timestamp   TYPE timestampl
+        RETURNING
+          VALUE(r_text) TYPE string,
+
+      get_filename
+        RETURNING
+          VALUE(r_name) TYPE string,
+
+      send_emails
+        IMPORTING
+          it_results TYPE tt_results
+        RAISING
+          zcx_fi_das_error,
+
+      summary
+        IMPORTING
+          i_test_mode TYPE abap_bool.
+
+ENDCLASS.
+
+CLASS lcl_discrepancy IMPLEMENTATION.
+
+  METHOD run.
+
+    TRY.
+
+        zcl_fi_das_utility=>check_table_authority( i_table    = mc_source
+                                                   i_activity = mc_activity_display ).
+
+        m_use_replication = zcl_fi_das_dashboard=>get_use_replication( ).
+
+        report_results( ).
+
+*       BCS sends the e-mails on COMMIT WORK, ROLLBACK WORK discards them in test mode
+        IF i_test_mode = abap_true.
+
+          ROLLBACK WORK.
+
+        ELSE.
+
+          COMMIT WORK AND WAIT.
+
+          IF sy-subrc <> 0.
+            RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e046(zfi_das).
+          ENDIF.
+
+        ENDIF.
+
+      CATCH zcx_fi_das_error INTO DATA(lx_das_error).
+
+        ROLLBACK WORK.
+
+        RAISE EXCEPTION lx_das_error.
+
+      CATCH cx_root INTO DATA(lx_unexpected_error).
+
+        ROLLBACK WORK.
+
+        RAISE EXCEPTION TYPE zcx_fi_das_error
+          EXPORTING
+            previous = lx_unexpected_error
+            i_text   = lx_unexpected_error->get_text( ).
+
+    ENDTRY.
+
+    summary( i_test_mode ).
+
+  ENDMETHOD.
+
+  METHOD report_results.
+
+    DATA(lt_results) = get_results( ).
+
+    m_reported = lines( lt_results ).
+
+    IF lt_results IS NOT INITIAL.
+
+      send_emails( lt_results ).
+
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD get_japan_brazil.
+
+    SELECT SINGLE config_value
+      FROM zfi_das_conf_val
+    WHERE config_name = @mc_config_japan_brazil
+      INTO @DATA(l_value).
+
+    IF sy-subrc <> 0.
+      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e015(zfi_das).
+    ENDIF.
+
+    rt_company_codes = VALUE #( FOR l_company_code IN zcl_fi_das_utility=>split_list( CONV string( l_value ) )
+                                ( sign   = rsmds_c_sign-including
+                                  option = rsmds_c_option-equal
+                                  low    = CONV bukrs( l_company_code ) ) ).
+
+*   An empty range would select all company codes, XSA then matches none
+    IF rt_company_codes IS INITIAL.
+      rt_company_codes = VALUE #( ( sign   = rsmds_c_sign-including
+                                    option = rsmds_c_option-equal ) ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD get_candidates.
+
+    DATA(lr_japan_brazil) = get_japan_brazil( ).
+
+*   Material lines only for Japan_Brazil company codes (TF_getOpenAllPO), XSA required both item categories at once
+    SELECT ekpo~bukrs, ekpo~ebeln, ekpo~ebelp, ekko~waers, ekpo~brtwr, ekpo~zserv_amt, ekpo~zserv_perc,
+           postatus~accrualmethod, postatus~reviewed_by, postatus~changed_on
+      FROM zi_fi_das_ekpo( p_use_replication = @m_use_replication ) AS ekpo
+      INNER JOIN zi_fi_das_ekko( p_use_replication = @m_use_replication ) AS ekko
+        ON ekko~ebeln = ekpo~ebeln
+      INNER JOIN zi_fi_das_t001( p_use_replication = @m_use_replication ) AS t001
+        ON t001~bukrs = ekpo~bukrs
+      LEFT OUTER JOIN zfi_das_postatus AS postatus
+        ON postatus~ponumber = ekpo~ebeln AND
+           postatus~lineitem = ekpo~ebelp
+     WHERE ( ekpo~pstyp = @zif_fi_das_dashboard=>mc_pstype_service OR
+             ( ekpo~pstyp = @zif_fi_das_dashboard=>mc_pstype_material AND
+               ekpo~bukrs IN @lr_japan_brazil ) ) AND
+           ekpo~zserv_amt   <> @space AND
+           ekpo~zserv_perc  <> @space AND
+           ekpo~zstart_date <> @mc_initial_date AND
+           ekpo~zend_date   <> @mc_initial_date AND
+           ekpo~brtwr       >= @mc_min_po_value AND
+           ( postatus~accrualmethod IS NULL OR
+             postatus~accrualmethod <> @zcl_fi_das_utility=>mc_accrual_stl ) AND
+           NOT EXISTS ( SELECT ponumber
+                          FROM zfi_das_po_excl
+                         WHERE ponumber = ekpo~ebeln AND
+                               itemno   = ekpo~ebelp AND
+                               pstype   = @zif_fi_das_dashboard=>mc_pstype_service )
+     ORDER BY ekpo~bukrs, ekpo~ebeln, ekpo~ebelp
+      INTO TABLE @rt_candidates.
+
+    IF sy-subrc <> 0.
+      CLEAR rt_candidates.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD get_results.
+
+    LOOP AT get_candidates( ) ASSIGNING FIELD-SYMBOL(<fs_candidate>).
+
+      IF shift_left( val = CONV string( <fs_candidate>-zserv_perc )
+                     sub = zcl_fi_das_utility=>mc_space ) = mc_zero_percentage.
+        CONTINUE.
+      ENDIF.
+
+      DATA(ls_result) = calculate( <fs_candidate> ).
+
+      IF ls_result-percentage_difference > mc_max_difference.
+        APPEND ls_result TO rt_results.
+      ENDIF.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD calculate.
+
+    TRY.
+        DATA(l_service_amount) = CONV decfloat34( is_candidate-zserv_amt ).
+
+      CATCH cx_sy_conversion_error INTO DATA(lx_amount).
+
+        RAISE EXCEPTION TYPE zcx_fi_das_error
+          MESSAGE e011(zfi_das) WITH is_candidate-zserv_amt
+        EXPORTING previous = lx_amount.
+    ENDTRY.
+
+    TRY.
+        DATA(l_service_percentage) = CONV decfloat34( is_candidate-zserv_perc ).
+
+      CATCH cx_sy_conversion_error INTO DATA(lx_percentage).
+
+        RAISE EXCEPTION TYPE zcx_fi_das_error
+          MESSAGE e012(zfi_das) WITH is_candidate-zserv_perc
+        EXPORTING previous = lx_percentage.
+    ENDTRY.
+
+    DATA(l_shifted) = xsdbool( is_candidate-waers = mc_currency_jpy OR is_candidate-waers = mc_currency_vnd ).
+
+    DATA(l_po_value) = COND decfloat34( WHEN l_shifted = abap_true
+                                          THEN is_candidate-brtwr * mc_currency_factor
+                                          ELSE is_candidate-brtwr ).
+
+    DATA(l_calculated) = COND decfloat34( WHEN l_shifted = abap_true
+                                            THEN l_service_amount / l_po_value
+                                            ELSE l_service_amount / l_po_value * mc_percent_factor ).
+
+    DATA(l_service_completed) = COND decfloat34( WHEN l_shifted = abap_true
+                                                   THEN l_service_amount / mc_currency_factor
+                                                   ELSE l_service_amount ).
+
+    rs_result = VALUE #( companycode           = is_candidate-bukrs
+                         ponumber              = is_candidate-ebeln
+                         lineitem              = is_candidate-ebelp
+                         currency              = is_candidate-waers
+                         accrualmethod         = COND #( WHEN is_candidate-accrualmethod IS INITIAL
+                                                           THEN zcl_fi_das_utility=>mc_accrual_wtd
+                                                           ELSE is_candidate-accrualmethod )
+                         povalue               = l_po_value
+                         sap_service_completed = zcl_fi_das_utility=>truncate_decimal( i_value    = l_service_completed
+                                                                                       i_decimals = mc_amount_decimals )
+                         sap_percentage        = zcl_fi_das_utility=>truncate_decimal( i_value    = l_service_percentage
+                                                                                       i_decimals = mc_percentage_decimals )
+                         calculated_percentage = round( val  = l_calculated
+                                                        dec  = mc_percentage_decimals
+                                                        mode = cl_abap_math=>round_half_up )
+                         status                = mc_status_error
+                         reviewed_by           = is_candidate-reviewed_by
+                         changed_on            = is_candidate-changed_on ).
+
+    rs_result-percentage_difference = abs( rs_result-sap_percentage - rs_result-calculated_percentage ).
+
+    rs_result-message = COND #( WHEN rs_result-sap_service_completed > rs_result-povalue
+                                  THEN mc_message_amount
+                                  ELSE mc_message_percentage ).
+
+  ENDMETHOD.
+
+  METHOD get_recipients.
+
+    SELECT SINGLE config_value
+      FROM zfi_das_conf_val
+    WHERE config_name = @mc_config_to
+      INTO @DATA(l_value).
+
+    IF sy-subrc <> 0.
+      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e036(zfi_das) WITH mc_config_to.
+    ENDIF.
+
+    rt_recipients = zcl_fi_das_utility=>split_list( translate( val  = CONV string( l_value )
+                                                               from = zcl_fi_das_utility=>mc_space
+                                                               to   = zcl_fi_das_utility=>mc_comma ) ).
+
+    IF rt_recipients IS INITIAL.
+      RAISE EXCEPTION TYPE zcx_fi_das_error MESSAGE e036(zfi_das) WITH mc_config_to.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD get_csv.
+
+    DATA lt_lines TYPE zcl_fi_das_utility=>tt_string.
+
+    APPEND mc_csv_sep_line TO lt_lines.
+    APPEND concat_lines_of( table = VALUE zcl_fi_das_utility=>tt_string( ( mc_col_company_code )
+                                                                         ( mc_col_ponumber )
+                                                                         ( mc_col_line_item )
+                                                                         ( mc_col_currency )
+                                                                         ( mc_col_accrual_method )
+                                                                         ( mc_col_po_value )
+                                                                         ( mc_col_sap_amount )
+                                                                         ( mc_col_sap_percentage )
+                                                                         ( mc_col_calculated )
+                                                                         ( mc_col_difference )
+                                                                         ( mc_col_status )
+                                                                         ( mc_col_message )
+                                                                         ( mc_col_reviewed_by )
+                                                                         ( mc_col_changed_on )
+                                                                         ( ) )
+                            sep   = mc_separator ) TO lt_lines.
+
+    LOOP AT it_results ASSIGNING FIELD-SYMBOL(<fs_result>).
+
+      APPEND zcl_fi_das_utility=>to_csv_row(
+               it_values            = VALUE #( ( CONV #( <fs_result>-companycode ) )
+                                               ( CONV #( <fs_result>-ponumber ) )
+                                               ( CONV #( <fs_result>-lineitem ) )
+                                               ( CONV #( <fs_result>-currency ) )
+                                               ( <fs_result>-accrualmethod )
+                                               ( |{ <fs_result>-povalue NUMBER = RAW }| )
+                                               ( |{ <fs_result>-sap_service_completed NUMBER = RAW }| )
+                                               ( |{ <fs_result>-sap_percentage NUMBER = RAW }| )
+                                               ( |{ <fs_result>-calculated_percentage NUMBER = RAW }| )
+                                               ( |{ <fs_result>-percentage_difference NUMBER = RAW }| )
+                                               ( <fs_result>-status )
+                                               ( <fs_result>-message )
+                                               ( <fs_result>-reviewed_by )
+                                               ( format_changed_on( <fs_result>-changed_on ) ) )
+               i_separator          = mc_separator
+               i_empty_value        = zcl_fi_das_utility=>mc_space
+               i_trailing_separator = abap_true ) TO lt_lines.
+
+    ENDLOOP.
+
+    r_text = zcl_fi_das_utility=>to_csv( lt_lines ).
+
+  ENDMETHOD.
+
+  METHOD format_changed_on.
+
+    IF i_timestamp IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    CONVERT TIME STAMP CONV timestamp( trunc( i_timestamp ) )
+      TIME ZONE zcl_fi_das_utility=>mc_timezone_cet
+      INTO DATE DATA(l_date)
+           TIME DATA(l_time)
+           DAYLIGHT SAVING TIME DATA(l_summer_time).
+
+    DATA(l_weekday) = ( l_date - mc_reference_sunday ) MOD mc_days_per_week.
+    DATA(l_month)   = CONV i( l_date+4(2) ) - mc_first_month.
+
+*   JavaScript Date.toString( ) as printed by XSA (server time zone Europe/Berlin)
+    r_text = |{ substring( val = mc_weekday_names off = l_weekday * mc_name_length len = mc_name_length ) } |
+          && |{ substring( val = mc_month_names off = l_month * mc_name_length len = mc_name_length ) } |
+          && |{ l_date+6(2) } { l_date(4) } { l_time TIME = ISO } |
+          && COND string( WHEN l_summer_time = abap_true
+                            THEN mc_js_timezone_summer
+                            ELSE mc_js_timezone_standard ).
+
+  ENDMETHOD.
+
+  METHOD get_filename.
+
+    zcl_fi_das_utility=>get_current_utc( IMPORTING e_date = DATA(l_date)
+                                                   e_time = DATA(l_time) ).
+
+    r_name = |{ mc_filename_prefix }{ l_date DATE = RAW }{ l_time TIME = RAW }{ mc_filename_suffix }|.
+
+  ENDMETHOD.
+
+  METHOD send_emails.
+
+    DATA(lo_email) = NEW zcl_fi_das_email( ).
+
+    DATA(ls_attachment) = VALUE zif_fi_das_email=>ts_attachment(
+                            name          = get_filename( )
+                            document_type = zcl_fi_das_utility=>mc_csv
+                            content       = zcl_fi_das_utility=>encode_utf8( get_csv( it_results ) ) ).
+
+    DATA(lt_params) = VALUE zif_fi_das_email=>tt_params( ( name  = mc_param_count
+                                                           value = |{ lines( it_results ) }| ) ).
+
+    LOOP AT get_recipients( ) ASSIGNING FIELD-SYMBOL(<f_recipient>).
+
+      lo_email->zif_fi_das_email~send(
+        i_template       = mc_template
+        i_language       = CONV #( lo_email->zif_fi_das_email~get_language( <f_recipient> ) )
+        i_require_active = abap_false
+        it_recipients    = VALUE #( ( email = <f_recipient> kind = zif_fi_das_email=>mc_to ) )
+        it_params        = lt_params
+        it_attachments   = VALUE #( ( ls_attachment ) ) ).
+
+      m_sent = m_sent + 1.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD summary.
+
+    IF i_test_mode = abap_true.
+      WRITE / TEXT-001.
+    ELSE.
+      WRITE / TEXT-002.
+    ENDIF.
+
+    WRITE / |{ TEXT-003 } { m_reported NUMBER = USER }|.
+    WRITE / |{ TEXT-004 } { m_sent NUMBER = USER }|.
+
+  ENDMETHOD.
+
+ENDCLASS.
